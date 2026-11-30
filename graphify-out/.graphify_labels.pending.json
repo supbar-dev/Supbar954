@@ -2,7 +2,7 @@
   "0": "norm",
   "1": "stepwizards.js",
   "2": "topic3b.js",
-  "3": "menutree.js",
+  "3": "createGraph3D",
   "4": "engine.js",
   "5": "main.js",
   "6": "explore3d.js",
@@ -14,12 +14,14 @@
   "12": "determinant.js",
   "13": "press",
   "14": "giactex.js",
-  "15": "statlib.js",
+  "15": "topic1318.js",
   "16": "panels.js",
   "17": "keys.js",
   "18": "mathinput.js",
   "19": "deselect",
   "20": "createMenu",
   "21": "menus.js",
-  "22": "unary"
+  "22": "unary",
+  "23": "Supbar954 — project notes",
+  "24": "renderPad2"
 }
