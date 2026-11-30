@@ -177,6 +177,7 @@ function stpmKeyWizard(ins) {
   if (/^det\(/.test(ins)) return 'determinant';
   if (/^sum\(/.test(ins)) return 'sw:sigma';
   if (/^inv\(/.test(ins)) return 'adjoint';
+  if (/^solve\(/.test(ins)) return 'sw:solveeq';
   if (/^diff\(/.test(ins)) return 'sw:deriv';
   if (/^integrate\(/.test(ins)) return /^integrate\([^,]*,\s*x\)$/.test(ins.replace(/\|/g, '')) || /^integrate\(\|?,\|?x\|?\)$/.test(ins) ? 'sw:integbasic' : 'sw:defint';
   if (/^limit\(/.test(ins)) return 'sw:limit';

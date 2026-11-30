@@ -130,7 +130,7 @@ const stpmCalc = [
   M('General', [A('Clear variables', 'clearVars'), A('Clear history', 'clearHistory')]),
   M('Term 1  Algebra & Geometry', [
     M('1  Functions & Equations', [
-      H('Equations & inequalities'), W('Quadratic equation', 'quadratic'), W('Inequality  (sign analysis)', 'ineq'), W('Modulus  |A|', 'modulus'), W('Exponential & logarithmic', 'explog'),
+      H('Equations & inequalities'), W('Solve any equation', 'solveeq'), W('Quadratic equation', 'quadratic'), W('Inequality  (sign analysis)', 'ineq'), W('Modulus  |A|', 'modulus'), W('Exponential & logarithmic', 'explog'),
       H('Polynomials & fractions'), W('Remainder & factor theorem', 'remainder'), W('Partial fractions', 'partial'),
       H('Functions'), W('Composite functions  f∘g', 'composite'), W('Inverse function  f⁻¹', 'inverse'),
     ]),

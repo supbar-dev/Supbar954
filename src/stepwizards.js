@@ -15,6 +15,7 @@ import * as M_T78 from './wiz/topic78.js';
 import * as M_T910 from './wiz/topic910.js';
 import * as M_T12 from './wiz/topic12.js';
 import * as M_T1318 from './wiz/topic1318.js';
+import * as M_SOLVE from './wiz/solveeq.js';
 // more wizard modules are listed in MODULES at the bottom of this file
 const num = numOf;
 
@@ -1344,5 +1345,5 @@ export const ALL_TESTS = [
 ];
 
 // ---- wizard modules (src/wiz/*.js): each exports SPECS and TESTS --------------------------------------------
-const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_T12, M_T1318];
+const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_T12, M_T1318, M_SOLVE];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
