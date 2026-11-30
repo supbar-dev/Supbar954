@@ -437,10 +437,10 @@ body.wiz-dock #wizdock .wfoot{padding:8px 12px 10px;flex-wrap:wrap}
 body.wiz-dock #wizdock .wfm{font-size:20px}
 body.wiz-dock #wizdock .rsel{height:38px;font-size:15px}
 .wzfull{flex:none;border:0;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;background:#ffffff33;color:#fff;cursor:pointer}
-body.wiz-dock #pad{display:none}
-body.wiz-dock.wiz-full #pad{display:grid}
-body.wiz-dock #wizpad:not([hidden]){display:grid}
-body.wiz-dock.wiz-full #wizpad{display:none}
+body.wiz-keys #pad{display:none}
+body.wiz-keys.wiz-full #pad{display:grid}
+body.wiz-keys #wizpad:not([hidden]){display:grid}
+body.wiz-keys.wiz-full #wizpad{display:none}
 #wizpad{display:none;grid-template-columns:repeat(var(--wcols,5),1fr);gap:7px;padding:12px;background:var(--panel)}
 #wizpad .wk{height:clamp(44px,6.8vh,64px);border:0;border-radius:9px;background:var(--key);color:var(--fg);font-size:19px;font-weight:500;box-shadow:var(--keyshadow);touch-action:manipulation;padding:0}
 #wizpad .wk:active{background:var(--acc);color:var(--on-acc)}
@@ -448,9 +448,9 @@ body.wiz-dock.wiz-full #wizpad{display:none}
 #wizpad .wk.edit,#wizpad .wk.ctl{background:var(--ctl-bg);color:var(--ctl-fg);font-size:15px}
 #wizpad .wk.enterk{background:linear-gradient(#ff9a3d,#e0741a);color:#1a0d00;font-weight:700;font-size:16px}
 #wizpad.steps .wk{height:clamp(54px,8.5vh,78px);font-size:18px}
-body.wiz-dock #rowops .rfoot{display:none}
-body.wiz-dock #rowops{top:8px;max-height:calc(100% - 16px)}
-body.wiz-dock #extras{display:none}
+body.wiz-keys #rowops .rfoot{display:none}
+body.wiz-keys #rowops{top:8px;max-height:calc(100% - 16px)}
+body.wiz-keys #extras{display:none}
 body.wiz-dock #wizdock .wfm{display:block;width:100%;box-sizing:border-box}
 body.wiz-dock #wizdock .rsel{width:100%}
 
@@ -465,8 +465,8 @@ body.wiz-dock #wizdock .wform{overflow-x:hidden}
 body.wiz-dock #wizdock .wsteps{display:flex;flex-direction:column;gap:6px;padding:10px 12px;overflow-y:auto}
 body.wiz-dock #wizdock .wsb{text-align:left;border:0;border-radius:8px;padding:9px 12px;font-size:14px;background:var(--key);color:var(--fg);cursor:pointer}
 body.wiz-dock #wizdock .wsb.on{background:var(--acc);color:var(--on-acc);font-weight:700}
-body.wiz-dock #rowops{left:8px;right:8px;transform:none;width:auto;bottom:8px}
-body.wiz-dock #rowops .wform{flex:1;min-height:0}
+body.wiz-keys #rowops{left:8px;right:8px;transform:none;width:auto;bottom:8px}
+body.wiz-keys #rowops .wform{flex:1;min-height:0}
 #wizpad .wk.ghost{visibility:hidden}
 .wmatrix{display:flex;flex-direction:column;gap:8px}
 .wmctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -475,3 +475,4 @@ body.wiz-dock #rowops .wform{flex:1;min-height:0}
 .wmgrid{display:grid;gap:6px;padding:8px 10px;border-left:3px solid var(--fg);border-right:3px solid var(--fg);border-radius:10px}
 .wmgrid .wmcell{font-size:19px;min-width:0;width:100%;box-sizing:border-box;text-align:center}
 .wmcell::part(virtual-keyboard-toggle),.wmcell::part(menu-toggle),body.wiz-dock #wizdock .wfm::part(virtual-keyboard-toggle),body.wiz-dock #wizdock .wfm::part(menu-toggle){display:none}
+#rowops .wtitle{display:flex;align-items:center;justify-content:space-between;gap:8px}

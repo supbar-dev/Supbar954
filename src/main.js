@@ -70,7 +70,8 @@ const determinant = createDeterminant($('rowops'), {
 });
 // Wizard keypad: on a wide screen the entry form is docked above the keys (#wizdock) and the keys shrink to what
 // the wizard needs; the steps then fill the big screen area with Back / Next on the keypad.
-const WIDE = window.matchMedia('(min-width:760px) and (min-aspect-ratio:1/1)');
+const WIDE = window.matchMedia('(min-width:760px)');
+const LANDSCAPE = window.matchMedia('(min-width:760px) and (min-aspect-ratio:1/1)');
 const KEYSETS = {
   vec: ['vecline', 'vecplane', 'vecops', 'vecdist', 'linerel', 'lineplane', 'planeplane'],
   mat: ['matinv', 'matops', 'matsolve', 'cramer'],
@@ -81,13 +82,15 @@ const keySetOf = (id) => Object.keys(KEYSETS).find((k) => KEYSETS[k].includes(id
 let wizSet = 'calc', wizFull = false;
 function onWizStage(stage) {
   const body = document.body;
-  const dockOn = !!stage && WIDE.matches;
+  const keysOn = !!stage && WIDE.matches;          // short wizard keypad (tablets and desktops)
+  const dockOn = keysOn && LANDSCAPE.matches;      // entry form docked above the keys (landscape only)
+  body.classList.toggle('wiz-keys', keysOn);
   body.classList.toggle('wiz-dock', dockOn);
-  body.classList.toggle('wiz-full', dockOn && stage === 'entry' && wizFull);
-  if (dockOn) {
+  body.classList.toggle('wiz-full', keysOn && stage === 'entry' && wizFull);
+  if (keysOn) {
     buildWizKeys($('wizpad'), press, wizSet, stage);
     if (stage === 'entry') {
-      const t = $('wizdock').querySelector('.wtitle');
+      const t = (dockOn ? $('wizdock') : $('rowops')).querySelector('.wtitle');
       if (t) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wzfull'; b.textContent = wizFull ? 'Wizard keys' : 'Full keypad'; b.onclick = () => { wizFull = !wizFull; onWizStage('entry'); const dock = $('wizdock'); const f = dock.querySelector('math-field'); if (f) f.focus(); }; t.append(b); }
     }
   }
@@ -96,7 +99,7 @@ function onWizStage(stage) {
 const stepwiz = createStepWiz($('rowops'), {
   onDone: (rows) => { items.push(...rows.map((r) => ({ ...r, kind: 'step' }))); lastAns = rows[rows.length - 1].text; render(); },
   onClose: () => { target = entry; },
-  dock: $('wizdock'), docked: () => WIDE.matches, onStage: onWizStage,
+  dock: $('wizdock'), docked: () => LANDSCAPE.matches, onStage: onWizStage,
 });
 function openStepWiz(id) { deselect(); wiz.close(); closeDialogs(stepwiz); wizSet = keySetOf(id); wizFull = false; stepwiz.open(STEP_WIZARDS[id]); }
 const explorer = createExplorer($('rowops'), { onClose: () => { target = entry; } });
