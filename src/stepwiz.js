@@ -253,6 +253,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     if (!stage) return false;
     if (typeof tok === 'string' && tok.startsWith('SW:')) {
       const a = tok.slice(3);
+      if (a === 'start') { if (stage === 'entry' && !working) start(); return true; }
       if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; drawSteps(); } } else if (a === 'all') { at = steps.length - 1; drawSteps(); } else if (a === 'restart') { at = 0; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'send') send(); else if (a === 'close') close(); }
       return true;
     }

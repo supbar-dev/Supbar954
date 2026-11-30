@@ -263,7 +263,7 @@ export function buildWizKeys(container, press, set = 'calc', stage = 'entry') {
   add({ l: ' ', i: '', cls: 'ghost' }, col(1));
   add({ l: '▲', i: 'UP', cls: 'edit', title: 'Previous box' }, col(2));
   add({ l: ' ', i: '', cls: 'ghost' }, col(3));
-  add({ l: 'Start ↵', i: 'ENTER', cls: 'enterk' }, { gridColumn: '4 / span 2', gridRow: 'span 2' });
+  add({ l: 'Start ↵', i: 'SW:start', cls: 'enterk' }, { gridColumn: '4 / span 2', gridRow: 'span 2' });
   add({ l: '◀', i: 'LEFT', cls: 'edit', title: 'Cursor left' }, col(1));
   add({ l: '▼', i: 'DOWN', cls: 'edit', title: 'Next box' }, col(2));
   add({ l: '▶', i: 'RIGHT', cls: 'edit', title: 'Cursor right' }, col(3));
