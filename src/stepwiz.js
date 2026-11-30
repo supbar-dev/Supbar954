@@ -1,0 +1,286 @@
+// Generic step-by-step wizard used for the STPM 954 menu: every answer comes with its working.
+//
+// A wizard is a spec (see stepwizards.js):
+//   { title, fields: [{ key, label, type: 'expr' | 'select', placeholder?, hint?, options?, value? }],
+//     example: { key: value, ... },
+//     build: async (values, h) => [ { title, note?, blocks: [latex...], text, tex } ... ] }
+//
+// The dialog asks for the fields, runs build(), then shows one step at a time (Back / Next / Show all /
+// Restart / Edit / Send to history). It shares the #rowops frame with the matrix wizards.
+//
+//   createStepWiz(box, { onDone(items), onClose() }) -> { open(spec), close(), isOpen(), key(token) }
+import katex from 'katex';
+import { latexToGiac } from './latex.js';
+import { isUserFunction } from './engine.js';
+import { guardMathfield } from './touch.js';
+import { splitTop } from './wiz/common.js';
+
+const BS = String.fromCharCode(92);
+
+export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, docked = () => false, onStage = () => {} }) {
+  let stage = null;               // 'entry' | 'steps'
+  let spec = null, values = {}, steps = [], at = 0, working = false;
+  let host = box;                 // where the current stage is drawn: the dialog, or (wide layout) the dock above the keys
+  let matCells = {}, matDims = {};  // matrix fields: cell contents and sizes, kept while editing
+  let latexVals = {};              // what the natural-input boxes hold (LaTeX), kept while editing
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (label, fn, cls = 'xb') => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!working) fn(); }); return b; };
+  const note = (m) => { const x = host.querySelector('.rmsg'); if (x) x.textContent = m; };
+
+  // ---- entry
+  function drawEntry() {
+    stage = 'entry';
+    const dm = !!(dock && docked());
+    host = dm ? dock : box;
+    if (dock) { dock.hidden = !dm; if (!dm) dock.innerHTML = ''; }
+    if (dm) { box.hidden = true; box.innerHTML = ''; }
+    host.hidden = false; host.innerHTML = '';
+    host.append(el('div', 'wtitle', `${spec.title}  ·  enter the values`));
+    const form = el('div', 'wform');
+    const inits = [];
+    if (spec.intro) form.append(el('div', 'adjnote', spec.intro));
+    for (const f of spec.fields) {
+      const wrap = el('div', 'wfield');
+      wrap.append(el('div', 'wlabel', f.label));
+      let inp;
+      if (f.type === 'matrix') {
+        inp = matrixField(f, inits);
+      } else if (f.type === 'select') {
+        inp = el('select', 'rsel');
+        for (const [v, l] of f.options) { const o = el('option', '', l); o.value = v; inp.append(o); }
+        inp.value = values[f.key] ?? f.value ?? f.options[0][0];
+      } else {
+        // natural (2D) input, like the entry line: fractions, powers and roots are typed as they look
+        inp = document.createElement('math-field');
+        inp.className = 'wfm';
+        inp.setAttribute('inputmode', 'none'); inp.setAttribute('math-virtual-keyboard-policy', 'manual'); inp.setAttribute('smart-fence', 'true');
+        if (f.placeholder) inp.setAttribute('placeholder', BS + 'text{' + f.placeholder + '}');
+        // a mathfield can only be configured once it is in the page: do it after the form is attached
+        const keep = latexVals[f.key];
+        inits.push(() => {
+          guardMathfield(inp);
+          inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log' };
+          if (keep != null) inp.setValue(keep);
+          else if (f.value) inp.setValue(f.value, { format: 'ascii-math' });
+        });
+      }
+      inp.dataset.key = f.key;
+      wrap.append(inp);
+      if (f.hint) wrap.append(el('div', 'wnote', f.hint));
+      form.append(wrap);
+    }
+    form.append(el('div', 'rmsg', ''));
+    host.append(form);
+    inits.forEach((fn) => fn());
+    const foot = el('div', 'wfoot');
+    foot.append(btn('Example', example), btn('Cancel', close, 'wno'), btn('Start  ↵', start, 'wok'));
+    host.append(foot);
+    host.querySelector('math-field, input.wcell')?.focus();
+    onStage('entry', spec);
+  }
+  // a matrix typed into a grid of natural-input cells (rows and columns can be changed)
+  function matrixField(f, inits) {
+    const w = el('div', 'wmatrix' + (f.fixed ? ' wvec' : ''));
+    const dims = matDims[f.key] || (matDims[f.key] = { r: f.rows || 2, c: f.cols || 2 });
+    const saved = matCells[f.key] || (matCells[f.key] = {});
+    const ctl = el('div', 'wmctl'), grid = el('div', 'wmgrid');
+    const sync = () => { for (const m of grid.querySelectorAll('math-field')) saved[m.dataset.cell] = m.getValue('latex-expanded'); };
+    const initAll = () => grid.querySelectorAll('math-field').forEach((m) => {
+      guardMathfield(m);
+      const v = saved[m.dataset.cell];
+      if (v != null && v !== '') { if (v.startsWith('@')) m.setValue(v.slice(1), { format: 'ascii-math' }); else m.setValue(v); }
+    });
+    const build = () => {
+      grid.innerHTML = '';
+      grid.style.gridTemplateColumns = `repeat(${f.fixed ? dims.r : dims.c}, minmax(0, 1fr))`;   // a 3D vector is laid out as one row of three boxes
+      for (let i = 0; i < dims.r; i++) for (let j = 0; j < dims.c; j++) {
+        const m = document.createElement('math-field');
+        m.className = 'wfm wmcell'; m.dataset.cell = `${i},${j}`;
+        m.setAttribute('inputmode', 'none'); m.setAttribute('math-virtual-keyboard-policy', 'manual');
+        grid.append(m);
+      }
+    };
+    const resize = (dr, dc) => {
+      sync();
+      dims.r = Math.max(1, Math.min(f.max || 4, dims.r + dr));
+      if (!f.col) dims.c = Math.max(1, Math.min(f.max || 4, dims.c + dc));
+      build(); initAll(); label();
+      grid.querySelector('math-field')?.focus();
+    };
+    const lab = el('span', 'wmsize');
+    const label = () => { lab.textContent = f.col ? `${dims.r} rows` : `${dims.r} × ${dims.c}`; };
+    if (!f.fixed) ctl.append(btn('− row', () => resize(-1, 0)), btn('+ row', () => resize(1, 0)));
+    if (!f.col) ctl.append(btn('− col', () => resize(0, -1)), btn('+ col', () => resize(0, 1)));
+    if (!f.fixed) ctl.append(lab);
+    else ctl.hidden = true;
+    label(); build();
+    w.append(ctl, grid);
+    inits.push(initAll);
+    w.dataset.matrix = '1';
+    w._sync = sync;
+    w._value = () => {
+      sync();
+      const rows = []; let any = false;
+      for (let i = 0; i < dims.r; i++) {
+        const row = [];
+        for (let j = 0; j < dims.c; j++) {
+          const latex = (saved[`${i},${j}`] || '').trim();
+          if (latex && !latex.startsWith('@')) any = true;
+          row.push(latex ? (latex.startsWith('@') ? latex.slice(1) : latexToGiac(latex, { isFunc: isUserFunction })) : '0');
+        }
+        rows.push(`[${row.join(',')}]`);
+      }
+      return any || !f.optional ? `[${rows.join(',')}]` : '';
+    };
+    // fill from text such as [[1,2],[3,4]] or a flat column [1,2,3]
+    w._set = (text) => {
+      const strip = (s) => s.trim().replace(/^[[(]|[\])]$/g, '');
+      const inner = strip(text);
+      const parts = splitTop(inner).map((x) => x.trim()).filter(Boolean);
+      const rows = /^[[(]/.test(inner) ? parts.map((r) => splitTop(strip(r)).map((x) => x.trim())) : parts.map((x) => [x]);
+      dims.r = f.fixed ? f.rows : Math.min(f.max || 4, rows.length); dims.c = f.col ? 1 : Math.min(f.max || 4, Math.max(...rows.map((r) => r.length)));
+      for (const k of Object.keys(saved)) delete saved[k];
+      rows.forEach((r, i) => r.forEach((x, j) => { saved[`${i},${j}`] = '@' + x; }));
+      build(); initAll(); label();
+    };
+    return w;
+  }
+  function example() {
+    for (const [k, v] of Object.entries(spec.example || {})) {
+      const inp = host.querySelector(`[data-key="${k}"]`);
+      if (!inp) continue;
+      if (inp._set) { inp._set(v); continue; }
+      if (inp.tagName === 'MATH-FIELD') inp.setValue(v, { format: 'ascii-math' }); else inp.value = v;
+    }
+  }
+  // natural-input boxes are read as LaTeX and converted to Giac text; selects as they are
+  const read = () => {
+    const v = {};
+    for (const inp of host.querySelectorAll('[data-key]')) {
+      if (inp._value) v[inp.dataset.key] = inp._value();
+      else if (inp.tagName === 'MATH-FIELD') {
+        const latex = inp.getValue('latex-expanded').trim();
+        latexVals[inp.dataset.key] = latex;
+        v[inp.dataset.key] = latex ? latexToGiac(latex, { isFunc: isUserFunction }) : '';
+      } else v[inp.dataset.key] = inp.value.trim();
+    }
+    return v;
+  };
+
+  async function start() {
+    try { values = read(); } catch (e) { note('Could not read that: ' + String(e.message || e).slice(0, 100)); return; }
+    for (const f of spec.fields) {
+      const inp = host.querySelector(`[data-key="${f.key}"]`);
+      inp?.classList.toggle('bad', !values[f.key] && !f.optional);
+    }
+    if (spec.fields.some((f) => !values[f.key] && !f.optional)) { note('Please fill in every box.'); host.querySelector('.bad')?.focus(); return; }
+    working = true; note('Working out the steps…');
+    try {
+      steps = await spec.build(values);
+      at = 0;
+      drawSteps();
+    } catch (e) { note(String(e.message || e).slice(0, 140)); }
+    finally { working = false; }
+  }
+
+  // ---- steps
+  function drawSteps() {
+    stage = 'steps';
+    host = box;
+    if (dock) {
+      dock.innerHTML = '';
+      dock.hidden = !docked();
+      if (docked()) {
+        // the free space above the keys lists the steps; tap one to jump to it
+        dock.append(el('div', 'wtitle', spec.title));
+        const list = el('div', 'wsteps');
+        steps.forEach((st, i) => { const b = el('button', 'wsb' + (i === at ? ' on' : ''), `${i + 1}.  ${st.title}`); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); at = i; drawSteps(); }); list.append(b); });
+        dock.append(list);
+      }
+    }
+    box.hidden = false; box.innerHTML = '';
+    box.append(el('div', 'wtitle', `${spec.title}  ·  step by step`));
+    const form = el('div', 'wform');
+    const s = steps[at];
+    form.append(el('div', 'adjprog', `Step ${at + 1} of ${steps.length}  ·  ${s.title}`));
+    if (s.note) form.append(el('div', 'adjnote', s.note));
+    for (const b of s.blocks) {
+      const d = el('div', 'rmat adjblock');
+      try { katex.render(b, d, { throwOnError: true, displayMode: true }); } catch { d.textContent = b; }
+      form.append(d);
+    }
+    if (s.widget) { const w = el('div', 'wwidget'); form.append(w); queueMicrotask(() => s.widget(w)); }   // custom content, e.g. a 3D graph
+    box.append(form);
+    const foot = el('div', 'wfoot rfoot');
+    foot.append(
+      btn('◂ Back', () => { if (at > 0) { at--; drawSteps(); } }),
+      btn('Next ▸', next),
+      btn('Show all', () => { at = steps.length - 1; drawSteps(); }),
+      btn('Restart', () => { at = 0; drawSteps(); }),
+      btn('Edit', drawEntry),
+      btn('Send to history', send, 'wok'), btn('Close', close, 'wno'),
+    );
+    box.append(foot);
+    onStage('steps', spec);
+  }
+  const next = () => { if (at < steps.length - 1) { at++; drawSteps(); } };
+
+  function send() {
+    const items = steps.slice(0, at + 1).map((st, i) => ({ input: i === 0 ? spec.title : st.title, text: st.text ?? '', tex: st.tex ?? st.blocks.join(' ') }));
+    close();
+    onDone(items);
+  }
+
+  function open(s) { spec = s; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
+  function close() {
+    const was = stage !== null;
+    box.hidden = true; box.innerHTML = '';
+    if (dock) { dock.hidden = true; dock.innerHTML = ''; }
+    stage = null; spec = null; host = box;
+    if (was) { onStage(null, null); onClose(); }
+  }
+
+  const onKeydown = (e) => {
+    if (!stage) return;
+    if (e.key === 'Enter' && e.target.tagName !== 'SELECT') { e.preventDefault(); e.stopPropagation(); key('ENTER'); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+  };
+  box.addEventListener('keydown', onKeydown, true);
+  if (dock) dock.addEventListener('keydown', onKeydown, true);
+
+  function key(tok) {
+    if (!stage) return false;
+    if (typeof tok === 'string' && tok.startsWith('SW:')) {
+      const a = tok.slice(3);
+      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; drawSteps(); } } else if (a === 'all') { at = steps.length - 1; drawSteps(); } else if (a === 'restart') { at = 0; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'send') send(); else if (a === 'close') close(); }
+      return true;
+    }
+    if (tok === 'ESC' || tok === 'MENU' || tok === 'VCALC' || tok === 'VGRAPH') { close(); return true; }
+    if (tok === 'ENTER' || tok === 'ENTERAPPROX') {
+      if (stage === 'entry') {
+        const inputs = [...host.querySelectorAll('math-field, input.wcell')];
+        const k = inputs.indexOf(document.activeElement);
+        if (k >= 0 && k < inputs.length - 1) inputs[k + 1].focus(); else if (!working) start();
+      } else next();
+      return true;
+    }
+    if (tok === 'UP' || tok === 'DOWN') {
+      if (stage === 'steps') { if (tok === 'DOWN') next(); else if (at > 0) { at--; drawSteps(); } return true; }
+      const cur = document.activeElement;
+      if (cur?.dataset?.cell && !cur.closest('.wvec')) {   // inside a matrix: up / down move along the column, past the edge go to the next / previous box
+        const [i, j] = cur.dataset.cell.split(',').map(Number);
+        const grid = cur.parentElement, di = tok === 'DOWN' ? 1 : -1;
+        const nb = grid.querySelector(`[data-cell="${i + di},${j}"]`);
+        if (nb) { nb.focus(); return true; }
+      }
+      const inputs = [...host.querySelectorAll('math-field, input.wcell')];
+      const k = inputs.indexOf(document.activeElement);
+      inputs[Math.min(inputs.length - 1, Math.max(0, k + (tok === 'DOWN' ? 1 : -1)))]?.focus();
+      return true;
+    }
+    return false;
+  }
+
+  return { open, close, isOpen: () => stage !== null, key };
+}

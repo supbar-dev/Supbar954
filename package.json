@@ -1,0 +1,25 @@
+{
+  "name": "supbar954",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@basthon/xcas-wasm": "^0.1.5",
+    "katex": "^0.19.1",
+    "mathlive": "^0.111.4"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "echo Engine tests run in the browser: npm run dev, then open /tests.html"
+  }
+}

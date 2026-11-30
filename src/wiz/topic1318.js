@@ -1,0 +1,307 @@
+// Term 3: probability, discrete and continuous distributions, sampling and estimation, hypothesis tests, correlation and regression.
+import { BS, GREEN, ORANGE, BLUE, color, text, E, norm, texOf, splitTop, expr, sel, opt, lines, numOf } from './common.js';
+import { createPlot2D } from '../plot2d.js';
+import { toFunction } from '../tofn.js';
+import * as S from './statlib.js';
+
+const r = (x, d = 4) => (Number.isFinite(x) ? String(Math.round(x * 10 ** d) / 10 ** d) : 'undefined');
+const num = async (s) => { const n = await numOf(await norm(E(s))); if (!Number.isFinite(n)) throw new Error(`"${s}" is not a number.`); return n; };
+const list = async (s) => {
+  const t = E(s).trim().replace(/^[[({]|[\])}]$/g, '');
+  const out = []; for (const q of splitTop(t)) { if (q.trim()) out.push(await num(q)); }
+  return out;
+};
+const plot = (scene) => (box) => { createPlot2D(box).setScene(scene); };
+const table = (head, rows) => `${BS}begin{array}{${'c'.repeat(head.length)}}${head.join(' & ')} ${BS}${BS} ${BS}hline ${rows.map((q) => q.join(' & ')).join(` ${BS}${BS} `)}${BS}end{array}`;
+const ans = (t) => color(GREEN, t);
+const bell = (mu, sd, a, b, fillLo, fillHi, label) => plot({
+  curves: [{ f: (x) => S.dnorm((x - mu) / sd) / sd, color: '#1769c9', label }],
+  fills: [{ f1: (x) => S.dnorm((x - mu) / sd) / sd, f2: () => 0, x0: Math.max(fillLo, mu - 4 * sd), x1: Math.min(fillHi, mu + 4 * sd), color: '#e8590c' }],
+  view: { xmin: mu - 4 * sd, xmax: mu + 4 * sd, ymin: -0.05 / sd, ymax: 0.5 / sd },
+});
+
+// ---- 13 permutations, combinations ------------------------------------------------------------------------------------
+async function permcomb(v) {
+  const n = await num(v.n), k = await num(v.k);
+  if (n < 0 || k < 0 || n !== Math.floor(n) || k !== Math.floor(k) || k > n) throw new Error('Need whole numbers with 0 ≤ r ≤ n.');
+  const steps = [];
+  steps.push({ title: 'Which formula?', note: 'Use a permutation when the ORDER matters (arranging, positions, codes); a combination when it does not (choosing a group).', blocks: [`n = ${n},${BS}quad r = ${k}`], text: `n=${n}, r=${k}` });
+  const p = S.nPr(n, k), c = S.nCr(n, k);
+  steps.push({ title: 'Permutations  ⁿPᵣ', blocks: [`{}^{${n}}P_{${k}} = ${BS}frac{${n}!}{(${n}-${k})!} = ${BS}frac{${n}!}{${n - k}!} = ${ans(String(p))}`], text: `nPr=${p}` });
+  steps.push({ title: 'Combinations  ⁿCᵣ', note: 'ⁿCᵣ = ⁿPᵣ ÷ r! because each group of r items can be arranged in r! ways.', blocks: [`{}^{${n}}C_{${k}} = ${BS}frac{${n}!}{${k}!(${n}-${k})!} = ${BS}frac{${p}}{${k}!} = ${ans(String(c))}`], text: `nCr=${c}` });
+  steps.push({ title: 'Useful facts', blocks: [`n! = ${S.fact(n)},${BS}quad {}^{${n}}C_{${k}} = {}^{${n}}C_{${n - k}} = ${c}`, `${text('arrangements of n different objects in a row: n!')},${BS}quad ${text('in a circle: (n−1)!')} = ${S.fact(Math.max(n - 1, 0))}`], text: 'facts' });
+  return steps;
+}
+
+// ---- 13 probability of two events ------------------------------------------------------------------------------------
+async function prob2(v) {
+  const pa = await num(v.pa), pb = await num(v.pb), rel = v.rel || 'and';
+  const given = (v.val || '').trim() ? await num(v.val) : NaN;
+  const steps = [];
+  steps.push({ title: 'The information', blocks: [`P(A) = ${r(pa)},${BS}quad P(B) = ${r(pb)}`], text: `P(A)=${pa}, P(B)=${pb}` });
+  let pab;
+  if (rel === 'ind') { pab = pa * pb; steps.push({ title: 'A and B are independent', note: 'Independent events: P(A ∩ B) = P(A) P(B).', blocks: [`P(A${BS}cap B) = ${r(pa)}${BS}times ${r(pb)} = ${ans(r(pab))}`], text: `P(AnB)=${pab}` }); }
+  else if (rel === 'mut') { pab = 0; steps.push({ title: 'A and B are mutually exclusive', note: 'They cannot both happen, so P(A ∩ B) = 0.', blocks: [`P(A${BS}cap B) = 0`], text: 'P(AnB)=0' }); }
+  else if (rel === 'union') { const u = given; if (!Number.isFinite(u)) throw new Error('Give P(A ∪ B) in the last box.'); pab = pa + pb - u; steps.push({ title: 'Use P(A ∪ B) = P(A) + P(B) − P(A ∩ B)', blocks: [`P(A${BS}cap B) = ${r(pa)} + ${r(pb)} - ${r(u)} = ${ans(r(pab))}`], text: `P(AnB)=${pab}` }); }
+  else { pab = given; if (!Number.isFinite(pab)) throw new Error('Give P(A ∩ B) in the last box.'); steps.push({ title: 'Given', blocks: [`P(A${BS}cap B) = ${r(pab)}`], text: `P(AnB)=${pab}` }); }
+  if (pab < -1e-12 || pab > Math.min(pa, pb) + 1e-12) throw new Error('These probabilities are not consistent (P(A ∩ B) must be between 0 and the smaller of P(A), P(B)).');
+  const un = pa + pb - pab;
+  steps.push({ title: 'The union', note: 'Addition rule: P(A ∪ B) = P(A) + P(B) − P(A ∩ B).', blocks: [`P(A${BS}cup B) = ${r(pa)} + ${r(pb)} - ${r(pab)} = ${ans(r(un))}`, `P(A${BS}cup B)' = 1 - ${r(un)} = ${r(1 - un)}`], text: `P(AuB)=${un}` });
+  steps.push({ title: 'Conditional probabilities', note: 'P(A | B) = P(A ∩ B) ÷ P(B).', blocks: [`P(A${BS}mid B) = ${BS}frac{${r(pab)}}{${r(pb)}} = ${ans(r(pab / pb))}`, `P(B${BS}mid A) = ${BS}frac{${r(pab)}}{${r(pa)}} = ${ans(r(pab / pa))}`], text: `P(A|B)=${pab / pb}` });
+  const ind = Math.abs(pab - pa * pb) < 1e-9;
+  steps.push({ title: 'Independent?', note: 'A and B are independent exactly when P(A ∩ B) = P(A)P(B).', blocks: [`P(A)P(B) = ${r(pa * pb)},${BS}quad P(A${BS}cap B) = ${r(pab)} ${BS}Rightarrow ${text(ind ? 'independent' : 'not independent')}`, pab === 0 ? text('mutually exclusive (and so not independent unless one has probability 0)') : ' '].filter((x) => x.trim()), text: ind ? 'independent' : 'not independent' });
+  return steps;
+}
+
+// ---- 13 Bayes -------------------------------------------------------------------------------------------------------------
+async function bayes(v) {
+  const priors = await list(v.prior), likes = await list(v.like);
+  if (priors.length !== likes.length || priors.length < 2) throw new Error('Give the same number (at least 2) of prior probabilities and likelihoods.');
+  if (Math.abs(priors.reduce((a, b) => a + b, 0) - 1) > 1e-9) throw new Error('The prior probabilities P(B₁), P(B₂), … must add up to 1.');
+  const which = Math.max(1, Math.min(priors.length, Math.round(await num(v.which || '1'))));
+  const steps = [];
+  steps.push({ title: 'The situation', note: 'Events B₁, B₂, … partition the sample space. A is observed. We want the probability of one cause given A.', blocks: [table(['i', 'P(B_i)', 'P(A|B_i)'], priors.map((p, i) => [i + 1, r(p, 5), r(likes[i], 5)]))], text: 'priors and likelihoods' });
+  const joint = priors.map((p, i) => p * likes[i]), pa = joint.reduce((a, b) => a + b, 0);
+  steps.push({ title: 'Total probability  P(A)', note: 'P(A) = Σ P(B_i) P(A | B_i)', blocks: [`P(A) = ${joint.map((j, i) => `${r(priors[i], 5)}${BS}times ${r(likes[i], 5)}`).join(' + ')} = ${ans(r(pa, 6))}`], text: `P(A)=${pa}` });
+  steps.push({ title: "Bayes' theorem", note: 'P(B_k | A) = P(B_k) P(A | B_k) ÷ P(A)', blocks: [`P(B_{${which}}${BS}mid A) = ${BS}frac{${r(priors[which - 1], 5)}${BS}times ${r(likes[which - 1], 5)}}{${r(pa, 6)}} = ${ans(r(joint[which - 1] / pa, 6))}`], text: `P(B${which}|A)=${joint[which - 1] / pa}` });
+  steps.push({ title: 'All the causes', blocks: [table(['i', 'P(B_i)P(A|B_i)', 'P(B_i|A)'], joint.map((j, i) => [i + 1, r(j, 6), r(j / pa, 6)]))], text: 'posterior table' });
+  return steps;
+}
+
+// ---- 14 binomial ---------------------------------------------------------------------------------------------------------------
+async function binomial(v) {
+  const n = Math.round(await num(v.n)), p = await num(v.p), k = Math.round(await num(v.k)), mode = v.mode || 'eq';
+  if (n < 1 || p < 0 || p > 1) throw new Error('Need n ≥ 1 and 0 ≤ p ≤ 1.');
+  const steps = [];
+  steps.push({ title: 'Is it binomial?', note: 'Fixed number n of independent trials, each with two outcomes, constant probability p of success.', blocks: [`X ${BS}sim B(${n}, ${r(p)})`, `q = 1 - p = ${r(1 - p)}`], text: `X~B(${n},${p})` });
+  steps.push({ title: 'The formula', blocks: [`P(X = x) = {}^{${n}}C_{x}\\,(${r(p)})^{x}(${r(1 - p)})^{${n}-x}`], text: 'P(X=x) = nCx p^x q^(n-x)' });
+  const pmf = (x) => S.dbinom(n, p, x);
+  const sum = (a, b) => { let s = 0; for (let x = Math.max(a, 0); x <= Math.min(b, n); x++) s += pmf(x); return s; };
+  let val, lab;
+  if (mode === 'eq') { val = pmf(k); lab = `P(X = ${k})`; steps.push({ title: lab, blocks: [`${lab} = {}^{${n}}C_{${k}}(${r(p)})^{${k}}(${r(1 - p)})^{${n - k}} = ${S.nCr(n, k)}${BS}times ${r(p ** k, 6)}${BS}times ${r((1 - p) ** (n - k), 6)} = ${ans(r(val, 5))}`], text: `${lab}=${val}` }); }
+  else {
+    const ranges = { le: [0, k, `P(X ${BS}le ${k})`], lt: [0, k - 1, `P(X < ${k})`], ge: [k, n, `P(X ${BS}ge ${k})`], gt: [k + 1, n, `P(X > ${k})`] }[mode];
+    val = sum(ranges[0], ranges[1]); lab = ranges[2];
+    const useComp = mode === 'ge' || mode === 'gt';
+    const rows = []; for (let x = Math.max(0, ranges[0]); x <= Math.min(n, ranges[1]); x++) rows.push([x, r(pmf(x), 6)]);
+    steps.push({ title: 'Add the probabilities', note: useComp ? 'For "at least" it is quicker to use the complement: 1 − P(fewer).' : 'Add P(X = x) for each x in the range.', blocks: [rows.length <= 12 ? table(['x', 'P(X=x)'], rows) : text(`${rows.length} terms`), useComp ? `${lab} = 1 - P(X ${BS}le ${ranges[0] - 1}) = 1 - ${r(sum(0, ranges[0] - 1), 6)}` : ' '].filter((x) => x.trim()), text: 'sum' });
+    steps.push({ title: 'The probability', blocks: [`${lab} = ${ans(r(val, 5))}`], text: `${lab}=${val}` });
+  }
+  steps.push({ title: 'Mean and variance', blocks: [`E(X) = np = ${n}${BS}times ${r(p)} = ${ans(r(n * p))}`, `Var(X) = npq = ${n}${BS}times ${r(p)}${BS}times ${r(1 - p)} = ${ans(r(n * p * (1 - p)))},${BS}quad ${BS}sigma = ${r(Math.sqrt(n * p * (1 - p)))}`], text: `mean ${n * p}, var ${n * p * (1 - p)}` });
+  const xs = Array.from({ length: n + 1 }, (_, i) => i);
+  steps.push({ title: 'Distribution graph', blocks: [`X ${BS}sim B(${n}, ${r(p)})`], widget: plot({ segments: xs.map((x) => ({ a: [x, 0], b: [x, pmf(x)], color: '#1769c9' })), points: xs.map((x) => ({ p: [x, pmf(x)], color: '#1769c9' })), view: { xmin: -1, xmax: n + 1, ymin: -0.05, ymax: Math.max(...xs.map(pmf)) * 1.25 } }), text: 'graph' });
+  return steps;
+}
+
+async function poisson(v) {
+  const m = await num(v.m), k = Math.round(await num(v.k)), mode = v.mode || 'eq';
+  if (m <= 0) throw new Error('The mean must be positive.');
+  const steps = [];
+  steps.push({ title: 'Is it Poisson?', note: 'Events occur singly, independently, at a constant average rate.', blocks: [`X ${BS}sim Po(${r(m)})`, `P(X = x) = ${BS}frac{e^{-${r(m)}}${r(m)}^{x}}{x!}`], text: `X~Po(${m})` });
+  const pmf = (x) => S.dpois(m, x);
+  const cum = (a, b) => { let s = 0; for (let x = Math.max(a, 0); x <= b; x++) s += pmf(x); return s; };
+  let val, lab;
+  if (mode === 'eq') { val = pmf(k); lab = `P(X = ${k})`; steps.push({ title: lab, blocks: [`${lab} = ${BS}frac{e^{-${r(m)}}${r(m)}^{${k}}}{${k}!} = ${ans(r(val, 5))}`], text: `${lab}=${val}` }); }
+  else if (mode === 'le') { val = cum(0, k); lab = `P(X ${BS}le ${k})`; steps.push({ title: lab, blocks: [table(['x', 'P(X=x)'], Array.from({ length: k + 1 }, (_, x) => [x, r(pmf(x), 6)])), `${lab} = ${ans(r(val, 5))}`], text: `${lab}=${val}` }); }
+  else { val = 1 - cum(0, k - 1); lab = `P(X ${BS}ge ${k})`; steps.push({ title: lab, note: 'Use the complement: P(X ≥ k) = 1 − P(X ≤ k − 1).', blocks: [`${lab} = 1 - P(X ${BS}le ${k - 1}) = 1 - ${r(cum(0, k - 1), 6)} = ${ans(r(val, 5))}`], text: `${lab}=${val}` }); }
+  steps.push({ title: 'Mean and variance', note: 'For a Poisson distribution mean = variance = λ.', blocks: [`E(X) = Var(X) = ${ans(r(m))}`], text: 'mean=var' });
+  const top = Math.max(10, Math.ceil(m * 2.5));
+  const xs = Array.from({ length: top + 1 }, (_, i) => i);
+  steps.push({ title: 'Distribution graph', blocks: [`X ${BS}sim Po(${r(m)})`], widget: plot({ segments: xs.map((x) => ({ a: [x, 0], b: [x, pmf(x)], color: '#1769c9' })), points: xs.map((x) => ({ p: [x, pmf(x)], color: '#1769c9' })), view: { xmin: -1, xmax: top + 1, ymin: -0.02, ymax: Math.max(...xs.map(pmf)) * 1.25 } }), text: 'graph' });
+  return steps;
+}
+
+// ---- 14 general discrete distribution table ------------------------------------------------------------------------------------------------------
+async function discrete(v) {
+  const xs = await list(v.xs); let ps = [];
+  const pe = E(v.ps || '').trim().replace(/^[[({]|[\])}]$/g, '');
+  const unknown = splitTop(pe).some((q) => /(^|[^A-Za-z])k([^A-Za-z]|$)/.test(q));
+  const steps = [];
+  if (unknown) {
+    const parts = splitTop(pe).map((q) => q.trim());
+    const coef = [], consts = [];
+    for (const q of parts) { const c0 = Number(await numOf(await norm(`subst(${q},k=0)`))), c1 = Number(await numOf(await norm(`subst(${q},k=1)`))) - c0; coef.push(c1); consts.push(c0); }
+    const a = coef.reduce((s, c) => s + c, 0), b = consts.reduce((s, c) => s + c, 0);
+    const k = (1 - b) / a;
+    steps.push({ title: 'The probabilities must add up to 1', blocks: [table(['x', 'P(X=x)'], xs.map((x, i) => [r(x), (await_texS(parts[i]))])), `${BS}sum P = ${r(a)}k + ${r(b)} = 1 ${BS}Rightarrow k = ${ans(r(k, 6))}`], text: `k=${k}` });
+    ps = parts.map((_, i) => coef[i] * k + consts[i]);
+  } else ps = await list(v.ps);
+  if (xs.length !== ps.length) throw new Error('Give the same number of values and probabilities.');
+  if (ps.some((p) => p < -1e-12)) throw new Error('A probability is negative.');
+  const tot = ps.reduce((a, b) => a + b, 0);
+  steps.push({ title: 'The distribution', note: 'A valid probability distribution has every p ≥ 0 and Σp = 1.', blocks: [table(['x', ...xs.map((x) => r(x))].slice(0, 1).concat(['P(X=x)']), xs.map((x, i) => [r(x), r(ps[i], 6)])), `${BS}sum p = ${r(tot, 6)} ${Math.abs(tot - 1) < 1e-9 ? color(GREEN, BS + 'checkmark') : text(' (not 1!)')}`], text: 'table' });
+  const mu = xs.reduce((s, x, i) => s + x * ps[i], 0), ex2 = xs.reduce((s, x, i) => s + x * x * ps[i], 0), vr = ex2 - mu * mu;
+  steps.push({ title: 'The mean  E(X)', blocks: [`E(X) = ${BS}sum xp = ${xs.map((x, i) => `${r(x)}(${r(ps[i], 5)})`).join(' + ')} = ${ans(r(mu, 6))}`], text: `E(X)=${mu}` });
+  steps.push({ title: 'The variance', note: 'Var(X) = E(X²) − [E(X)]²', blocks: [`E(X^{2}) = ${BS}sum x^{2}p = ${r(ex2, 6)}`, `Var(X) = ${r(ex2, 6)} - (${r(mu, 6)})^{2} = ${ans(r(vr, 6))},${BS}quad ${BS}sigma = ${r(Math.sqrt(vr), 5)}`], text: `Var=${vr}` });
+  const cdfRows = []; let c = 0; xs.forEach((x, i) => { c += ps[i]; cdfRows.push([r(x), r(c, 6)]); });
+  steps.push({ title: 'The cumulative distribution', blocks: [table(['x', 'P(X \\le x)'], cdfRows)], text: 'cdf table' });
+  return steps;
+}
+const await_texS = (s) => String(s).replace(/\*/g, BS + 'cdot ');
+
+// ---- 15 normal ---------------------------------------------------------------------------------------------------------------------
+async function normalDist(v) {
+  const mu = await num(v.mu), sd = await num(v.sd), mode = v.mode || 'between';
+  if (sd <= 0) throw new Error('The standard deviation must be positive.');
+  const steps = [];
+  steps.push({ title: 'The distribution', note: 'Standardise with Z = (X − μ)/σ so that Z ~ N(0, 1) and the tables / calculator can be used.', blocks: [`X ${BS}sim N(${r(mu)}, ${r(sd)}^{2}),${BS}quad Z = ${BS}frac{X - ${r(mu)}}{${r(sd)}}`], text: `X~N(${mu},${sd}^2)` });
+  if (mode === 'inv') {
+    const p = await num(v.p), side = v.side || 'below';
+    if (p <= 0 || p >= 1) throw new Error('The probability must be between 0 and 1.');
+    const z = side === 'below' ? S.qnorm(p) : -S.qnorm(p);
+    steps.push({ title: 'Find z from the probability', note: 'Inverse normal: look up the z with the given area to the left.', blocks: [side === 'below' ? `P(Z < z) = ${r(p, 5)} ${BS}Rightarrow z = ${r(z, 4)}` : `P(Z > z) = ${r(p, 5)} ${BS}Rightarrow P(Z < z) = ${r(1 - p, 5)} ${BS}Rightarrow z = ${r(z, 4)}`], text: `z=${z}` });
+    steps.push({ title: 'Convert back to x', blocks: [`x = ${BS}mu + z${BS}sigma = ${r(mu)} + ${r(z, 4)}${BS}times ${r(sd)} = ${ans(r(mu + z * sd, 4))}`], text: `x=${mu + z * sd}` });
+    const x = mu + z * sd;
+    steps.push({ title: 'Graph', blocks: [`X ${BS}sim N(${r(mu)}, ${r(sd)}^{2})`], widget: side === 'below' ? bell(mu, sd, x, x, -1e9, x, 'N') : bell(mu, sd, x, x, x, 1e9, 'N'), text: 'graph' });
+    return steps;
+  }
+  let a = -Infinity, b = Infinity, lab;
+  if (mode === 'between') { a = await num(v.a); b = await num(v.b); lab = `P(${r(a)} < X < ${r(b)})`; }
+  else if (mode === 'below') { b = await num(v.b); lab = `P(X < ${r(b)})`; }
+  else { a = await num(v.a); lab = `P(X > ${r(a)})`; }
+  const za = Number.isFinite(a) ? (a - mu) / sd : -Infinity, zb = Number.isFinite(b) ? (b - mu) / sd : Infinity;
+  const zl = Number.isFinite(za) ? `${r(za, 4)} < ` : '', zr = Number.isFinite(zb) ? ` < ${r(zb, 4)}` : '';
+  steps.push({ title: 'Standardise', blocks: [`${lab} = P(${zl}Z${zr})`], text: `z from ${za} to ${zb}` });
+  const pa = Number.isFinite(za) ? S.pnorm(za) : 0, pb = Number.isFinite(zb) ? S.pnorm(zb) : 1, area = pb - pa;
+  steps.push({ title: 'Use the standard normal  Φ', note: 'Φ(z) = P(Z < z). Area between = Φ(upper) − Φ(lower); P(Z > z) = 1 − Φ(z).', blocks: [`${lab} = ${Number.isFinite(zb) ? `${BS}Phi(${r(zb, 4)}) = ${r(pb, 5)}` : '1'}${Number.isFinite(za) ? ` - ${BS}Phi(${r(za, 4)}) = ${r(pb, 5)} - ${r(pa, 5)}` : ''} = ${ans(r(area, 5))}`], text: `${lab}=${area}` });
+  steps.push({ title: 'Graph', note: 'The shaded area is the probability.', blocks: [`${lab} = ${r(area, 4)}`], widget: bell(mu, sd, a, b, Number.isFinite(a) ? a : -1e9, Number.isFinite(b) ? b : 1e9, 'N'), text: 'graph' });
+  return steps;
+}
+
+// ---- 15 continuous pdf ---------------------------------------------------------------------------------------------------------------
+async function pdf(v) {
+  const f = await norm(E(v.f)), lo = await num(v.a), hi = await num(v.b);
+  const steps = [];
+  const hasK = /(^|[^A-Za-z_])k([^A-Za-z_]|$)/.test(f);
+  steps.push({ title: 'The pdf', blocks: [`f(x) = ${await texOf(f)}${BS}quad (${r(lo)} ${BS}le x ${BS}le ${r(hi)})${BS}text{, and 0 otherwise}`], text: `f=${f} on [${lo},${hi}]` });
+  let fk = f;
+  if (hasK) {
+    const area = await norm(`integrate(${f},x,${lo},${hi})`);
+    const sol = (await norm(`solve(${area}=1,k)`)).replace(/^list\[|\]$/g, '').replace(/^k=/, '');
+    const k = await norm(sol);
+    steps.push({ title: 'The total area must be 1', note: 'A pdf satisfies ∫f(x)dx = 1 over its whole range.', blocks: [`${BS}int_{${r(lo)}}^{${r(hi)}} ${await texOf(f)}${BS},dx = ${await texOf(area)} = 1 ${BS}Rightarrow k = ${ans(await texOf(k))}`], text: `k=${k}` });
+    fk = await norm(`subst(${f},k=${k})`);
+  }
+  const ff = toFunction(fk, 'x');
+  const mu = await norm(`integrate(x*(${fk}),x,${lo},${hi})`), ex2 = await norm(`integrate(x^2*(${fk}),x,${lo},${hi})`);
+  const vr = await norm(`simplify((${ex2})-(${mu})^2)`);
+  steps.push({ title: 'The mean', blocks: [`E(X) = ${BS}int x f(x)${BS},dx = ${BS}int_{${r(lo)}}^{${r(hi)}} x${BS}left(${await texOf(fk)}${BS}right)dx = ${ans(await texOf(mu))} ${BS}approx ${r(await numOf(mu), 5)}`], text: `E=${mu}` });
+  steps.push({ title: 'The variance', note: 'Var(X) = E(X²) − [E(X)]²', blocks: [`E(X^{2}) = ${await texOf(ex2)},${BS}quad Var(X) = ${ans(await texOf(vr))} ${BS}approx ${r(await numOf(vr), 5)}`], text: `Var=${vr}` });
+  const F = await norm(`integrate(subst(${fk},x=t),t,${lo},x)`);
+  steps.push({ title: 'The cumulative distribution  F(x)', note: 'F(x) = P(X ≤ x) = ∫ from the lower end up to x.', blocks: [`F(x) = ${BS}int_{${r(lo)}}^{x} ${await texOf(await norm(`subst(${fk},x=t)`))}${BS},dt = ${ans(await texOf(F))}${BS}quad (${r(lo)} ${BS}le x ${BS}le ${r(hi)})`], text: `F=${F}` });
+  const ms = (await norm(`solve((${F})=1/2,x)`)).replace(/^list\[|\]$/g, '').split(',').map((q) => q.trim()).filter(Boolean);
+  let med = NaN, medS = '';
+  for (const s of ms) { const n = await numOf(await norm(s.replace(/^x=/, ''))); if (Number.isFinite(n) && n >= lo - 1e-9 && n <= hi + 1e-9) { med = n; medS = await norm(s.replace(/^x=/, '')); break; } }
+  if (Number.isFinite(med)) steps.push({ title: 'The median', note: 'The median m satisfies F(m) = 1/2.', blocks: [`F(m) = ${BS}frac{1}{2} ${BS}Rightarrow m = ${ans(await texOf(medS))} ${BS}approx ${r(med, 5)}`], text: `median ${medS}` });
+  const ys = Array.from({ length: 41 }, (_, i) => ff(lo + ((hi - lo) * i) / 40)).filter(Number.isFinite);
+  const ymax = Math.max(...ys, 0.1);
+  steps.push({ title: 'Graph of the pdf', blocks: [`f(x) = ${await texOf(fk)}`], widget: plot({ curves: [{ f: (x) => (x >= lo && x <= hi ? ff(x) : 0), color: '#1769c9', label: 'f(x)' }], fills: [{ f1: ff, f2: () => 0, x0: lo, x1: hi, color: '#1769c9' }], view: { xmin: lo - (hi - lo) * 0.3, xmax: hi + (hi - lo) * 0.3, ymin: -ymax * 0.2, ymax: ymax * 1.3 } }), text: 'graph' });
+  return steps;
+}
+
+// ---- 16 sampling distribution and confidence intervals -------------------------------------------------------------------------------------------
+async function ci(v) {
+  const kind = v.kind || 'zmean', conf = await num(v.conf);
+  if (conf <= 0 || conf >= 1) throw new Error('The confidence level is a proportion such as 0.95.');
+  const alpha = 1 - conf;
+  const steps = [];
+  if (kind === 'prop') {
+    const x = await num(v.a), n = await num(v.b), ph = x / n, z = S.qnorm(1 - alpha / 2), se = Math.sqrt((ph * (1 - ph)) / n);
+    steps.push({ title: 'The sample proportion', blocks: [`${BS}hat{p} = ${BS}frac{${r(x)}}{${r(n)}} = ${r(ph, 5)}`], text: `p-hat=${ph}` });
+    steps.push({ title: 'The critical value', note: `For a ${conf * 100}% interval the two tails together hold ${r(alpha, 4)}, so each tail holds ${r(alpha / 2, 4)}.`, blocks: [`z_{${r(1 - alpha / 2, 4)}} = ${ans(r(z, 4))}`], text: `z=${z}` });
+    steps.push({ title: 'The standard error', blocks: [`SE = ${BS}sqrt{${BS}frac{${BS}hat{p}(1-${BS}hat{p})}{n}} = ${BS}sqrt{${BS}frac{${r(ph, 5)}(${r(1 - ph, 5)})}{${r(n)}}} = ${r(se, 6)}`], text: `SE=${se}` });
+    steps.push({ title: 'The confidence interval', blocks: [`${BS}hat{p} ${BS}pm z${BS}cdot SE = ${r(ph, 5)} ${BS}pm ${r(z * se, 5)}`, ans(`(${r(ph - z * se, 4)},${BS};${r(ph + z * se, 4)})`)], text: `CI (${ph - z * se}, ${ph + z * se})` });
+    return steps;
+  }
+  const xbar = await num(v.a), s = await num(v.b), n = await num(v.c);
+  if (n < 2) throw new Error('The sample size n must be at least 2.');
+  const useT = kind === 'tmean';
+  steps.push({ title: 'The information', blocks: [`${BS}bar{x} = ${r(xbar)},${BS}quad ${useT ? 's' : BS + 'sigma'} = ${r(s)},${BS}quad n = ${r(n)},${BS}quad ${text('confidence')} = ${r(conf * 100, 2)}${BS}%`], text: 'info' });
+  const crit = useT ? S.qt(1 - alpha / 2, n - 1) : S.qnorm(1 - alpha / 2);
+  steps.push({ title: useT ? 'The critical value from the t-distribution' : 'The critical value from the normal distribution', note: useT ? 'σ is unknown and estimated by s, so use t with n − 1 degrees of freedom (small samples need the population to be normal).' : 'σ is known (or n is large), so use the normal distribution.', blocks: [useT ? `${text('degrees of freedom')} = ${n - 1},${BS}quad t_{${r(1 - alpha / 2, 4)}} = ${ans(r(crit, 4))}` : `z_{${r(1 - alpha / 2, 4)}} = ${ans(r(crit, 4))}`], text: `crit=${crit}` });
+  const se = s / Math.sqrt(n);
+  steps.push({ title: 'The standard error', blocks: [`SE = ${BS}frac{${useT ? 's' : BS + 'sigma'}}{${BS}sqrt{n}} = ${BS}frac{${r(s)}}{${BS}sqrt{${r(n)}}} = ${r(se, 6)}`], text: `SE=${se}` });
+  steps.push({ title: 'The confidence interval', blocks: [`${BS}bar{x} ${BS}pm ${useT ? 't' : 'z'}${BS}cdot SE = ${r(xbar)} ${BS}pm ${r(crit, 4)}${BS}times ${r(se, 5)} = ${r(xbar)} ${BS}pm ${r(crit * se, 5)}`, ans(`(${r(xbar - crit * se, 4)},${BS};${r(xbar + crit * se, 4)})`)], text: `CI (${xbar - crit * se}, ${xbar + crit * se})` });
+  return steps;
+}
+
+// ---- 17 hypothesis tests -------------------------------------------------------------------------------------------------------------------------------
+async function htest(v) {
+  const kind = v.kind || 'z', alt = v.alt || 'two', alpha = await num(v.alpha || '0.05');
+  const steps = [];
+  const mu0 = await num(v.mu0);
+  const claim = { two: `${BS}ne`, gt: '>', lt: '<' }[alt];
+  steps.push({ title: 'State the hypotheses', note: 'H₀ is the claim to be tested (always "="). H₁ says how the true value differs: ≠ (two-tailed), > or < (one-tailed).', blocks: [`H_{0}: ${kind === 'prop' ? 'p' : BS + 'mu'} = ${r(mu0)}`, `H_{1}: ${kind === 'prop' ? 'p' : BS + 'mu'} ${claim} ${r(mu0)}`, `${BS}alpha = ${r(alpha)}`], text: 'hypotheses' });
+  let stat, sd, dfT = null;
+  if (kind === 'prop') {
+    const x = await num(v.a), n = await num(v.b), ph = x / n;
+    sd = Math.sqrt((mu0 * (1 - mu0)) / n); stat = (ph - mu0) / sd;
+    steps.push({ title: 'The test statistic', note: 'Normal approximation: under H₀, p̂ ~ N(p₀, p₀q₀/n).', blocks: [`${BS}hat{p} = ${BS}frac{${r(x)}}{${r(n)}} = ${r(ph, 5)}`, `z = ${BS}frac{${BS}hat{p} - p_{0}}{${BS}sqrt{p_{0}(1-p_{0})/n}} = ${BS}frac{${r(ph, 5)} - ${r(mu0)}}{${r(sd, 5)}} = ${ans(r(stat, 4))}`], text: `z=${stat}` });
+  } else {
+    const xbar = await num(v.a), s = await num(v.b), n = await num(v.c);
+    sd = s / Math.sqrt(n); stat = (xbar - mu0) / sd; dfT = kind === 't' ? n - 1 : null;
+    steps.push({ title: 'The test statistic', note: kind === 't' ? 'σ unknown: use t = (x̄ − μ₀)/(s/√n) with n − 1 degrees of freedom.' : 'σ known: z = (x̄ − μ₀)/(σ/√n).', blocks: [`${kind === 't' ? 't' : 'z'} = ${BS}frac{${BS}bar{x} - ${BS}mu_{0}}{${kind === 't' ? 's' : BS + 'sigma'}/${BS}sqrt{n}} = ${BS}frac{${r(xbar)} - ${r(mu0)}}{${r(s)}/${BS}sqrt{${r(n)}}} = ${ans(r(stat, 4))}`, dfT ? `${text('degrees of freedom')} = ${dfT}` : ' '].filter((x) => x.trim()), text: `stat=${stat}` });
+  }
+  const cdf = (x) => (dfT ? S.pt(x, dfT) : S.pnorm(x)), q = (p) => (dfT ? S.qt(p, dfT) : S.qnorm(p));
+  const pval = alt === 'two' ? 2 * (1 - cdf(Math.abs(stat))) : alt === 'gt' ? 1 - cdf(stat) : cdf(stat);
+  const crit = alt === 'two' ? q(1 - alpha / 2) : alt === 'gt' ? q(1 - alpha) : q(alpha);
+  const reject = alt === 'two' ? Math.abs(stat) > crit : alt === 'gt' ? stat > crit : stat < crit;
+  steps.push({ title: 'The critical region and the p-value', note: 'Reject H₀ if the statistic is in the critical region, equivalently if the p-value is smaller than α.', blocks: [alt === 'two' ? `${text('critical values')}: ${BS}pm ${r(crit, 4)}` : `${text('critical value')}: ${r(crit, 4)}`, `${text('p-value')} = ${r(pval, 5)}`], text: `crit=${crit}, p=${pval}` });
+  steps.push({ title: 'Decision and conclusion', blocks: [`${text(reject ? 'The statistic is in the critical region (p < α): reject H0.' : 'The statistic is not in the critical region (p > α): do not reject H0.')}`, text(reject ? `There is sufficient evidence at the ${r(alpha * 100, 2)} percent level to support the alternative hypothesis.` : `There is insufficient evidence at the ${r(alpha * 100, 2)} percent level to support the alternative hypothesis.`)].map((x) => x), text: reject ? 'reject H0' : 'do not reject H0' });
+  const lo = Math.min(-4, stat - 1), hi = Math.max(4, stat + 1);
+  const pdfn = dfT ? (x) => Math.exp(S.lgamma((dfT + 1) / 2) - S.lgamma(dfT / 2)) / Math.sqrt(dfT * Math.PI) * (1 + (x * x) / dfT) ** (-(dfT + 1) / 2) : S.dnorm;
+  const fills = [];
+  if (alt === 'two') fills.push({ f1: pdfn, f2: () => 0, x0: lo, x1: -crit, color: '#d6342b' }, { f1: pdfn, f2: () => 0, x0: crit, x1: hi, color: '#d6342b' });
+  else if (alt === 'gt') fills.push({ f1: pdfn, f2: () => 0, x0: crit, x1: hi, color: '#d6342b' });
+  else fills.push({ f1: pdfn, f2: () => 0, x0: lo, x1: crit, color: '#d6342b' });
+  steps.push({ title: 'Graph', note: 'Red: the critical region. Orange dot: the test statistic.', blocks: [`${text('statistic')} = ${r(stat, 4)}`], widget: plot({ curves: [{ f: pdfn, color: '#1769c9', label: dfT ? `t(${dfT})` : 'N(0,1)' }], fills, points: [{ p: [stat, 0], label: 'test', color: '#e8590c' }], view: { xmin: lo, xmax: hi, ymin: -0.05, ymax: 0.5 } }), text: 'graph' });
+  return steps;
+}
+
+// ---- 18 correlation and regression -----------------------------------------------------------------------------------------------------------------------
+async function regression(v) {
+  const xs = await list(v.xs), ys = await list(v.ys);
+  if (xs.length !== ys.length || xs.length < 3) throw new Error('Give the same number (at least 3) of x and y values.');
+  const n = xs.length;
+  const sx = xs.reduce((a, b) => a + b, 0), sy = ys.reduce((a, b) => a + b, 0), sxx = xs.reduce((a, b) => a + b * b, 0), syy = ys.reduce((a, b) => a + b * b, 0), sxy = xs.reduce((a, b, i) => a + b * ys[i], 0);
+  const steps = [];
+  steps.push({ title: 'The working table', blocks: [table(['x', 'y', 'x^{2}', 'y^{2}', 'xy'], xs.map((x, i) => [r(x), r(ys[i]), r(x * x, 5), r(ys[i] * ys[i], 5), r(x * ys[i], 5)]).concat([[`${BS}sum=${r(sx, 5)}`, r(sy, 5), r(sxx, 5), r(syy, 5), r(sxy, 5)]]))], text: 'sums' });
+  const Sxx = sxx - (sx * sx) / n, Syy = syy - (sy * sy) / n, Sxy = sxy - (sx * sy) / n;
+  steps.push({ title: 'The sums of squares', blocks: [`S_{xx} = ${BS}sum x^{2} - ${BS}frac{(${BS}sum x)^{2}}{n} = ${r(sxx, 5)} - ${r((sx * sx) / n, 5)} = ${r(Sxx, 5)}`, `S_{yy} = ${r(syy, 5)} - ${r((sy * sy) / n, 5)} = ${r(Syy, 5)}`, `S_{xy} = ${BS}sum xy - ${BS}frac{${BS}sum x${BS}sum y}{n} = ${r(sxy, 5)} - ${r((sx * sy) / n, 5)} = ${r(Sxy, 5)}`], text: 'Sxx Syy Sxy' });
+  const rr = Sxy / Math.sqrt(Sxx * Syy);
+  steps.push({ title: 'The product moment correlation coefficient', note: 'r lies between −1 and 1. Close to ±1: strong linear relationship; near 0: no linear relationship.', blocks: [`r = ${BS}frac{S_{xy}}{${BS}sqrt{S_{xx}S_{yy}}} = ${BS}frac{${r(Sxy, 5)}}{${BS}sqrt{${r(Sxx, 5)}${BS}times ${r(Syy, 5)}}} = ${ans(r(rr, 4))}`, text(Math.abs(rr) > 0.8 ? 'strong linear correlation' : Math.abs(rr) > 0.5 ? 'moderate linear correlation' : 'weak linear correlation') + (rr < 0 ? ', negative' : ', positive')], text: `r=${rr}` });
+  const b = Sxy / Sxx, a = sy / n - (b * sx) / n;
+  steps.push({ title: 'The regression line of y on x', note: 'y − ȳ = b(x − x̄), where b = S_xy / S_xx.', blocks: [`b = ${BS}frac{${r(Sxy, 5)}}{${r(Sxx, 5)}} = ${r(b, 5)},${BS}quad ${BS}bar{x} = ${r(sx / n, 5)},${BS}quad ${BS}bar{y} = ${r(sy / n, 5)}`, `y = ${ans(`${r(a, 4)} ${b >= 0 ? '+' : '-'} ${r(Math.abs(b), 4)}x`)}`], text: `y=${a}+${b}x` });
+  if ((v.x0 || '').trim()) { const x0 = await num(v.x0); steps.push({ title: 'Prediction', note: 'Predictions are reliable only inside the range of the data (interpolation).', blocks: [`x = ${r(x0)} ${BS}Rightarrow y = ${r(a, 4)} + ${r(b, 4)}(${r(x0)}) = ${ans(r(a + b * x0, 4))}`, text(x0 >= Math.min(...xs) && x0 <= Math.max(...xs) ? 'interpolation: reasonable' : 'extrapolation: treat with caution')], text: `y(${x0})=${a + b * x0}` }); }
+  const rx = S.rank(xs), ry = S.rank(ys), d2 = rx.reduce((s, q, i) => s + (q - ry[i]) ** 2, 0), rs = 1 - (6 * d2) / (n * (n * n - 1));
+  steps.push({ title: "Spearman's rank correlation", note: 'Rank each variable (ties share the average rank), then r_s = 1 − 6Σd² / (n(n²−1)).', blocks: [table(['x', 'y', 'rank x', 'rank y', 'd^{2}'], xs.map((x, i) => [r(x), r(ys[i]), r(rx[i], 2), r(ry[i], 2), r((rx[i] - ry[i]) ** 2, 3)])), `r_{s} = 1 - ${BS}frac{6(${r(d2, 4)})}{${n}(${n}^{2}-1)} = ${ans(r(rs, 4))}`], text: `rs=${rs}` });
+  const xm = Math.min(...xs), xM = Math.max(...xs), ym = Math.min(...ys), yM = Math.max(...ys), px = (xM - xm) * 0.2 || 1, py = (yM - ym) * 0.2 || 1;
+  steps.push({ title: 'Scatter diagram and regression line', blocks: [`r = ${r(rr, 4)}`], widget: plot({ curves: [{ f: (x) => a + b * x, color: '#e8590c', label: 'y on x' }], points: xs.map((x, i) => ({ p: [x, ys[i]], color: '#1769c9' })), view: { xmin: xm - px, xmax: xM + px, ymin: ym - py, ymax: yM + py } }), text: 'graph' });
+  return steps;
+}
+
+const num1 = (key, label, ph, hint) => expr(key, label, ph, hint);
+export const SPECS = {
+  permcomb: { title: 'Permutations and combinations', intro: 'ⁿPᵣ and ⁿCᵣ with the formula written out.', fields: [num1('n', 'n =', '8'), num1('k', 'r =', '3')], example: { n: '8', k: '3' }, build: permcomb },
+  prob2: { title: 'Probability of two events', intro: 'Addition rule, conditional probability and the independence test.', fields: [num1('pa', 'P(A) =', '0.5'), num1('pb', 'P(B) =', '0.4'), sel('rel', 'You know', [['ind', 'A and B are independent'], ['mut', 'A and B are mutually exclusive'], ['and', 'P(A ∩ B)  (give it below)'], ['union', 'P(A ∪ B)  (give it below)']], 'ind'), opt(num1('val', 'P(A ∩ B) or P(A ∪ B)', '0.2'))], example: { pa: '0.5', pb: '0.4', rel: 'ind' }, build: prob2 },
+  bayes: { title: "Total probability and Bayes' theorem", intro: 'Prior probabilities P(Bᵢ) and likelihoods P(A | Bᵢ), separated by commas.', fields: [num1('prior', 'P(B₁), P(B₂), … =', '0.6, 0.4'), num1('like', 'P(A | B₁), P(A | B₂), … =', '0.02, 0.05'), num1('which', 'Find P(Bₖ | A) for k =', '1')], example: { prior: '0.6,0.4', like: '0.02,0.05', which: '1' }, build: bayes },
+  binomial: { title: 'Binomial distribution B(n, p)', intro: 'A probability, the mean and variance, and a graph of the distribution.', fields: [num1('n', 'n =', '10'), num1('p', 'p =', '0.3'), sel('mode', 'Find', [['eq', 'P(X = k)'], ['le', 'P(X ≤ k)'], ['lt', 'P(X < k)'], ['ge', 'P(X ≥ k)'], ['gt', 'P(X > k)']], 'eq'), num1('k', 'k =', '3')], example: { n: '10', p: '0.3', mode: 'le', k: '3' }, build: binomial },
+  poisson: { title: 'Poisson distribution Po(λ)', intro: 'A probability and the graph of the distribution.', fields: [num1('m', 'Mean λ =', '2.5'), sel('mode', 'Find', [['eq', 'P(X = k)'], ['le', 'P(X ≤ k)'], ['ge', 'P(X ≥ k)']], 'eq'), num1('k', 'k =', '3')], example: { m: '2.5', mode: 'le', k: '3' }, build: poisson },
+  discrete: { title: 'Discrete random variable (table)', intro: 'Mean, variance and cumulative table. Use k in a probability to find it from Σp = 1.', fields: [num1('xs', 'Values of x', '1, 2, 3, 4'), num1('ps', 'Probabilities  (may contain k)', '0.1, 0.3, k, 0.2')], example: { xs: '1,2,3,4', ps: '0.1,0.3,k,0.2' }, build: discrete },
+  normal: { title: 'Normal distribution', intro: 'Standardise and find a probability, or find x from a probability (inverse normal), with a shaded graph.', fields: [num1('mu', 'Mean μ =', '50'), num1('sd', 'Standard deviation σ =', '8'), sel('mode', 'Find', [['between', 'P(a < X < b)'], ['below', 'P(X < b)'], ['above', 'P(X > a)'], ['inv', 'x for a given probability']], 'between'), opt(num1('a', 'a =', '45')), opt(num1('b', 'b =', '60')), opt(num1('p', 'Probability  (inverse only)', '0.9')), opt(sel('side', 'Inverse: the probability is', [['below', 'below x:  P(X < x)'], ['above', 'above x:  P(X > x)']], 'below'))], example: { mu: '50', sd: '8', mode: 'between', a: '45', b: '60' }, build: normalDist },
+  pdf: { title: 'Continuous random variable (pdf)', intro: 'Find k, the mean, variance, cumulative distribution and median of a pdf on an interval.', fields: [num1('f', 'f(x) =', 'k x (2 - x)', 'may contain k'), num1('a', 'From x =', '0'), num1('b', 'To x =', '2')], example: { f: 'k*x*(2-x)', a: '0', b: '2' }, build: pdf },
+  ci: { title: 'Confidence interval', intro: 'For a mean (σ known, or σ estimated with the t-distribution) or a proportion.', fields: [sel('kind', 'Interval for', [['zmean', 'a mean, σ known (z)'], ['tmean', 'a mean, σ unknown (t)'], ['prop', 'a proportion']], 'zmean'), num1('conf', 'Confidence level', '0.95'), num1('a', 'x̄  (or number of successes)', '52.4'), num1('b', 'σ or s  (or sample size n for a proportion)', '6'), opt(num1('c', 'Sample size n  (means only)', '36'))], example: { kind: 'zmean', conf: '0.95', a: '52.4', b: '6', c: '36' }, build: ci },
+  htest: { title: 'Hypothesis test', intro: 'Hypotheses, test statistic, critical region, p-value and conclusion, with a graph.', fields: [sel('kind', 'Test for', [['z', 'a mean, σ known (z)'], ['t', 'a mean, σ unknown (t)'], ['prop', 'a proportion']], 'z'), num1('mu0', 'H₀ value  (μ₀ or p₀)', '50'), sel('alt', 'H₁', [['two', '≠  (two-tailed)'], ['gt', '>  (upper tail)'], ['lt', '<  (lower tail)']], 'two'), num1('alpha', 'Significance level α', '0.05'), num1('a', 'x̄  (or number of successes)', '52.4'), num1('b', 'σ or s  (or sample size for a proportion)', '6'), opt(num1('c', 'Sample size n  (means only)', '36'))], example: { kind: 'z', mu0: '50', alt: 'two', alpha: '0.05', a: '52.4', b: '6', c: '36' }, build: htest },
+  regression: { title: 'Correlation and regression', intro: "Working table, r, the line y on x, a prediction, Spearman's rank correlation and a scatter graph.", fields: [num1('xs', 'x values', '1, 2, 3, 4, 5, 6'), num1('ys', 'y values', '2.1, 3.9, 6.2, 7.8, 10.1, 12.2'), opt(num1('x0', 'Predict y at x = (optional)', '3.5'))], example: { xs: '1,2,3,4,5,6', ys: '2.1,3.9,6.2,7.8,10.1,12.2', x0: '3.5' }, build: regression },
+};
+
+export const TESTS = [
+  ['permcomb', { n: '8', k: '3' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'ind', val: '' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'union', val: '0.7' }], ['bayes', { prior: '0.6,0.4', like: '0.02,0.05', which: '1' }],
+  ['binomial', { n: '10', p: '0.3', mode: 'le', k: '3' }], ['binomial', { n: '10', p: '0.3', mode: 'eq', k: '3' }], ['binomial', { n: '12', p: '0.5', mode: 'ge', k: '9' }], ['poisson', { m: '2.5', mode: 'le', k: '3' }], ['poisson', { m: '2.5', mode: 'ge', k: '2' }],
+  ['discrete', { xs: '1,2,3,4', ps: '0.1,0.3,k,0.2' }], ['discrete', { xs: '0,1,2', ps: '0.2,0.5,0.3' }],
+  ['normal', { mu: '50', sd: '8', mode: 'between', a: '45', b: '60' }], ['normal', { mu: '50', sd: '8', mode: 'below', b: '60' }], ['normal', { mu: '50', sd: '8', mode: 'above', a: '55' }], ['normal', { mu: '50', sd: '8', mode: 'inv', p: '0.9', side: 'below' }],
+  ['pdf', { f: 'k*x*(2-x)', a: '0', b: '2' }], ['pdf', { f: '3/8*x^2', a: '0', b: '2' }],
+  ['ci', { kind: 'zmean', conf: '0.95', a: '52.4', b: '6', c: '36' }], ['ci', { kind: 'tmean', conf: '0.95', a: '52.4', b: '6', c: '16' }], ['ci', { kind: 'prop', conf: '0.95', a: '45', b: '120', c: '' }],
+  ['htest', { kind: 'z', mu0: '50', alt: 'two', alpha: '0.05', a: '52.4', b: '6', c: '36' }], ['htest', { kind: 't', mu0: '50', alt: 'gt', alpha: '0.05', a: '52.4', b: '6', c: '16' }], ['htest', { kind: 'prop', mu0: '0.4', alt: 'lt', alpha: '0.05', a: '45', b: '120', c: '' }],
+  ['regression', { xs: '1,2,3,4,5,6', ys: '2.1,3.9,6.2,7.8,10.1,12.2', x0: '3.5' }], ['regression', { xs: '1,2,3,4,5', ys: '5,3,4,1,2', x0: '' }],
+];

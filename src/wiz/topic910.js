@@ -1,0 +1,403 @@
+// Topics 9 and 10: integration (standard integrals, substitution, by parts, definite integrals, area, volume of revolution)
+// and first-order and second-order differential equations.
+import {
+  BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms,
+} from './common.js';
+import { parseGiac, printGiac } from '../giactex.js';
+import { createPlot2D } from '../plot2d.js';
+import { toFunction } from '../tofn.js';
+import { realRoots } from './topic1b.js';
+
+const fx = (n, d = 3) => String(Math.round(n * 10 ** d) / 10 ** d);
+const plot = (scene) => (box) => { createPlot2D(box).setScene(scene); };
+const dint = (g, v = 'x') => norm(`integrate(${g},${v})`);
+const sameFn = async (a, b, xs = [0.37, 0.71, 1.3, 1.9, -0.45]) => {
+  for (const x of xs) {
+    const p = await numOf(`subst(${a},x=${x})`), q = await numOf(`subst(${b},x=${x})`);
+    if (Number.isFinite(p) && Number.isFinite(q) && Math.abs(p - q) > 1e-6 * Math.max(1, Math.abs(q))) return false;
+  }
+  return true;
+};
+const okLine = (ok, good = 'Agrees with the CAS ') => (ok ? `${text(good)}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.'));
+const DIFFCHECK = (F, f) => `Differentiating the answer gives back the integrand`;
+
+// ---- standard integrals, term by term ------------------------------------------------------------------------------------------------
+function terms(n, sign = 1, out = []) {
+  const m = n.t === 'paren' ? n.x : n;
+  if (m.t === 'bin' && m.op === '+') { terms(m.l, sign, out); terms(m.r, sign, out); }
+  else if (m.t === 'bin' && m.op === '-') { terms(m.l, sign, out); terms(m.r, -sign, out); }
+  else if (m.t === 'neg') terms(m.x, -sign, out);
+  else out.push({ n: m, sign });
+  return out;
+}
+const ruleName = (g) => {
+  const I = BS + 'int ';
+  if (/cos\(.*\)\^2|1\/cos/.test(g)) return `${I}${BS}sec^{2}(kx)${BS},dx = ${BS}frac{${BS}tan(kx)}{k}`;
+  if (/exp|e\^/.test(g)) return `${I}e^{kx}${BS},dx = ${BS}frac{e^{kx}}{k}`;
+  if (/sin/.test(g)) return `${I}${BS}sin(kx)${BS},dx = -${BS}frac{${BS}cos(kx)}{k}`;
+  if (/cos/.test(g)) return `${I}${BS}cos(kx)${BS},dx = ${BS}frac{${BS}sin(kx)}{k}`;
+  if (/^\(?[-0-9.]*\)?\*?\(?1\)?\/\(?x\)?$|^1\/x$|^[-0-9.]+\/x$/.test(g.replace(/\s/g, ''))) return `${I}${BS}frac{1}{x}${BS},dx = ${BS}ln|x|`;
+  if (/x/.test(g)) return `${I}x^{n}${BS},dx = ${BS}frac{x^{n+1}}{n+1}`;
+  return `${I}k${BS},dx = kx`;
+};
+
+async function integBasic(v) {
+  return inRadians(async () => {
+    const f = await norm(E(v.f));
+    const expanded = await norm(`expand(${f})`);
+    const fT = await texOf(f);
+    const steps = [];
+    steps.push({ title: 'The integral', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: `integral of ${f}` });
+    const f0 = parseGiac(f);
+    const isSum = f0 && (f0.t === 'bin' && (f0.op === '+' || f0.op === '-'));
+    const ast = parseGiac(isSum ? f : expanded);
+    const ts = ast ? terms(ast) : [{ n: ast, sign: 1 }];
+    if (ts.length > 1 || expanded !== f) steps.push({ title: 'Split into terms', note: 'Expand or split so that each term is a standard integral; constants come out of the integral.', blocks: [`${BS}int ${await texOf(expanded)}${BS},dx = ${(await Promise.all(ts.map(async (t, i) => `${t.sign < 0 ? '-' : i === 0 ? '' : '+'} ${BS}int ${wrap(await texOf(await norm(printGiac(t.n))))}${BS},dx`))).join(' ')}`], text: 'split into terms' });
+    const parts = [], rows = [];
+    for (const t of ts) {
+      const g = await norm(printGiac(t.n));
+      const F = await dint(g);
+      parts.push(t.sign < 0 ? `-(${F})` : `(${F})`);
+      rows.push(`${BS}int ${wrap(await texOf(g))}${BS},dx &= ${await texOf(F)} ${BS}quad ${BS}small ${ruleName(g)}`);
+    }
+    steps.push({ title: 'Integrate each term', blocks: [lines(rows)], text: 'each term integrated' });
+    const total = await norm(`normal(${parts.join('+')})`);
+    const whole = await dint(f);
+    steps.push({ title: 'Add the terms and the constant of integration', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${await texOf(whole)} + C`)}`], text: `F(x) = ${whole} + C` });
+    void total;
+    const ok = await sameFn(`diff(${whole},x)`, f);
+    steps.push({ title: 'Check by differentiating', note: 'The derivative of the answer must be the original integrand.', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
+    return steps;
+  });
+}
+
+// ---- substitution ----------------------------------------------------------------------------------------------------------------------------------
+async function integSub(v) {
+  return inRadians(async () => {
+    const f = await norm(E(v.f)), g = await norm(E(v.u));
+    const lo = (v.a || '').trim() ? await norm(E(v.a)) : '', hi = (v.b || '').trim() ? await norm(E(v.b)) : '';
+    const definite = !!(lo && hi);
+    const [fT, gT] = await Promise.all([f, g].map(texOf));
+    const steps = [];
+    steps.push({ title: 'The integral and the substitution', blocks: [definite ? `${BS}int_{${await texOf(lo)}}^{${await texOf(hi)}} ${wrap(fT)}${BS},dx` : `${BS}int ${wrap(fT)}${BS},dx`, `u = ${gT}`], text: `integral of ${f}, u=${g}` });
+    const gp = await norm(`diff(${g},x)`);
+    steps.push({ title: 'Differentiate u', note: 'du/dx = u′, so dx = du / u′ (or du = u′ dx).', blocks: [`${BS}frac{du}{dx} = ${await texOf(gp)} ${BS}Rightarrow dx = ${BS}frac{du}{${wrap(await texOf(gp))}}`], text: `du/dx=${gp}` });
+    const sols = listItems((await giac(`solve(u=${g},x)`)).trim()).filter((q) => q && !/error/i.test(q));
+    let h = null, used = '';
+    for (const s of sols) {
+      const xs = await norm(s.replace(/^x=/, ''));
+      const cand = await norm(`simplify(subst((${f})/(${gp}),x=${xs}))`);
+      if (!/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(cand)) { h = cand; used = xs; break; }
+    }
+    if (h === null) throw new Error('That substitution does not remove all the x from the integral. Try a different u (usually the inside of a bracket, a power or an exponent).');
+    steps.push({ title: 'Rewrite the integral in terms of u', note: 'Replace u′dx by du and every remaining x by its expression in u. Every x must disappear.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${BS}int ${await texOf(h)}${BS},du`], text: `integral becomes ${h} du` });
+    let uLo = '', uHi = '';
+    if (definite) {
+      uLo = await norm(`subst(${g},x=${lo})`); uHi = await norm(`subst(${g},x=${hi})`);
+      steps.push({ title: 'Change the limits', note: 'Because the variable changes, the limits change too: use u = g(x).', blocks: [`x = ${await texOf(lo)} ${BS}Rightarrow u = ${await texOf(uLo)},${BS}quad x = ${await texOf(hi)} ${BS}Rightarrow u = ${await texOf(uHi)}`], text: `limits ${uLo} to ${uHi}` });
+    }
+    const Fu = await dint(h, 'u');
+    steps.push({ title: 'Integrate with respect to u', blocks: [definite ? `${BS}int_{${await texOf(uLo)}}^{${await texOf(uHi)}} ${await texOf(h)}${BS},du = ${BS}left[${await texOf(Fu)}${BS}right]_{${await texOf(uLo)}}^{${await texOf(uHi)}}` : `${BS}int ${await texOf(h)}${BS},du = ${await texOf(Fu)} + C`], text: `F(u)=${Fu}` });
+    if (definite) {
+      const val = await norm(`subst(${Fu},u=${uHi})-(subst(${Fu},u=${uLo}))`);
+      const chk = await norm(`integrate(${f},x,${lo},${hi})`);
+      steps.push({ title: 'Evaluate between the limits', blocks: [`${await texOf(await norm(`subst(${Fu},u=${uHi})`))} - ${wrap(await texOf(await norm(`subst(${Fu},u=${uLo})`)))} = ${color(GREEN, await texOf(val))} ${BS}approx ${fx(await numOf(val), 5)}`], text: `value ${val}` });
+      steps.push({ title: 'Check', blocks: [okLine(isZ(await norm(`simplify((${val})-(${chk}))`)) || Math.abs((await numOf(val)) - (await numOf(chk))) < 1e-8)], text: 'check ok' });
+      return steps;
+    }
+    const back = await norm(`subst(${Fu},u=${g})`);
+    steps.push({ title: 'Put x back', note: 'Replace u by g(x) so that the answer is in terms of x.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${await texOf(back)} + C`)}`], text: `F(x) = ${back} + C` });
+    const ok = await sameFn(`diff(${back},x)`, f);
+    steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
+    return steps;
+  });
+}
+
+// ---- by parts -------------------------------------------------------------------------------------------------------------------------------------------
+async function integParts(v) {
+  return inRadians(async () => {
+    const f = await norm(E(v.f)), u = await norm(E(v.u));
+    const [fT, uT] = await Promise.all([f, u].map(texOf));
+    const steps = [];
+    steps.push({ title: 'The integral and the choice of u', note: 'Choose u by LIATE: Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential (the first in the list is u).', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${BS}int u${BS},dv`, `u = ${uT}`], text: `u=${u}` });
+    const dv = await norm(`simplify((${f})/(${u}))`);
+    const du = await norm(`diff(${u},x)`);
+    const vv = await dint(dv);
+    steps.push({ title: 'Find du and v', blocks: [`dv = ${await texOf(dv)}${BS},dx ${BS}Rightarrow v = ${BS}int ${await texOf(dv)}${BS},dx = ${await texOf(vv)}`, `du = ${await texOf(du)}${BS},dx`], text: `du=${du}, v=${vv}` });
+    steps.push({ title: 'The by-parts formula', note: '∫u dv = uv − ∫v du', blocks: [`${BS}int u${BS},dv = uv - ${BS}int v${BS},du = ${wrap(uT)}${BS}cdot ${wrap(await texOf(vv))} - ${BS}int ${wrap(await texOf(vv))}${BS}cdot ${wrap(await texOf(du))}${BS},dx`], text: 'uv - integral of v du' });
+    const vdu = await norm(`simplify((${vv})*(${du}))`);
+    const second = await dint(vdu);
+    steps.push({ title: 'Integrate the remaining integral', note: 'If it is still a product, use parts again.', blocks: [`${BS}int ${await texOf(vdu)}${BS},dx = ${await texOf(second)}`], text: `second integral ${second}` });
+    const total = await norm(`(${u})*(${vv})-(${second})`);
+    const whole = await dint(f);
+    steps.push({ title: 'The answer', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${await texOf(await norm(`factor(${total})`))} + C`)}`], text: `F(x) = ${total} + C` });
+    const ok = await sameFn(`diff(${total},x)`, f);
+    void whole;
+    steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
+    return steps;
+  });
+}
+
+// ---- definite integral -----------------------------------------------------------------------------------------------------------------------------------
+async function defInt(v) {
+  return inRadians(async () => {
+    const f = await norm(E(v.f)), a = await norm(E(v.a)), b = await norm(E(v.b));
+    const [fT, aT, bT] = await Promise.all([f, a, b].map(texOf));
+    const steps = [];
+    steps.push({ title: 'The definite integral', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: `integral of ${f} from ${a} to ${b}` });
+    const F = await dint(f);
+    steps.push({ title: 'Find an antiderivative', note: 'No constant is needed: it cancels when the limits are subtracted.', blocks: [`F(x) = ${BS}int ${wrap(fT)}${BS},dx = ${await texOf(F)}`], text: `F=${F}` });
+    const Fb = await norm(`subst(${F},x=${b})`), Fa = await norm(`subst(${F},x=${a})`);
+    steps.push({ title: 'Substitute the limits:  F(b) − F(a)', blocks: [`${BS}left[${await texOf(F)}${BS}right]_{${aT}}^{${bT}} = ${wrap(await texOf(Fb))} - ${wrap(await texOf(Fa))}`], text: `F(b)=${Fb}, F(a)=${Fa}` });
+    const val = await norm(`(${Fb})-(${Fa})`);
+    const vn = await numOf(val);
+    steps.push({ title: 'The value', blocks: [`${color(GREEN, await texOf(val))} ${BS}approx ${fx(vn, 5)}`], text: `value ${val}` });
+    const [an, bn] = await Promise.all([a, b].map(numOf));
+    if (Number.isFinite(an) && Number.isFinite(bn) && an !== bn) {
+      const ff = toFunction(f, 'x');
+      const lo = Math.min(an, bn), hi = Math.max(an, bn), w = hi - lo;
+      const ys = []; for (let i = 0; i <= 60; i++) { const y = ff(lo + (w * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) ys.push(y); }
+      const ymin = Math.min(0, ...ys), ymax = Math.max(0, ...ys), yh = Math.max((ymax - ymin) / 2, 1);
+      steps.push({ title: 'The area under the curve', note: 'Where the curve is below the x-axis the integral counts as negative area.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${await texOf(val)}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], fills: [{ f1: ff, f2: () => 0, x0: lo, x1: hi, color: '#1769c9' }], view: { xmin: lo - w * 0.35 - 0.5, xmax: hi + w * 0.35 + 0.5, ymin: (ymin + ymax) / 2 - yh * 1.4, ymax: (ymin + ymax) / 2 + yh * 1.4 } }), text: 'graph' });
+    }
+    const chk = await norm(`integrate(${f},x,${a},${b})`);
+    steps.push({ title: 'Check', blocks: [okLine(Math.abs(vn - (await numOf(chk))) < 1e-8)], text: 'check ok' });
+    return steps;
+  });
+}
+
+// ---- area between curves --------------------------------------------------------------------------------------------------------------------------------------
+async function area(v) {
+  return inRadians(async () => {
+    const f = await norm(E(v.f)), g = (v.g || '').trim() ? await norm(E(v.g)) : '0';
+    const [fT, gT] = await Promise.all([f, g].map(texOf));
+    const steps = [];
+    steps.push({ title: 'The curves', blocks: [`y = ${fT}${g === '0' ? '' : `,${BS}quad y = ${gT}`}`, g === '0' ? text('and the x-axis') : ' '].filter((b) => b.trim()), text: `y=${f}${g === '0' ? '' : `, y=${g}`}` });
+    let xs;
+    if ((v.a || '').trim() && (v.b || '').trim()) {
+      xs = [{ s: await norm(E(v.a)), n: await numOf(await norm(E(v.a))) }, { s: await norm(E(v.b)), n: await numOf(await norm(E(v.b))) }];
+      steps.push({ title: 'The limits', blocks: [`x = ${await texOf(xs[0].s)}${BS}quad ${text('to')}${BS}quad x = ${await texOf(xs[1].s)}`], text: `from ${xs[0].s} to ${xs[1].s}` });
+    } else {
+      const diff = await norm(`numer(normal((${f})-(${g})))`);
+      xs = await realRoots(diff);
+      if (xs.length < 2) throw new Error('The curves meet in fewer than two points: give the limits a and b.');
+      steps.push({ title: 'Where the curves meet', note: 'Put f(x) = g(x) and solve.', blocks: [`${await texOf(f)} = ${await texOf(g)} ${BS}Rightarrow x = ${(await Promise.all(xs.map((q) => texOf(q.s)))).join(`,${BS}; `)}`], text: `intersections ${xs.map((q) => q.s).join(', ')}` });
+    }
+    const ff = toFunction(f, 'x'), gg = toFunction(g, 'x');
+    let total = '0';
+    const rows = [], fills = [];
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const a = xs[i], b = xs[i + 1];
+      const mid = (a.n + b.n) / 2;
+      const top = ff(mid) >= gg(mid) ? f : g, bottom = top === f ? g : f;
+      const piece = await norm(`integrate((${top})-(${bottom}),x,${a.s},${b.s})`);
+      total = await norm(`(${total})+(${piece})`);
+      rows.push(`${BS}int_{${await texOf(a.s)}}^{${await texOf(b.s)}} ${wrap(await texOf(top))} - ${wrap(await texOf(bottom))}${BS},dx = ${await texOf(piece)}`);
+      fills.push({ f1: top === f ? ff : gg, f2: top === f ? gg : ff, x0: a.n, x1: b.n, color: i % 2 ? '#e8590c' : '#1769c9' });
+    }
+    steps.push({ title: 'Which curve is on top?', note: 'Test a value of x between the limits: the area is ∫(upper − lower) dx.', blocks: [lines(rows)], text: 'upper minus lower' });
+    steps.push({ title: 'The area', blocks: [`A = ${color(GREEN, await texOf(total))} ${BS}approx ${fx(await numOf(total), 5)}${BS}text{ square units}`], text: `area ${total}` });
+    const lo = xs[0].n, hi = xs[xs.length - 1].n, w = hi - lo;
+    const vals = []; for (let i = 0; i <= 60; i++) for (const q of [ff, gg]) { const y = q(lo + (w * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) vals.push(y); }
+    const ymin = Math.min(...vals), ymax = Math.max(...vals), yh = Math.max((ymax - ymin) / 2, 1);
+    steps.push({ title: 'Graph', note: 'The shaded region is the area found.', blocks: [`A = ${await texOf(total)}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'f' }, ...(g === '0' ? [] : [{ f: gg, color: '#d6342b', label: 'g' }])], fills, view: { xmin: lo - w * 0.4 - 0.5, xmax: hi + w * 0.4 + 0.5, ymin: (ymin + ymax) / 2 - yh * 1.5, ymax: (ymin + ymax) / 2 + yh * 1.5 } }), text: 'graph' });
+    return steps;
+  });
+}
+
+// ---- volume of revolution --------------------------------------------------------------------------------------------------------------------------------------
+async function volume(v) {
+  return inRadians(async () => {
+    const axis = v.axis || 'x';
+    const f = await norm(E(v.f)), a = await norm(E(v.a)), b = await norm(E(v.b));
+    const [fT, aT, bT] = await Promise.all([f, a, b].map(texOf));
+    const steps = [];
+    const vv = axis === 'x' ? 'x' : 'y';
+    steps.push({ title: axis === 'x' ? 'The region and the axis' : 'The region and the axis', blocks: [axis === 'x' ? `y = ${fT},${BS}quad x = ${aT} ${text('to')} x = ${bT},${BS}quad ${text('rotated about the x-axis')}` : `x = ${fT},${BS}quad y = ${aT} ${text('to')} y = ${bT},${BS}quad ${text('rotated about the y-axis')}`], text: `${axis}-axis, ${f}, ${a} to ${b}` });
+    steps.push({ title: 'The formula', note: 'Imagine thin discs of radius r and thickness dx (or dy). Each has volume πr² thickness.', blocks: [axis === 'x' ? `V = ${BS}pi ${BS}int_{a}^{b} y^{2}${BS},dx` : `V = ${BS}pi ${BS}int_{c}^{d} x^{2}${BS},dy`], text: 'V = pi * integral of r^2' });
+    const sq = await norm(`expand((${f})^2)`);
+    steps.push({ title: `Square the ${axis === 'x' ? 'y' : 'x'} expression`, blocks: [`${axis === 'x' ? 'y' : 'x'}^{2} = (${fT})^{2} = ${await texOf(sq)}`], text: `${axis}^2=${sq}` });
+    const F = await norm(`integrate(${sq},${vv})`);
+    steps.push({ title: 'Integrate', blocks: [`V = ${BS}pi ${BS}left[${await texOf(F)}${BS}right]_{${aT}}^{${bT}}`], text: `F=${F}` });
+    const val = await norm(`subst(${F},${vv}=${b})-(subst(${F},${vv}=${a}))`);
+    steps.push({ title: 'Evaluate', blocks: [`V = ${BS}pi${BS}left(${await texOf(await norm(`subst(${F},${vv}=${b})`))} - ${wrap(await texOf(await norm(`subst(${F},${vv}=${a})`)))}${BS}right) = ${color(GREEN, `${(await texOf(val)) === '1' ? '' : wrap(await texOf(val))}${BS}pi`)} ${BS}approx ${fx(Math.PI * (await numOf(val)), 5)}${BS}text{ cubic units}`], text: `V = ${val} pi` });
+    const ff = toFunction(f, vv), an = await numOf(a), bn = await numOf(b);
+    if (Number.isFinite(an) && Number.isFinite(bn) && an !== bn) {
+      const w = Math.abs(bn - an), lo = Math.min(an, bn), hi = Math.max(an, bn);
+      const vals = []; for (let i = 0; i <= 60; i++) { const y = ff(lo + (w * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) vals.push(y); }
+      const m = Math.max(...vals.map(Math.abs), 1);
+      const sc = axis === 'x'
+        ? { curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }, { f: (x) => -ff(x), color: '#9db4d4', dash: [5, 4] }], fills: [{ f1: ff, f2: () => 0, x0: lo, x1: hi, color: '#1769c9' }], view: { xmin: lo - w * 0.4 - 0.5, xmax: hi + w * 0.4 + 0.5, ymin: -m * 1.4, ymax: m * 1.4 } }
+        : { param: [{ x: (t) => ff(t), y: (t) => t, t0: lo, t1: hi, color: '#1769c9' }, { x: (t) => -ff(t), y: (t) => t, t0: lo, t1: hi, color: '#9db4d4', dash: [5, 4] }], view: { xmin: -m * 1.4, xmax: m * 1.4, ymin: lo - w * 0.3, ymax: hi + w * 0.3 } };
+      steps.push({ title: 'The region being rotated', note: 'The shaded region (and its reflection, dashed) is spun round the axis to make the solid.', blocks: [`V = ${await texOf(val)}${BS}pi`], widget: plot(sc), text: 'graph' });
+    }
+    return steps;
+  });
+}
+
+// ---- differential equations ---------------------------------------------------------------------------------------------------------------------------------------------
+async function deSep(v) {
+  return inRadians(async () => {
+    const h = await norm(E(v.rhs));
+    const hT = await texOf(h);
+    const steps = [];
+    steps.push({ title: 'The differential equation', blocks: [`${BS}frac{dy}{dx} = ${hT}`], text: `dy/dx = ${h}` });
+    // find f(x) g(y) = h
+    let fx0 = null, gy = null;
+    for (const y0 of ['1', '2', '3']) {
+      const fxx = await norm(`subst(${h},y=${y0})`);
+      if (isZ(fxx)) continue;
+      const gyy = await norm(`simplify((${h})/(${fxx}))`);
+      if (isZ(await norm(`simplify((${h})-(${fxx})*(${gyy}))`)) && !/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(gyy)) { fx0 = await norm(`simplify(${fxx}/(${await norm(`subst(${gyy},y=${y0})`)}))`); gy = gyy; break; }
+    }
+    if (fx0 === null) throw new Error('This equation is not separable as f(x)·g(y). Try the first-order linear wizard.');
+    const g = await norm(`simplify(${h}/(${fx0}))`);
+    steps.push({ title: 'Separate the variables', note: 'Write dy/dx = f(x) g(y), then collect the y terms with dy and the x terms with dx.', blocks: [`${BS}frac{dy}{dx} = ${wrap(await texOf(fx0))}${BS}cdot ${wrap(await texOf(g))} ${BS}Rightarrow ${BS}frac{1}{${await texOf(g)}}${BS},dy = ${await texOf(fx0)}${BS},dx`], text: `1/(${g}) dy = ${fx0} dx` });
+    const L = await norm(`integrate(1/(${g}),y)`), R = await norm(`integrate(${fx0},x)`);
+    steps.push({ title: 'Integrate both sides', note: 'Put one constant C on the right-hand side.', blocks: [`${BS}int ${BS}frac{1}{${await texOf(g)}}${BS},dy = ${BS}int ${await texOf(fx0)}${BS},dx`, `${await texOf(L)} = ${await texOf(R)} + C`], text: `${L} = ${R} + C` });
+    const hasPt = (v.x0 || '').trim() && (v.y0 || '').trim();
+    let x0 = '', y0 = '';
+    if (hasPt) {
+      x0 = await norm(E(v.x0)); y0 = await norm(E(v.y0));
+      const C = await norm(`subst((${L})-(${R}),[x,y]=[${x0},${y0}])`);
+      steps.push({ title: `Use the condition  y = ${y0} when x = ${x0}`, note: 'Substitute the given point to find C.', blocks: [`C = ${await texOf(C)}`], text: `C=${C}` });
+      const sol = listItems((await giac(`solve((${L})=(${R})+(${C}),y)`)).trim()).filter((q) => q && !/error/i.test(q));
+      const ys = [];
+      for (const s of sol) ys.push(await norm(s.replace(/^y=/, '')));
+      steps.push({ title: 'Solve for y', blocks: [ys.length ? lines(await Promise.all(ys.map(async (q) => `y &= ${color(GREEN, await texOf(q))}`))) : `${await texOf(L)} = ${await texOf(R)} + ${await texOf(C)}`], text: ys.map((q) => `y=${q}`).join(' or ') || 'implicit solution' });
+      return steps;
+    }
+    const sol = listItems((await giac(`solve((${L})=(${R})+c,y)`)).trim()).filter((q) => q && !/error/i.test(q));
+    steps.push({ title: 'The general solution', note: 'Solve for y if possible (the constant may be renamed).', blocks: [sol.length ? lines(await Promise.all(sol.slice(0, 2).map(async (q) => `y &= ${color(GREEN, await texOf(await norm(q.replace(/^y=/, ''))))}`))) : `${await texOf(L)} = ${await texOf(R)} + C`], text: sol.length ? sol.map((q) => q).join(' or ') : 'implicit solution' });
+    return steps;
+  });
+}
+
+async function deLin(v) {
+  return inRadians(async () => {
+    const P = await norm(E(v.p)), Q = await norm(E(v.q));
+    const [PT, QT] = await Promise.all([P, Q].map(texOf));
+    const steps = [];
+    steps.push({ title: 'The first-order linear equation', note: 'Written in the standard form dy/dx + P(x) y = Q(x).', blocks: [`${BS}frac{dy}{dx} + ${wrap(PT)}y = ${QT}`], text: `y' + (${P}) y = ${Q}` });
+    const ip = await norm(`integrate(${P},x)`);
+    const mu = await norm(`simplify(exp(${ip}))`);
+    steps.push({ title: 'The integrating factor', note: 'μ = e^{∫P dx}. Multiplying the equation by μ makes the left side the derivative of μy.', blocks: [`${BS}int P${BS},dx = ${await texOf(ip)}`, `${BS}mu = e^{${BS}int P ${BS}, dx} = ${color(GREEN, await texOf(mu))}`], text: `mu=${mu}` });
+    const muQ = await norm(`simplify((${mu})*(${Q}))`);
+    steps.push({ title: 'Multiply through', blocks: [`${BS}frac{d}{dx}${BS}left(${wrap(await texOf(mu))}y${BS}right) = ${await texOf(muQ)}`], text: `d/dx(mu y) = ${muQ}` });
+    const I = await norm(`integrate(${muQ},x)`);
+    steps.push({ title: 'Integrate both sides', blocks: [`${await texOf(mu)}y = ${await texOf(I)} + C`], text: `mu y = ${I} + C` });
+    const y = await norm(`simplify(((${I})+c)/(${mu}))`);
+    const hasPt = (v.x0 || '').trim() && (v.y0 || '').trim();
+    if (!hasPt) { steps.push({ title: 'The general solution', blocks: [`y = ${color(GREEN, await texOf(y))}`], text: `y = ${y}` }); return steps; }
+    const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
+    const cs = listItems((await giac(`solve(subst(${y},[x,y]=[${x0},0])=${y0},c)`)).trim());
+    const cval = await norm((cs[0] || '0').replace(/^c=/, ''));
+    steps.push({ title: `Use the condition  y = ${y0} when x = ${x0}`, blocks: [`C = ${await texOf(cval)}`], text: `C=${cval}` });
+    steps.push({ title: 'The particular solution', blocks: [`y = ${color(GREEN, await texOf(await norm(`simplify(subst(${y},c=${cval}))`)))}`], text: `y = ${await norm(`simplify(subst(${y},c=${cval}))`)}` });
+    return steps;
+  });
+}
+
+const cx = async (m) => { const t = await texOf(await norm(`(${m})*x`)); return t; };
+async function de2nd(v) {
+  return inRadians(async () => {
+    const a = await norm(E(v.a)), b = await norm(E(v.b)), c = await norm(E(v.c));
+    if (isZ(a)) throw new Error('a must not be 0.');
+    const [aT, bT, cT] = await Promise.all([a, b, c].map(texOf));
+    const steps = [];
+    steps.push({ title: 'The equation', blocks: [`${wrap(aT)}y'' + ${wrap(bT)}y' + ${wrap(cT)}y = 0`], text: `${a}y''+${b}y'+${c}y=0` });
+    steps.push({ title: 'The auxiliary equation', note: 'Try y = e^{mx}: then y′ = m e^{mx}, y″ = m² e^{mx}, and e^{mx} ≠ 0 can be divided out.', blocks: [`${wrap(aT)}m^{2} + ${wrap(bT)}m + ${wrap(cT)} = 0`], text: 'auxiliary equation' });
+    const D = await norm(`(${b})^2-4*(${a})*(${c})`), sg = await norm(`sign(${D})`);
+    steps.push({ title: 'The discriminant', note: 'D > 0: two real roots.  D = 0: equal roots.  D < 0: complex roots.', blocks: [`D = b^{2} - 4ac = ${await texOf(D)} ${BS}Rightarrow ${text(sg === '1' ? 'two different real roots' : sg === '0' ? 'one repeated root' : 'a pair of complex roots')}`], text: `D=${D}` });
+    const roots = listItems((await giac(`solve(${a}*m^2+${b}*m+${c}=0,m)`)).trim()).map((q) => q.replace(/^m=/, ''));
+    const rs = await Promise.all(roots.map(norm));
+    let gen;
+    if (sg === '1') { gen = `y = A e^{${await cx(rs[0])}} + B e^{${await cx(rs[1])}}`; steps.push({ title: 'The roots', blocks: [`m_{1} = ${await texOf(rs[0])},${BS}quad m_{2} = ${await texOf(rs[1])}`], text: `m=${rs.join(', ')}` }); }
+    else if (sg === '0') { gen = `y = (A + Bx) e^{${await cx(rs[0])}}`; steps.push({ title: 'The repeated root', blocks: [`m = ${await texOf(rs[0])}`], text: `m=${rs[0]}` }); }
+    else {
+      const al = await norm(`-(${b})/(2*(${a}))`), be = await norm(`sqrt(-(${D}))/(2*abs(${a}))`);
+      gen = `y = e^{${await cx(al)}}(A${BS}cos(${await cx(be)}) + B${BS}sin(${await cx(be)}))`;
+      steps.push({ title: 'The complex roots  α ± iβ', blocks: [`m = ${await texOf(al)} ${BS}pm ${await texOf(be)}i,${BS}quad ${BS}alpha = ${await texOf(al)},${BS}quad ${BS}beta = ${await texOf(be)}`], text: `alpha=${al}, beta=${be}` });
+    }
+    steps.push({ title: 'The general solution', note: sg === '1' ? 'y = A e^{m₁x} + B e^{m₂x}' : sg === '0' ? 'y = (A + Bx) e^{mx}' : 'y = e^{αx}(A cos βx + B sin βx)', blocks: [color(GREEN, gen)], text: gen });
+    return steps;
+  });
+}
+
+export const SPECS = {
+  integbasic: {
+    title: 'Integration  (standard integrals)',
+    intro: 'Splits the integrand into terms, integrates each with the standard results, adds C and checks by differentiating.',
+    fields: [expr('f', 'Integrand f(x) =', '3x^2 - 4x + 5 + 2/x', 'e.g. x^3 − 2x, e^(2x) + sin x, (x + 1)^2')],
+    example: { f: '3*x^2-4*x+5+2/x' },
+    build: integBasic,
+  },
+  integsub: {
+    title: 'Integration by substitution',
+    intro: 'You choose u; the wizard finds du, rewrites the integral in u, integrates, and puts x back (or changes the limits for a definite integral).',
+    fields: [expr('f', 'Integrand f(x) =', '2x (x^2 + 1)^3'), expr('u', 'Substitution  u =', 'x^2 + 1', 'Usually the inside of a bracket, a power or an exponent'), opt(expr('a', 'Lower limit (definite integral)', '0')), opt(expr('b', 'Upper limit (definite integral)', '1'))],
+    example: { f: '2*x*(x^2+1)^3', u: 'x^2+1' },
+    build: integSub,
+  },
+  integparts: {
+    title: 'Integration by parts',
+    intro: 'You choose u (use LIATE); the wizard finds dv, du, v, applies ∫u dv = uv − ∫v du and checks the answer.',
+    fields: [expr('f', 'Integrand f(x) =', 'x e^(2x)'), expr('u', 'Let u =', 'x', 'The part that gets simpler when differentiated')],
+    example: { f: 'x*exp(2*x)', u: 'x' },
+    build: integParts,
+  },
+  defint: {
+    title: 'Definite integral',
+    intro: 'Antiderivative, F(b) − F(a), the exact and decimal value, and a graph of the area.',
+    fields: [expr('f', 'f(x) =', 'x^2 + 1'), expr('a', 'From x =', '0'), expr('b', 'To x =', '3')],
+    example: { f: 'x^2+1', a: '0', b: '3' },
+    build: defInt,
+  },
+  area: {
+    title: 'Area between curves',
+    intro: 'The area between y = f(x) and y = g(x) (or the x-axis): intersections, which curve is on top, the integral and a shaded graph.',
+    fields: [expr('f', 'y = f(x)', 'x + 2'), opt(expr('g', 'y = g(x)  (leave empty for the x-axis)', 'x^2')), opt(expr('a', 'From x = (optional)', '')), opt(expr('b', 'To x = (optional)', ''))],
+    example: { f: 'x+2', g: 'x^2' },
+    build: area,
+  },
+  volume: {
+    title: 'Volume of revolution',
+    intro: 'A region rotated about the x-axis (V = π∫y²dx) or the y-axis (V = π∫x²dy).',
+    fields: [sel('axis', 'Rotated about the', [['x', 'x-axis   (y = f(x))'], ['y', 'y-axis   (x = f(y))']], 'x'), expr('f', 'The curve  f =', 'sqrt(x)', 'for the y-axis write x as a function of y, using the letter y'), expr('a', 'From', '0'), expr('b', 'To', '4')],
+    example: { f: 'sqrt(x)', a: '0', b: '4' },
+    build: volume,
+  },
+  desep: {
+    title: 'Differential equation  (separable)',
+    intro: 'Separates the variables in dy/dx = f(x)g(y), integrates both sides, and uses a given point to find the constant.',
+    fields: [expr('rhs', 'dy/dx =', 'x y', 'a product of a function of x and a function of y'), opt(expr('x0', 'x of a condition (optional)', '0')), opt(expr('y0', 'y of the condition (optional)', '2'))],
+    example: { rhs: 'x*y', x0: '0', y0: '2' },
+    build: deSep,
+  },
+  delin: {
+    title: 'Differential equation  (first-order linear)',
+    intro: 'dy/dx + P(x) y = Q(x) with the integrating factor, and the particular solution when a point is given.',
+    fields: [expr('p', 'P(x) =', '2/x'), expr('q', 'Q(x) =', 'x'), opt(expr('x0', 'x of a condition (optional)', '1')), opt(expr('y0', 'y of the condition (optional)', '2'))],
+    example: { p: '2/x', q: 'x', x0: '1', y0: '2' },
+    build: deLin,
+  },
+  de2: {
+    title: 'Second-order equation  (a y″ + b y′ + c y = 0)',
+    intro: 'The auxiliary equation, the type of roots and the general solution.',
+    fields: [expr('a', 'a =', '1'), expr('b', 'b =', '-3'), expr('c', 'c =', '2')],
+    example: { a: '1', b: '-3', c: '2' },
+    build: de2nd,
+  },
+};
+
+export const TESTS = [
+  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }],
+  ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
+  ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }],
+  ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
+  ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
+  ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }],
+  ['desep', { rhs: 'x*y', x0: '0', y0: '2' }], ['desep', { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }],
+  ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }],
+  ['de2', { a: '1', b: '-3', c: '2' }], ['de2', { a: '1', b: '-2', c: '1' }], ['de2', { a: '1', b: '2', c: '5' }],
+];
