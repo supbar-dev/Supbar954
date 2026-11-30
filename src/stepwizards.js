@@ -19,6 +19,7 @@ import * as M_T1318 from './wiz/topic1318.js';
 const num = numOf;
 
 const BS = String.fromCharCode(92);
+const alignLines = (arr) => `${BS}begin{aligned}${arr.join(` ${BS}${BS} `)}${BS}end{aligned}`;
 const GREEN = '#1e8e3e', ORANGE = '#e8590c', BLUE = '#1769c9', GRAY = '#6b7280';
 const color = (c, t) => `${BS}textcolor{${c}}{${t}}`;
 const text = (t) => String(t).split(/([≠≥≤⇒→×·])/).filter((p) => p !== '').map((p) => ({ '≠': BS + 'neq ', '≥': BS + 'ge ', '≤': BS + 'le ', '⇒': BS + 'Rightarrow ', '→': BS + 'to ', '×': BS + 'times ', '·': BS + 'cdot ' }[p] || `${BS}text{${p}}`)).join('');
@@ -137,6 +138,28 @@ async function remainder(v) {
     text: zero ? 'factor' : `remainder ${R}`,
   });
 
+  // long division, one line at a time
+  {
+    const dn = Number(await degreeOf(f));
+    let rem = f;
+    const rows = [];
+    let quoSoFar = '0';
+    for (let guard = 0; guard < 8; guard++) {
+      const dr = Number(await degreeOf(rem));
+      if (rem === '0' || dr < 1) break;
+      const lead = await norm(`coeff(${rem},x,${dr})/coeff(${d},x,1)`);
+      const term = await norm(`(${lead})*x^(${dr}-1)`);
+      const sub = await norm(`expand((${term})*(${d}))`);
+      const next = await norm(`expand((${rem})-(${sub}))`);
+      rows.push(`${BS}text{divide the leading terms: } ${await texOf(await norm(`(${term})*coeff(${d},x,1)*x`))} ${BS}div ${await texOf(await norm(`coeff(${d},x,1)*x`))} = ${color(GREEN, await texOf(term))}`);
+      rows.push(`${BS}text{multiply: } ${wrap(await texOf(term))}(${dT}) = ${await texOf(sub)}`);
+      rows.push(`${BS}text{subtract: } ${await texOf(rem)} - (${await texOf(sub)}) = ${await texOf(next)}`);
+      quoSoFar = await norm(`(${quoSoFar})+(${term})`);
+      rem = next;
+      if (dn < 1) break;
+    }
+    if (rows.length) steps.push({ title: 'Long division, line by line', note: 'Divide the leading term of what is left by the leading term of the divisor, multiply back, subtract, and repeat until the degree is lower than the divisor.', blocks: [alignLines(rows)], text: `long division: quotient ${quoSoFar}, remainder ${rem}` });
+  }
   const quo = await norm(`quo(${f},${d},x)`);
   const quoT = await texOf(quo);
   steps.push({
