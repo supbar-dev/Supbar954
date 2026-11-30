@@ -386,7 +386,7 @@ $('mode').onclick = () => {
 // extra panels above the keypad (wide layout only; CSS hides them on narrow screens)
 let zoomLevel = 1;
 try { zoomLevel = Number(localStorage.getItem('cas-zoom')) || 1; } catch {}
-hist.style.zoom = zoomLevel;
+hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel;   // A-/A+ also enlarge the wizard steps (for the projector)
 const termsOf = () => PROFILES.stpm.calc.items.filter((n) => /^Term/.test(n.l));
 const anyDialog = () => wiz.isOpen() || rowops.isOpen() || rowopsSym.isOpen() || adjoint.isOpen() || determinant.isOpen() || stepwiz.isOpen() || explorer.isOpen();
 // a key of the panels or of the second key block: types into an open wizard box, otherwise into the entry line
@@ -422,7 +422,7 @@ buildPanels($('extras'), {
   getAll: () => items,
   zoom: (d) => {
     zoomLevel = Math.min(2, Math.max(0.7, Math.round((zoomLevel + d) * 10) / 10));
-    hist.style.zoom = zoomLevel;
+    hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel;
     try { localStorage.setItem('cas-zoom', String(zoomLevel)); } catch {}
   },
   proxy: (id) => $(id).click(),
