@@ -3,7 +3,7 @@
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-11-30 (end of day: all 18 syllabus wizard topics, docked wizard keypad, grid inputs; see Handover).
 
 ## Run it
-- `npm run dev` → http://localhost:5173/ (phone on same Wi-Fi: http://192.168.1.14:5173/, plain HTTP so no install/offline)
+- `npm run dev` → http://localhost:5173/ (iPad/phone on the same Wi-Fi: http://<PC IPv4>:5173/, was 192.168.1.12 on 2026-11-30; plain HTTP so no install/offline). `start.bat` starts it; **`TESTING.md` is the iPad/desktop test guide**
 - Engine + converter tests run **in the browser**: open `/tests.html` on the dev server (currently 116 checks, all passing; takes ~30 s because one test deliberately hangs the engine to prove the timeout works). Cases may carry `{ angle: 'rad' }`; the default angle unit in tests is degrees
 - Menu tests: open `/menutest.html` - runs every menu entry through Giac (74 expressions, 0 problems; only the MyInspire tree is tested now because the STPM954 menu holds wizards, which are `run` actions the test skips). Run it after editing `menutree.js`, wait ~30 s.
 - `npm run build` → `dist/` (PWA, ~15 MB precached incl. the 14 MB Giac wasm). Needs HTTPS hosting for "Add to Home Screen"/offline. **Not deployed yet — user said not yet.**

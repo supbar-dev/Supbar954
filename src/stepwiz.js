@@ -269,11 +269,21 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     if (tok === 'UP' || tok === 'DOWN') {
       if (stage === 'steps') { if (tok === 'DOWN') next(); else if (at > 0) { at--; drawSteps(); } return true; }
       const cur = document.activeElement;
-      if (cur?.dataset?.cell && !cur.closest('.wvec')) {   // inside a matrix: up / down move along the column, past the edge go to the next / previous box
-        const [i, j] = cur.dataset.cell.split(',').map(Number);
-        const grid = cur.parentElement, di = tok === 'DOWN' ? 1 : -1;
-        const nb = grid.querySelector(`[data-cell="${i + di},${j}"]`);
-        if (nb) { nb.focus(); return true; }
+      if (cur?.dataset?.cell) {
+        // inside a matrix: up / down move along the column; past the edge (and in a vector row) jump to the previous / next input group
+        const di = tok === 'DOWN' ? 1 : -1;
+        if (!cur.closest('.wvec')) {
+          const [i, j] = cur.dataset.cell.split(',').map(Number);
+          const nb = cur.parentElement.querySelector(`[data-cell="${i + di},${j}"]`);
+          if (nb) { nb.focus(); return true; }
+        }
+        const groups = [...host.querySelectorAll('[data-key]')];
+        const gi = groups.indexOf(cur.closest('[data-key]')), tg = groups[gi + di];
+        if (tg) {
+          const fs = tg.matches('math-field, input, select') ? [tg] : [...tg.querySelectorAll('math-field')];
+          (di > 0 ? fs[0] : fs[fs.length - 1])?.focus();
+        }
+        return true;
       }
       const inputs = [...host.querySelectorAll('math-field, input.wcell')];
       const k = inputs.indexOf(document.activeElement);
