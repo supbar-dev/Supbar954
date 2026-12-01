@@ -131,7 +131,7 @@ const HP_ROWS = [
 ];
 
 export const LAYOUTS = {
-  inspire: { name: 'MyInspire', rows: ROWS, first: 2 },
+  inspire: { name: 'Standard', rows: ROWS, first: 2 },
   hp: { name: 'HP Prime', rows: HP_ROWS, first: 0 },
 };
 

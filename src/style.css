@@ -495,24 +495,8 @@ body.wiz-keys #rowops .wform{flex:1;min-height:0}
 .nldot.closed{background:#1769c9}
 .nlcell.nltext{font-weight:500;font-size:15px}
 
-/* STPM954: the second key block already carries the topics, the functions and the Greek letters, so those panels are hidden */
-body.prof-stpm .xtab[data-p="topics"],body.prof-stpm .xtab[data-p="symbols"],body.prof-stpm .xtab[data-p="shortcuts"],
-body.prof-stpm .xsec[data-p="topics"],body.prof-stpm .xsec[data-p="shortcuts"]{display:none}
-/* symbols: the big row is only for STPM954; the small row only when the Symbols tab is on in MyInspire */
-.xsec[data-p="symbols"] .bigsym{display:none}
-.xsec[data-auto]{display:none}
-body.prof-stpm .xsec[data-p="symbols"]{display:block}
-body.prof-stpm .xsec[data-p="symbols"] .xrow:not(.bigsym){display:none}
-body.prof-stpm .xsec[data-p="symbols"] .bigsym{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-bottom:7px}
-body.prof-stpm .xsec[data-p="symbols"] .bigsym.vars6{grid-template-columns:repeat(6,1fr)}
-body.prof-stpm .bigsym .xb{height:clamp(44px,6.5vh,58px);font-size:22px;border-radius:10px}
-
-/* STPM954: no panel tabs; Copy (with A- A+) is always there, Class and Vars are gone */
-body.prof-stpm .xbar,body.prof-stpm .xsec[data-p="class"],body.prof-stpm .xsec[data-p="vars"]{display:none}
-body.prof-stpm .xsec[data-p="copy"]{display:block}
-.xb.stpmonly{display:none}
-body.prof-stpm .xb.stpmonly{display:inline-block}
-
-/* panels that are not offered as tabs */
-.xtab[data-p="symbols"]{display:none}
-body.prof-stpm .xsec[data-p="mtools"]{display:none}
+/* the rows above the keypad */
+.xrow.bigsym{display:grid;gap:7px;margin-bottom:7px}
+.xrow.ops8{grid-template-columns:repeat(8,1fr)}
+.xrow.vars6{grid-template-columns:repeat(6,1fr)}
+.bigsym .xb{height:clamp(44px,6.5vh,58px);font-size:22px;border-radius:10px}

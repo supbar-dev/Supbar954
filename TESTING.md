@@ -8,8 +8,8 @@
 - Best test setups: iPad Pro 13 **landscape** (docked form), then **portrait** (form in the big area).
 - First load takes a few seconds: the CAS engine (about 14 MB) is downloaded once per session.
 
-## 2. Switch to STPM954 mode
-Top bar: tap the profile chip (**MyInspire** / **STPM954**) so it says **STPM954**. Tap **Topics** in the panel above the keys (1 Func … 18 Reg), then a wizard.
+## 2. Open a wizard
+Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). Tap one of the topic buttons beside the keypad (1 Func … 18 Reg), then a wizard. The two symbol rows above the keypad hold the operations, variables and constants; A− / A+ make the working text bigger or smaller.
 
 ## 3. What to look at in every wizard
 1. The form opens above the keys (landscape) or in the big area (portrait) and the keypad shows only the keys that wizard needs.
@@ -43,4 +43,4 @@ Top bar: tap the profile chip (**MyInspire** / **STPM954**) so it says **STPM954
 - Screenshots help a lot.
 
 ## 6. Automated checks (desktop, optional)
-With the dev server running open: `/wizards.html` (196 wizard cases, about 3.5 minutes, should end with "196 ok, 0 failed"), `/tests.html` (116 engine checks), `/menutest.html` (74 expressions, "0 problems").
+With the dev server running open: `/wizards.html` (196 wizard cases, about 3.5 minutes, should end with "196 ok, 0 failed"), `/tests.html` (116 engine checks).

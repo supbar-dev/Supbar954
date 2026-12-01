@@ -34,10 +34,8 @@ installKeyboardGuard();
 guardMathfield(entry);
 
 // ---- Menu key (Nspire style) ---------------------------------------------
-// Two menu styles, switchable at any time: MyInspire (TI-Nspire layout) and
-// STPM954 (follows the syllabus: Term 1/2/3 x six topics). Trees: menutree.js.
-let profile = 'inspire';
-try { const p = localStorage.getItem('cas-profile'); if (PROFILES[p]) profile = p; } catch {}
+// STPM954 only (follows the syllabus: Term 1/2/3 x six topics). Trees: menutree.js.
+const profile = 'stpm';
 
 const menu = createMenu($('menu'), {
   onLeaf(it) {
@@ -49,7 +47,7 @@ const menu = createMenu($('menu'), {
 // Input wizard: multi-argument functions (dot product, determinant, integral limits ...) ask for their values in a form
 let wizardOn = true;
 try { if (localStorage.getItem('cas-wizard') === 'off') wizardOn = false; } catch {}
-setWizardLimits({ maxVec: profile === 'stpm' ? 3 : 5, maxMat: profile === 'stpm' ? 3 : 5 });
+setWizardLimits({ maxVec: 3, maxMat: 3 });
 const wiz = createWizard($('wiz'), { onSubmit: (text) => runInput(text), onClose: () => { target = entry; } });
 const rowops = createRowOps($('rowops'), {
   onDone: (rows) => { items.push(...rows.map((r) => ({ ...r, kind: 'step' }))); lastAns = rows[rows.length - 1].text; render(); },
@@ -112,7 +110,7 @@ function openDeterminant() { deselect(); wiz.close(); closeDialogs(determinant);
 function openAdjoint() { deselect(); wiz.close(); closeDialogs(adjoint); adjoint.open(); }
 function insertTemplate(t) {
   // STPM954: keys/shortcuts that have a step-by-step wizard open it (see stpmKeyWizard)
-  if (profile === 'stpm' && !anyDialog()) { const act = stpmKeyWizard(t); if (act) { deselect(); return runAction(act); } }
+  if (!anyDialog()) { const act = stpmKeyWizard(t); if (act) { deselect(); return runAction(act); } }
   const sp = wizardOn && specFor(t);
   if (sp) { deselect(); wiz.open(sp); } else press(t);
 }
@@ -132,17 +130,6 @@ function runAction(name) {
 function openMenu() {
   const p = PROFILES[profile];
   menu.open(document.body.dataset.view === 'graph' ? p.graph : p.calc);
-}
-
-function setProfile(p) {
-  profile = p;
-  setWizardLimits({ maxVec: p === 'stpm' ? 3 : 5, maxMat: p === 'stpm' ? 3 : 5 });
-  try { localStorage.setItem('cas-profile', p); } catch {}
-  $('profile').textContent = PROFILES[p].name;
-  document.body.classList.toggle('prof-stpm', p === 'stpm');
-  menu.close();
-  if (typeof fitSoon === 'function') fitSoon();
-  if (typeof renderPad2 === 'function') renderPad2();
 }
 
 async function clearAll() {
@@ -204,7 +191,7 @@ function press(ins) {
   if (ins === 'ESC') { if (busy) return cancel(); if (sel) return deselect(); return target === entry ? entry.setValue('') : setVal('', 0); }
   if (ins === 'UP' || ins === 'DOWN') return moveSel(ins === 'UP' ? -1 : 1);
   // STPM954: a function key that has a step-by-step wizard opens the wizard instead of giving a bare answer
-  if (profile === 'stpm' && !anyDialog()) { const act = stpmKeyWizard(ins); if (act) { deselect(); return runAction(act); } }
+  if (!anyDialog()) { const act = stpmKeyWizard(ins); if (act) { deselect(); return runAction(act); } }
   // a function key with several inputs (solve, d/dx, integral, nCr ...) opens its input form, not just the menu entries
   if (wizardOn && typeof ins === 'string' && !anyDialog()) { const sp = specFor(ins); if (sp) { deselect(); wiz.open(sp); return; } }
   deselect();
@@ -369,7 +356,6 @@ function applyTheme(t) {
   if (typeof buildFnList === 'function' && graph) { buildFnList(); graph.resize(); }
 }
 $('theme').onclick = () => applyTheme(theme === 'dark' ? 'light' : 'dark');
-$('profile').onclick = () => setProfile(profile === 'inspire' ? 'stpm' : 'inspire');
 $('clear').onclick = () => { items = []; render(); };
 let angle = 'deg';
 try { if (localStorage.getItem('cas-angle') === 'rad') angle = 'rad'; } catch {}
@@ -403,27 +389,11 @@ const openTopic = (ti, k) => {
   menu.openPath([PROFILES.stpm.calc, term, term.items[k]]);
 };
 function renderPad2() {
-  buildBlock2(pad2, { profile, layout: keyLayout, syllabus: termsOf, onKey: panelPress, onTopic: openTopic });
+  buildBlock2(pad2, { syllabus: termsOf, onKey: panelPress, onTopic: openTopic });
   if (typeof fitSoon === 'function') fitSoon();
 }
 buildPanels($('extras'), {
-  rowops: openRowOps,
-  explore: openExplorer,
-  rowopsSym: openRowOpsSym,
-  adjoint: openAdjoint,
-  determinant: openDeterminant,
   press: panelPress,
-  wizard: () => wizardOn,
-  toggleWizard: () => {
-    wizardOn = !wizardOn;
-    try { localStorage.setItem('cas-wizard', wizardOn ? 'on' : 'off'); } catch {}
-  },
-  syllabus: termsOf,
-  openTopic: (ti, k) => {
-    const term = termsOf()[ti];
-    deselect();
-    menu.openPath([PROFILES.stpm.calc, term, term.items[k]]);
-  },
   getItem: () => (sel ? items[sel.idx] : items[items.length - 1]),
   getAll: () => items,
   zoom: (d) => {
@@ -431,10 +401,8 @@ buildPanels($('extras'), {
     hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel;
     try { localStorage.setItem('cas-zoom', String(zoomLevel)); } catch {}
   },
-  proxy: (id) => $(id).click(),
 });
 $('extras').hidden = false;
-document.body.classList.toggle('prof-stpm', profile === 'stpm');
 
 // The key area never scrolls: if the keys are taller than the room they have, shrink them (CSS var --kscale)
 function fitKeys() {
@@ -462,7 +430,6 @@ const fitSoon = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitKeys, 6
 window.addEventListener('resize', fitSoon);
 window.addEventListener('orientationchange', fitSoon);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitSoon);
-$('extras').addEventListener('panelschange', fitSoon);
 
 // while a wizard / explorer is open the second key block is hidden (CSS body.wiz-open) so the wizard gets more room
 function updWizOpen() { document.body.classList.toggle('wiz-open', !$('rowops').hidden || !$('wiz').hidden || stepwiz.isOpen()); fitSoon(); }
@@ -486,7 +453,7 @@ function applySide(v) {
 $('side').onclick = () => applySide(side === 'left' ? 'right' : 'left');
 applySide(side);
 
-renderPad(); render(); fitSoon(); $('profile').textContent = PROFILES[profile].name;
+renderPad(); render(); fitSoon();
 
 // ---- Graph view ---------------------------------------------------------
 import { createGraph, COLORS, setCurveTheme } from './graph.js';

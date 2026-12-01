@@ -1,5 +1,4 @@
-// Menu trees for the Menu key. Two profiles:
-//   inspire  - follows the TI-Nspire CX CAS Calculator menu (Actions, Number, Algebra, ...)
+// Menu trees for the Menu key (STPM 954 only; the old TI-Nspire style menu was removed):
 //   stpm     - follows the STPM 954 Mathematics (T) syllabus: Term 1 / 2 / 3, six topics each
 //
 // Node kinds
@@ -34,89 +33,6 @@ const DISTRIBUTIONS = [
   L('Binomial cdf', 'binomial_cdf(|,,)', 'binomial_cdf(10,0.3,3)'),
   L('Poisson pdf', 'poisson(|,)', 'poisson(2,3)'),
   L('Poisson cdf', 'poisson_cdf(|,)', 'poisson_cdf(2,3)'),
-];
-
-// ---------------------------------------------------------------------------
-// MyInspire profile: like the TI-Nspire CX CAS Calculator menu
-const inspireCalc = [
-  M('Actions', [
-    L('Define', '|:=', 'f(x):=x^2'),
-    A('Clear variables', 'clearVars'),
-    A('Clear history', 'clearHistory'),
-  ]),
-  M('Number', [
-    f('evalf', 'Convert to decimal', '1/3'),
-    f('ifactor', 'Factor', '360'),
-    M('Fraction tools', [f('propfrac', 'Proper fraction', '(x^2+1)/(x-1)'), f('comDenom', 'Common denominator', '1/x+1/(x+1)'), f('numer', 'Numerator', '(x+1)/(x-1)'), f('denom', 'Denominator', '(x+1)/(x-1)')]),
-    M('Complex number tools', [f('re', 'Real part', '3+4*i'), f('im', 'Imaginary part', '3+4*i'), f('conj', 'Conjugate', '3+4*i'), f('abs', 'Magnitude', '3+4*i'), f('arg', 'Angle', '3+4*i'), f('polar_complex', 'Polar form', '3+4*i')]),
-    L('Least common multiple', 'lcm(|,)', 'lcm(12,18)'),
-    L('Greatest common divisor', 'gcd(|,)', 'gcd(12,18)'),
-    L('Remainder', 'irem(|,)', 'irem(17,5)'),
-    L('Round', 'round(|,2)', 'round(3.14159,2)'),
-    f('floor', 'Integer part', '3.7'), f('fPart', 'Fraction part', '3.7'),
-    f('sign', 'Sign', '-3'), f('abs', 'Absolute value', '-3'),
-  ]),
-  M('Algebra', [
-    L('Solve', 'solve(|,x)', 'solve(x^2-4=0,x)'),
-    f('factor', 'Factor', 'x^2-4'),
-    f('expand', 'Expand', '(x+1)^2'),
-    L('Zeros', 'zeros(|,x)', 'zeros(x^2-4,x)'),
-    L('Complex solve', 'csolve(|,x)', 'csolve(x^2+1=0,x)'),
-    M('Polynomial tools', [
-      L('Quotient', 'quo(|,)', 'quo(x^2+3*x+2,x+1)'), L('Remainder', 'rem(|,)', 'rem(x^2+3*x+3,x+1)'),
-      L('Roots', 'proot(|)', 'proot([1,3,2])'), L('Coefficient', 'coeff(|,x,n)', 'coeff(x^2+3*x+2,x,1)'),
-      L('Degree', 'degree(|,x)', 'degree(x^2+3*x+2,x)'), L('Collect', 'collect(|,x)', 'collect(x*a+x*b,x)'),
-    ]),
-    M('Fraction tools', [f('partfrac', 'Partial fractions', '1/(x^2-1)'), f('propfrac', 'Proper fraction', '(x^2+1)/(x-1)'), f('comDenom', 'Common denominator', '1/x+1/(x+1)'), f('normal', 'Normal', '(x^2-1)/(x-1)')]),
-    M('Trigonometry', [f('texpand', 'Expand', 'sin(2*x)'), f('tcollect', 'Collect', 'sin(x)*cos(x)'), f('tlin', 'Linearize', 'sin(x)^2'), f('simplify', 'Simplify', 'sin(x)^2+cos(x)^2')]),
-    L('Substitute', 'subst(|,x=)', 'subst(x^2,x=3)'),
-  ]),
-  M('Calculus', [
-    L('Derivative', 'diff(|,x)', 'diff(x^3,x)'),
-    L('Second derivative', 'diff(|,x,2)', 'diff(x^3,x,2)'),
-    L('Integral', 'integrate(|,x)', 'integrate(x^2,x)'),
-    L('Definite integral', 'integrate(|,x,a,b)', 'integrate(x^2,x,0,3)'),
-    L('Limit', 'limit(|,x,0)', 'limit(sin(x)/x,x,0)'),
-    L('Sum', 'sum(|,k,1,n)', 'sum(k,k,1,10)'), L('Product', 'product(|,k,1,n)', 'product(k,k,1,5)'),
-    L('Function minimum', 'fMin(|,x)', 'fMin(x^2-4*x,x)'), L('Function maximum', 'fMax(|,x)', 'fMax(-x^2+4*x,x)'),
-    L('Arc length', 'arclen(|,x,a,b)', 'arclen(x^2,x,0,1)'),
-    L('Taylor series', 'taylor(|,x=0,5)', 'taylor(sin(x),x=0,5)'),
-    L('Differential equation', 'desolve(|,x,y)', "desolve(y'=y,x,y)"),
-  ]),
-  M('Probability', [
-    L('Factorial  !', '|!', '5!'), L('Permutations  nPr', 'nPr(|,)', 'nPr(5,2)'), L('Combinations  nCr', 'nCr(|,)', 'nCr(5,2)'),
-    M('Random', [L('Integer', 'randint(1,6)'), L('Number', 'rand()')]),
-    M('Distributions', DISTRIBUTIONS),
-  ]),
-  M('Statistics', [
-    M('Stat calculations', [f('mean', 'Mean', '[1,2,3,4]'), f('median', 'Median', '[1,2,3,4]'), f('stddev', 'Std dev (sample)', '[1,2,3,4]'), f('stddevp', 'Std dev (population)', '[1,2,3,4]'), f('variance', 'Variance', '[1,2,3,4]'), f('min', 'Minimum', '[1,2,3,4]'), f('max', 'Maximum', '[1,2,3,4]'), f('sum', 'Sum', '[1,2,3,4]'), f('sort', 'Sort', '[3,1,2]')]),
-    M('Regression', [L('Linear  y = a + bx', 'linear_regression(|,)', 'linear_regression([1,2,3,4],[2,4,5,8])'), L('Correlation', 'correlation(|,)', 'correlation([1,2,3,4],[2,4,5,8])')]),
-    M('Distributions', DISTRIBUTIONS),
-  ]),
-  M('Matrix & Vector', [
-    M('Create', [L('2×2', '[[|,],[,]]', MAT2), L('3×3', '[[|,,],[,,],[,,]]', MAT3), L('Identity', 'idn(|)', 'idn(3)'), L('Vector [ ]', '[|]', '[1,2,3]')]),
-    f('trans', 'Transpose', MAT2), f('det', 'Determinant', MAT2), A('Determinant  (step by step)', 'determinant'), f('inv', 'Inverse', MAT2),
-    f('rref', 'Reduced row echelon', MAT3), A('Row operations  (step by step)', 'rowops'), A('Row operations  (with variables)', 'rowopsym'), A('Adjoint  (step by step)', 'adjoint'), f('trace', 'Trace', MAT2), f('rank', 'Rank', MAT3),
-    f('eigenvals', 'Eigenvalues', MAT2), f('eigenvects', 'Eigenvectors', MAT2),
-    M('Vector', [L('Dot product', 'dot(|,)', 'dot([1,2,3],[4,5,6])'), L('Cross product', 'cross(|,)', 'cross([1,2,3],[4,5,6])'), f('norm', 'Norm', '[3,4]'), f('unitV', 'Unit vector', '[3,4]')]),
-  ]),
-  M('Finance', [
-    L('Compound interest  A', '|*(1+r/n)^(n*t)', '1000*(1+0.05/12)^(12*3)'),
-    L('Present value', '|/(1+r)^n', '1000/(1+0.05)^3'),
-    L('Annuity payment', '|*r/(1-(1+r)^(-n))', '10000*0.005/(1-(1+0.005)^(-12))'),
-  ]),
-  M('Functions & Programs', [
-    L('Piecewise  when(c,a,b)', 'when(|,,)', 'when(1>0,1,2)'),
-    L('Define function', '|:=', 'g(x):=x^2'),
-  ]),
-];
-
-const inspireGraph = [
-  M('Actions', [A('Fit to curves', 'g:gFit'), A('Reset window', 'g:gReset')]),
-  M('View', [A('Zoom in', 'g:gIn'), A('Zoom out', 'g:gOut'), A('Fit', 'g:gFit'), A('Reset', 'g:gReset')]),
-  M('Trace', [A('Graph trace', 'g:gTrace')]),
-  M('Analyze graph', [A('Zero', 'g:gZero'), A('Minimum', 'g:gMin'), A('Maximum', 'g:gMax'), A('Intersection', 'g:gInt')]),
-  A('Edit functions', 'g:gEdit'),
 ];
 
 // ---------------------------------------------------------------------------
@@ -386,7 +302,6 @@ const stpmGraph = [
 export { STPM_PLAIN };
 
 export const PROFILES = {
-  inspire: { name: 'MyInspire', calc: { l: 'Calculator', items: inspireCalc }, graph: { l: 'Graphs', items: inspireGraph } },
   stpm: { name: 'STPM954', calc: { l: 'Calculator  ·  STPM 954', items: stpmCalc }, graph: { l: 'Graphs  ·  STPM 954', items: stpmGraph } },
 };
 
