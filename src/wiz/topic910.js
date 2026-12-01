@@ -10,6 +10,7 @@ import { realRoots } from './topic1b.js';
 
 const fx = (n, d = 3) => String(Math.round(n * 10 ** d) / 10 ** d);
 const plot = (scene) => (box) => { createPlot2D(box).setScene(scene); };
+const NONELEM = /(^|[^A-Za-z])(Ei|Si|Ci|erf|erfc|Gamma|Li|Psi|integrate)\(/;   // the CAS gave up on a closed form
 const dint = (g, v = 'x') => norm(`integrate(${g},${v})`);
 const sameFn = async (a, b, xs = [0.37, 0.71, 1.3, 1.9, -0.45]) => {
   for (const x of xs) {
@@ -231,6 +232,7 @@ async function integSub(v) {
       });
     }
     const Fu = await dint(h, 'u');
+    if (NONELEM.test(Fu)) throw new Error('After this substitution the integral in u is still not a standard one. Try a different u.');
     const FuT = tidy(await texOf(Fu));
     const uLoT = definite ? await texOf(uLo) : '', uHiT = definite ? await texOf(uHi) : '';
     steps.push({ title: 'Integrate with respect to u', blocks: [definite ? `${I(`${hT}${BS},du`, uLoT, uHiT)} = ${BS}left[${FuT}${BS}right]_{${uLoT}}^{${uHiT}}` : `${BS}int ${hT}${BS},du = ${FuT} + C`], text: `F(u)=${Fu}` });
@@ -295,6 +297,7 @@ async function integParts(v) {
       const dv = await norm(`simplify((${integrand})/(${u}))`);
       const du = await norm(`diff(${u},x)`);
       const vv = await dint(dv);
+      if (NONELEM.test(vv)) throw new Error(`u = ${uRaw} does not work: dv = ${dv} dx has no closed-form integral. Pick a factor of the integrand as u (LIATE).`);
       const dvT = tidy(await texOf(dv)), duT = tidy(await texOf(du)), vT = tidy(await texOf(vv));
       const head = round === 1 ? '' : ' (again)';
       const intT = round === 1 ? `${BS}int ${wrap(fT)}${BS},dx` : `${BS}int ${wrap(tidy(await texOf(integrand)))}${BS},dx`;
