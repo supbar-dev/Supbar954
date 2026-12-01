@@ -1,11 +1,11 @@
 {
   "name": "supbar954",
   "version": "1.0.0",
-  "description": "",
+  "description": "Supbar954: a step-by-step calculator for STPM 954 Mathematics (T), built on the Giac CAS",
   "main": "index.js",
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "dependencies": {
     "@basthon/xcas-wasm": "^0.1.5",
