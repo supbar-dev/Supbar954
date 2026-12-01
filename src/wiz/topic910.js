@@ -110,6 +110,18 @@ const RULES = {
   cos: '∫ cos(kx) dx = sin(kx)/k',
 };
 
+/** which trigonometric identity turns this product / power into a sum (for the note), or a generic sentence */
+function identityNote(raw) {
+  const r = raw.replace(/\s/g, '');
+  let m;
+  if ((m = r.match(/(sin|cos)\(([^()]*)\)\^2/))) return m[1] === 'sin' ? 'Use  cos 2A = 1 − 2 sin²A,  so  sin²A = ½(1 − cos 2A)' : 'Use  cos 2A = 2 cos²A − 1,  so  cos²A = ½(1 + cos 2A)';
+  const sc = r.match(/sin\(([^()]*)\)\*cos\(([^()]*)\)/) || r.match(/cos\(([^()]*)\)\*sin\(([^()]*)\)/);
+  if (sc) return sc[1] === sc[2] ? 'Use the double-angle formula  sin 2A = 2 sin A cos A,  so  sin A cos A = ½ sin 2A' : 'Use  sin A cos B = ½[sin(A + B) + sin(A − B)]';
+  if (/sin\([^()]*\)\*sin\(/.test(r)) return 'Use  sin A sin B = ½[cos(A − B) − cos(A + B)]';
+  if (/cos\([^()]*\)\*cos\(/.test(r)) return 'Use  cos A cos B = ½[cos(A − B) + cos(A + B)]';
+  return 'Rewrite the product of trigonometric functions as a sum, using a trigonometric identity';
+}
+
 /** Term-by-term work shared by the standard-integral and the definite-integral wizards.
  *  raw = the integrand as typed, f = its CAS form.  `limits` = ['a','b'] LaTeX strings for a definite integral (or null). */
 async function termWork(raw, f, fT, limits = null) {
@@ -130,6 +142,12 @@ async function termWork(raw, f, fT, limits = null) {
     const ea = parseGiac(expanded);
     if (ea) { const l2 = await signedTerms(ea); if ((l2.length && l2.every((t) => t.cls)) || !list.length) { list = l2; expandedUsed = expanded !== raw; } }
   }
+  let idNote = '';
+  if (list.some((t) => !t.cls) && /sin|cos/.test(raw)) {
+    const lin = String(await giac(`tlin(${raw})`)).trim();      // product / power of sin and cos -> sum of sin(kx), cos(kx)
+    const la = parseGiac(lin);
+    if (la) { const l3 = await signedTerms(la); if (l3.length && l3.every((t) => t.cls)) { list = l3; expandedUsed = true; expanded = lin; idNote = identityNote(raw); } }
+  }
   const I = (body) => (limits ? `${BS}int_{${limits[0]}}^{${limits[1]}} ${body}` : `${BS}int ${body}`);
   const out = { steps: [], rows: [], used: new Set(), Ftex: [], Fraw: [] };
   if (list.length > 1 || expandedUsed) {
@@ -139,9 +157,11 @@ async function termWork(raw, f, fT, limits = null) {
       return `${i === 0 ? (neg ? '-' : '') : neg ? '-' : '+'} ${I(`${wrap(tidy(await texOf(body)))}${BS},dx`)}`;
     }))).join(' ');
     out.steps.push({
-      title: 'Integrate term by term',
-      note: `${expandedUsed ? 'Expand the brackets first.  ' : ''}The integral of a sum is the sum of the integrals, and a constant factor comes outside the integral.`,
-      blocks: [lines(expandedUsed ? [I(`${wrap(fT)}${BS},dx`), `&= ${I(`${wrap(tidy(await texOf(expanded)))}${BS},dx`)}`, `&= ${lhs}`] : [I(`${wrap(fT)}${BS},dx`), `&= ${lhs}`])], text: 'split into terms',
+      title: idNote ? 'Use a trigonometric identity' : 'Integrate term by term',
+      note: idNote ? `${idNote}. Then integrate each term.` : `${expandedUsed ? 'Expand the brackets first.  ' : ''}The integral of a sum is the sum of the integrals, and a constant factor comes outside the integral.`,
+      blocks: [lines(expandedUsed
+        ? [I(`${wrap(fT)}${BS},dx`), `&= ${I(`${wrap(tidy(await texOf(expanded)))}${BS},dx`)}`, ...(list.length > 1 ? [`&= ${lhs}`] : [])]
+        : [I(`${wrap(fT)}${BS},dx`), `&= ${lhs}`])], text: 'split into terms',
     });
   }
   for (const t of list) {
@@ -663,7 +683,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
+  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
