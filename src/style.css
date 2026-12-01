@@ -505,3 +505,14 @@ body.wiz-keys #rowops .wform{flex:1;min-height:0}
 #rowops .wfield>.wlabel,#rowops .wfield .wlabel{font-size:19px;font-weight:700;color:var(--fg);margin-bottom:2px;border-left:4px solid var(--acc);padding-left:8px}
 #rowops .wfield>.wnote,#rowops .wfield .wnote{font-size:15px;color:var(--fg);opacity:.75;padding-left:12px}
 #rowops .wform{gap:14px}
+
+/* integration advisor: buttons that open the recommended wizard */
+.advwrap{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.advbtn{border:0;border-radius:12px;padding:14px 18px;font-size:18px;font-weight:600;text-align:left;background:var(--key);color:var(--fg);cursor:pointer;touch-action:manipulation}
+.advbtn.primary{background:var(--acc);color:var(--on-acc);font-size:20px}
+.advlist{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.advrow{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);font-size:18px;line-height:1.45}
+.advrow.yes{border-left:6px solid #1b8a3a}.advrow.no{border-left:6px solid #d9731a;opacity:.8}
+.advmark{flex:none;font-size:26px;font-weight:700;width:28px;text-align:center}
+.advrow.yes .advmark{color:#1b8a3a}.advrow.no .advmark{color:#d9731a}
+.advbody{flex:1;min-width:0}.advtex{margin-top:4px;padding:2px 0}

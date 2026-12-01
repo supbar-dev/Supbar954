@@ -23,6 +23,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   let host = box;                 // where the current stage is drawn: the dialog, or (wide layout) the dock above the keys
   let matCells = {}, matDims = {};  // matrix fields: cell contents and sizes, kept while editing
   let latexVals = {};              // what the natural-input boxes hold (LaTeX), kept while editing
+  let preset = {};                 // values a calling wizard asks to start with (the advisor), ascii-math / Giac text
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const btn = (label, fn, cls = 'xb') => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!working) fn(); }); return b; };
@@ -67,6 +68,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
           guardMathfield(inp);
           inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log' };
           if (keep != null) inp.setValue(keep);
+          else if (preset[f.key] != null && preset[f.key] !== '') inp.setValue(String(preset[f.key]), { format: 'ascii-math' });
           else if (f.value) inp.setValue(f.value, { format: 'ascii-math' });
         });
       }
@@ -237,7 +239,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     onDone(items);
   }
 
-  function open(s) { spec = s; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
+  function open(s, pre = {}) { spec = s; preset = pre; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
   function close() {
     const was = stage !== null;
     box.hidden = true; box.innerHTML = '';

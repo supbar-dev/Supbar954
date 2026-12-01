@@ -9,6 +9,7 @@ import { latexToGiac } from './latex.js';
 import { mathPress, pasteResult } from './mathinput.js';
 import { buildKeys, buildWizKeys, LAYOUTS } from './keys.js';
 import { buildBlock2 } from './keys2.js';
+import { hooks } from './wiz/hooks.js';
 import { PROFILES } from './menutree.js';
 import { createMenu } from './menu.js';
 import { buildPanels } from './panels.js';
@@ -99,7 +100,8 @@ const stepwiz = createStepWiz($('rowops'), {
   onClose: () => { target = entry; },
   dock: $('wizdock'), docked: () => LANDSCAPE.matches, onStage: onWizStage,
 });
-function openStepWiz(id) { deselect(); wiz.close(); closeDialogs(stepwiz); wizSet = keySetOf(id); wizFull = false; stepwiz.open(STEP_WIZARDS[id]); }
+function openStepWiz(id, preset) { deselect(); wiz.close(); closeDialogs(stepwiz); wizSet = keySetOf(id); wizFull = false; stepwiz.open(STEP_WIZARDS[id], preset); }
+hooks.openWizard = openStepWiz;
 const explorer = createExplorer($('rowops'), { onClose: () => { target = entry; } });
 function openExplorer() { deselect(); wiz.close(); closeDialogs(explorer); explorer.open(); }
 // only one of the matrix dialogs (they share one frame) is open at a time
@@ -168,7 +170,7 @@ function stpmKeyWizard(ins) {
   if (/^inv\(/.test(ins)) return 'adjoint';
   if (/^solve\(/.test(ins)) return 'sw:solveeq';
   if (/^diff\(/.test(ins)) return 'sw:deriv';
-  if (/^integrate\(/.test(ins)) return /^integrate\([^,]*,\s*x\)$/.test(ins.replace(/\|/g, '')) || /^integrate\(\|?,\|?x\|?\)$/.test(ins) ? 'sw:integbasic' : 'sw:defint';
+  if (/^integrate\(/.test(ins)) return /^integrate\([^,]*,\s*x\)$/.test(ins.replace(/\|/g, '')) || /^integrate\(\|?,\|?x\|?\)$/.test(ins) ? 'sw:integadvice' : 'sw:defint';
   if (/^limit\(/.test(ins)) return 'sw:limit';
   if (/^(nCr|nPr)\(/.test(ins)) return 'sw:permcomb';
   if (/^binomial(_cdf)?\(/.test(ins)) return 'sw:binomial';

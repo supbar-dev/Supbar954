@@ -7,6 +7,8 @@ import { parseGiac, printGiac } from '../giactex.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
 import { realRoots } from './topic1b.js';
+import { hooks } from './hooks.js';
+import katex from 'katex';
 
 const fx = (n, d = 3) => String(Math.round(n * 10 ** d) / 10 ** d);
 const plot = (scene) => (box) => { createPlot2D(box).setScene(scene); };
@@ -49,6 +51,7 @@ const tidy = (t) => t
   .replace(/\\ln\s*\\left\(\s*\{?x\}?\s*\\right\)/g, `${BS}ln|x|`)
   .replace(/\\ln\s*\\left\(\s*\|\s*x\s*\|\s*\\right\)/g, `${BS}ln|x|`)
   .replace(/\\ln\s*\(\s*\|\s*x\s*\|\s*\)/g, `${BS}ln|x|`)
+  .replace(/\\ln\s*\\left\(\s*\|([^|]+)\|\s*\\right\)/g, (m, a) => `${BS}ln|${a.trim()}|`)
   // (e^x)^2 is how Giac writes e^(2x): show it as the textbook does
   .replace(/\\left\(e\^\{(-?)([\d.]*)([a-z])\}\\right\)\^\{(\d+)\}/g, (m, sg, c, v, n) => `e^{${sg}${(c ? Number(c) : 1) * Number(n) === 1 ? '' : (c ? Number(c) : 1) * Number(n)}${v}}`)
   .replace(/([\da-z}])\s*\\cdot\s*(?=[a-z]|\\left\()/g, '$1 ');
@@ -171,6 +174,8 @@ async function termWork(raw, f, fT, limits = null) {
     out.rows.push(row);
     out.Ftex.push(lnAbs(await texOf(F))); out.Fraw.push(F);
   }
+  out.allStandard = list.length > 0 && list.every((t) => t.cls);
+  out.idNote = idNote;
   out.rulesNote = `Rules used:  ${['const', 'pow', 'ln', 'exp', 'sin', 'cos'].filter((r) => out.used.has(r)).map((r) => RULES[r]).join('   ·   ')}`;
   out.sumTex = out.Ftex.map((t, i) => (i === 0 ? t : /^-/.test(t) ? t : `+ ${t}`)).join(' ');
   out.sumRaw = out.Fraw.map((t, i) => (i === 0 || t.startsWith('-') ? t : `+${t}`)).join('');
@@ -185,6 +190,17 @@ async function integBasic(v) {
     const steps = [];
     steps.push({ title: 'The integral', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: `integral of ${raw}` });
     const w = await termWork(raw, f, fT);
+    if (!w.allStandard && (await rationalParts(f))) {
+      const ri = await rationalIntegral(f, 'x');
+      if (ri) {
+        steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: 'rational function' });
+        steps.push(...ri.steps);
+        steps.push({ title: 'Collect the terms and add the constant of integration', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${ri.FT} + C`)}`], text: `F(x) = ${ri.F} + C` });
+        const okr = await sameFn(`diff(${ri.F},x)`, f);
+        steps.push({ title: 'Check by differentiating', note: 'The derivative of the answer must be the original integrand.', blocks: [okLine(okr, 'The derivative of the answer is the integrand ')], text: okr ? 'check ok' : 'check failed' });
+        return steps;
+      }
+    }
     steps.push(...w.steps);
     steps.push({ title: 'Apply the standard result to each term', note: w.rulesNote, blocks: [lines(w.rows)], text: 'each term integrated' });
     const whole = await dint(f);
@@ -251,9 +267,15 @@ async function integSub(v) {
         blocks: [lines([`x = ${loT} ${BS}quad &${BS}Rightarrow ${BS}quad u = ${await texOf(uLo)}`, `x = ${hiT} ${BS}quad &${BS}Rightarrow ${BS}quad u = ${await texOf(uHi)}`])], text: `limits ${uLo} to ${uHi}`,
       });
     }
-    const Fu = await dint(h, 'u');
+    let Fu = await dint(h, 'u'), ratSteps = null;
+    if (await rationalParts(await norm(`subst(${h},u=x)`))) ratSteps = await rationalIntegral(h, 'u');
+    if (ratSteps) Fu = ratSteps.F;
     if (NONELEM.test(Fu)) throw new Error('After this substitution the integral in u is still not a standard one. Try a different u.');
-    const FuT = tidy(await texOf(Fu));
+    const FuT = ratSteps ? ratSteps.FT : tidy(await texOf(Fu));
+    if (ratSteps) {
+      steps.push({ title: 'The integral in u is a fraction of polynomials', note: 'Split it into partial fractions first.', blocks: [`${BS}int ${hT}${BS},du`], text: 'rational function in u' });
+      steps.push(...ratSteps.steps);
+    }
     const uLoT = definite ? await texOf(uLo) : '', uHiT = definite ? await texOf(uHi) : '';
     steps.push({ title: 'Integrate with respect to u', blocks: [definite ? `${I(`${hT}${BS},du`, uLoT, uHiT)} = ${BS}left[${FuT}${BS}right]_{${uLoT}}^{${uHiT}}` : `${BS}int ${hT}${BS},du = ${FuT} + C`], text: `F(u)=${Fu}` });
     if (definite) {
@@ -616,7 +638,212 @@ async function de2nd(v) {
   });
 }
 
+// ---- rational integrands: partial fractions, then integrate each fraction ----------------------------------------------------------------
+/** rename x to the variable v inside LaTeX (not inside \text{...}) */
+const relabel = (t, v) => (v === 'x' ? t : t.replace(/,dx/g, `,d${v}`).split(/(\\text\{[^}]*\})/).map((seg, i) => (i % 2 ? seg : seg.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, `$1${v}`))).join(''));
+
+/** is expr (in x) a quotient of polynomials whose denominator is more than a power of x?  -> { w, N, D } or null */
+async function rationalParts(expr) {
+  if (/sin|cos|tan|exp|ln|log|sqrt|abs|asin|acos|atan/.test(expr)) return null;
+  try {
+    const w = await norm(`normal(${expr})`);
+    const D = await norm(`denom(${w})`), N = await norm(`numer(${w})`);
+    const dD = Number(await norm(`degree(${D},x)`)), dN = Number(await norm(`degree(${N},x)`));
+    if (!(dD >= 1) || !Number.isFinite(dN)) return null;
+    if (noX(await norm(`simplify((${D})/x^${dD})`))) return null;        // c/x^n: the power rule handles it
+    return { w, N, D };
+  } catch { return null; }
+}
+
+const RATIONAL_RULES = '∫ 1/(ax+b) dx = (1/a) ln|ax+b|   ·   ∫ 1/(ax+b)ⁿ dx = (ax+b)^(1−n) / (a(1−n))   ·   ∫ (Bx+C)/(x²+k) dx = (B/2) ln(x²+k) + (C/√k) tan⁻¹(x/√k)';
+
+/** integrate a rational function h (in variable v): the partial-fraction working, then each fraction. -> { steps, F, FT } or null */
+async function rationalIntegral(h, v = 'x') {
+  try {
+    const hx = v === 'x' ? h : await norm(`subst(${h},${v}=x)`);
+    const ps = await hooks.partial({ f: hx });
+    const decomp = ps[ps.length - 2].text;                      // "whole = (quotient)+term+term"
+    const rhs = decomp.slice(decomp.indexOf(' = ') + 3);
+    const ast = parseGiac(rhs);
+    if (!ast) return null;
+    const rows = [], Fs = [];
+    for (const t of terms(ast)) {
+      const g = await norm(t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n));
+      const F = await dint(g);
+      if (NONELEM.test(F)) return null;
+      rows.push(`${BS}int ${wrap(tidy(await texOf(g)))}${BS},dx &= ${tidy(await texOf(F))}`);
+      Fs.push(F);
+    }
+    const sumX = Fs.map((t, i) => (i === 0 || t.startsWith('-') ? t : `+${t}`)).join('');
+    const F = v === 'x' ? sumX : String(await giac(`subst(${sumX},x=${v})`)).trim();
+    const word = (t) => (t && v !== 'x' ? t.replace(/\bx\b/g, v) : t);     // "Let x = 1" -> "Let u = 1"
+    const relab = (st) => ({ ...st, title: word(st.title), note: word(st.note), blocks: (st.blocks || []).map((b) => relabel(b, v)), widget: undefined });
+    const steps = ps.slice(0, -1).map(relab);                   // the partial-fraction working (its own check is left out)
+    steps.push({ title: 'Integrate each partial fraction', note: RATIONAL_RULES, blocks: [relabel(lines(rows), v)], text: 'each fraction integrated' });
+    const FTex = (await Promise.all(Fs.map(async (t) => tidy(await texOf(t))))).map((t, i) => (i === 0 ? t : /^-/.test(t) ? t : `+ ${t}`)).join(' ');
+    return { steps, F, FT: relabel(FTex, v) };
+  } catch { return null; }
+}
+
+// ---- the advisor: which integration technique fits? ---------------------------------------------------------------------------------------------------
+/** a substitution u = cand that removes x:  { u, h } with h the integrand in u, or null */
+async function trySub(f, cand) {
+  const gp = await norm(`diff(${cand},x)`);
+  if (isZ(gp)) return null;
+  const sols = listItems((await giac(`solve(u=${cand},x)`)).trim()).filter((q) => q && !/error|undef/i.test(q));
+  for (const s of sols) {
+    const xs = await norm(s.replace(/^x=/, ''));
+    const h = await norm(`simplify(subst((${f})/(${gp}),x=${xs}))`);
+    if (noX(h)) return { u: cand, h, gp };
+  }
+  return null;
+}
+const kindOf = (s) => (/ln|log/.test(s) ? 'log' : /asin|acos|atan/.test(s) ? 'atrig' : /sin|cos|tan/.test(s) ? 'trig' : /exp|e\^/.test(s) ? 'exp' : /x/.test(s) ? 'poly' : 'const');
+const flatten = (n, out = []) => {
+  const m = n.t === 'paren' ? n.x : n;
+  if (m.t === 'bin' && m.op === '*') { flatten(m.l, out); flatten(m.r, out); } else out.push(m);
+  return out;
+};
+
+async function analyse(raw, f, fT) {
+  const res = { standard: null, rational: null, subst: null, parts: null };
+  // 1. standard integrals (after expanding or a trigonometric identity)
+  const tw = await termWork(raw, f, fT);
+  if (tw.allStandard) res.standard = { identity: tw.idNote };
+  // 2. a fraction of polynomials
+  if (!res.standard) res.rational = await rationalParts(f);
+  // 3. substitution: try the inside functions of the integrand
+  const g = raw.replace(/\s/g, ''), cands = new Set();
+  for (const m of g.matchAll(/(?:sin|cos|tan|exp|ln|sqrt|log|asin|acos|atan)\(((?:[^()]|\([^()]*\))*)\)/g)) cands.add(m[1]);
+  for (const m of g.matchAll(/\(((?:[^()]|\([^()]*\))*)\)/g)) cands.add(m[1]);
+  for (const m of g.matchAll(/(?:sin|cos|tan|exp|ln)\([^()]*\)/g)) cands.add(m[0]);
+  const list = [...cands].filter((c) => /x/.test(c) && c !== 'x').sort((a, b) => a.length - b.length).slice(0, 6);
+  for (const c of list) {
+    const r = await trySub(f, c);
+    if (!r) continue;
+    const hx = await norm(`subst(${r.h},u=x)`);
+    const clean = !!(await standardTerms(hx).catch(() => null));
+    const rat = !clean && !!(await rationalParts(hx));
+    const cand = { ...r, clean, rat };
+    if (!res.subst || (clean && !res.subst.clean) || (clean === res.subst.clean && r.h.length < res.subst.h.length)) res.subst = cand;
+  }
+  // 4. by parts (LIATE): a product of different kinds, or ln x / tan⁻¹ x on its own
+  const ast = parseGiac(raw);
+  if (ast) {
+    const facs = flatten(ast).map((n) => printGiac(n)).filter((s) => /x/.test(s));
+    const kinds = facs.map(kindOf);
+    const order = ['log', 'atrig', 'poly', 'trig', 'exp'];
+    let u = null;
+    if (facs.length === 1 && (kinds[0] === 'log' || kinds[0] === 'atrig')) u = facs[0];
+    else if (facs.length >= 2 && new Set(kinds).size >= 2) u = facs[kinds.indexOf(order.find((k) => kinds.includes(k)))];
+    if (u) {
+      const un = await norm(u);
+      const dv = await norm(`simplify((${f})/(${un}))`), vv = await dint(dv);
+      if (!NONELEM.test(vv)) res.parts = { u, dv };
+    }
+  }
+  return res;
+}
+
+async function integAdvice(v) {
+  return inRadians(async () => {
+    const raw = E(v.f).trim();
+    const f = await norm(raw);
+    const fT = tidy(await texOf(raw));
+    const steps = [];
+    steps.push({ title: 'The integral', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: `integral of ${raw}` });
+    const a = await analyse(raw, f, fT);
+        const subT = a.subst ? tidy(await texOf(a.subst.u)) : '';
+    const hT = a.subst ? tidy(await texOf(a.subst.h)) : '';
+    const gpT = a.subst ? tidy(await texOf(a.subst.gp)) : '';
+    const partsT = a.parts ? [tidy(await texOf(a.parts.u)), tidy(await texOf(a.parts.dv))] : null;
+    const checks = [
+      { ok: !!a.standard, name: 'Standard integral', desc: a.standard ? `a sum of standard terms${a.standard.identity ? ' (after a trigonometric identity)' : ''}` : 'not a sum of powers of x, exponentials, sin kx, cos kx, 1/x' },
+      { ok: !!a.subst, name: 'Substitution', desc: a.subst ? `a function and its derivative appear: let u = ${a.subst.u}` : 'no inside function has its derivative in the integrand', tex: a.subst ? `${BS}int ${wrap(hT)}${BS},du` : '', texLead: 'the integral becomes' },
+      { ok: !!a.parts, name: 'By parts', desc: a.parts ? 'a product of different kinds of function' : 'not a product of different kinds of function', tex: a.parts ? `u = ${partsT[0]},${BS}quad dv = ${partsT[1]}${BS},dx` : '', texLead: 'LIATE gives' },
+      { ok: !!a.rational, name: 'Fraction of polynomials', desc: a.rational ? 'split it into partial fractions first' : 'the integrand is not a quotient of polynomials' },
+    ];
+    steps.push({
+      title: 'Which technique fits?', note: 'The wizard tests the four techniques in turn. A tick means the technique works for this integrand.', blocks: [],
+      widget: (w) => {
+        w.classList.add('advlist');
+        for (const c of checks) {
+          const row = document.createElement('div'); row.className = 'advrow' + (c.ok ? ' yes' : ' no');
+          const mark = document.createElement('span'); mark.className = 'advmark'; mark.textContent = c.ok ? '✓' : '✗';
+          const body = document.createElement('div'); body.className = 'advbody';
+          const nm = document.createElement('b'); nm.textContent = c.name;
+          const ds = document.createElement('span'); ds.textContent = `  ${c.desc}`;
+          body.append(nm, ds);
+          if (c.tex) {
+            const t = document.createElement('div'); t.className = 'advtex';
+            const lead = document.createElement('span'); lead.textContent = `${c.texLead}  `;
+            const k = document.createElement('span');
+            try { katex.render(c.tex, k, { throwOnError: false }); } catch { k.textContent = c.tex; }
+            t.append(lead, k); body.append(t);
+          }
+          row.append(mark, body); w.append(row);
+        }
+      },
+      text: 'technique check',
+    });
+    // choose: standard > substitution that ends in a standard integral > parts > rational > substitution that needs partial fractions
+    let pick = null;
+    if (a.standard) pick = 'standard';
+    else if (a.subst && a.subst.clean) pick = 'subst';
+    else if (a.parts) pick = 'parts';
+    else if (a.rational) pick = 'rational';
+    else if (a.subst) pick = 'subst';
+    const why = {
+      standard: `It is a sum of standard integrals${a.standard && a.standard.identity ? ', after a trigonometric identity' : ''}. Integrate term by term.`,
+      subst: a.subst ? `Substitute for the inside function and its derivative: every x disappears.${a.subst.rat ? ' The integral in u is a fraction of polynomials, so the substitution wizard continues with partial fractions.' : ''}` : '',
+      parts: a.parts ? 'A product of different kinds of function: choose u by LIATE (Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential).' : '',
+      rational: 'A fraction of polynomials: split it into partial fractions, then integrate each fraction (logarithms and tan⁻¹).',
+    };
+    const detail = {
+      standard: [],
+      subst: a.subst ? [`u = ${subT}`, `du = ${gpT}${BS},dx`, `${BS}int ${wrap(fT)}${BS},dx = ${BS}int ${wrap(hT)}${BS},du`] : [],
+      parts: a.parts ? [`u = ${partsT[0]}`, `dv = ${partsT[1]}${BS},dx`] : [],
+      rational: [],
+    };
+    const name = { standard: 'Standard integrals', subst: 'Substitution', parts: 'By parts', rational: 'Partial fractions, then standard integrals' };
+    const open = (id, preset) => ({ id, preset });
+    const targets = {
+      standard: a.standard ? open('integbasic', { f: raw }) : null,
+      subst: a.subst ? open('integsub', { f: raw, u: a.subst.u, a: '', b: '' }) : null,
+      parts: a.parts ? open('integparts', { f: raw, u: a.parts.u }) : null,
+      rational: a.rational ? open('integbasic', { f: raw }) : null,
+    };
+    const others = ['standard', 'subst', 'parts', 'rational'].filter((k) => k !== pick && targets[k] && (k !== 'rational' || pick !== 'standard'));
+    steps.push({
+      title: 'Recommendation',
+      note: pick ? why[pick] : 'None of the four techniques of the syllabus gives a closed form for this integrand directly.',
+      blocks: [pick ? text(`Use:  ${name[pick]}`) : text('No suitable technique found'), ...(pick ? detail[pick].map((d) => d) : [])],
+      widget: (w) => {
+        w.classList.add('advwrap');
+        const mk = (k, primary) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'advbtn' + (primary ? ' primary' : '');
+          b.textContent = `${primary ? 'Open  ' : 'Or try  '}${name[k]}  ▸`;
+          b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (hooks.openWizard) hooks.openWizard(targets[k].id, targets[k].preset); });
+          w.append(b);
+        };
+        if (pick) mk(pick, true);
+        for (const k of others) mk(k, false);
+      },
+      text: pick ? `use ${name[pick]}` : 'no technique found',
+    });
+    return steps;
+  });
+}
+
 export const SPECS = {
+  integadvice: {
+    title: 'Integration  (which technique?)',
+    intro: 'Type an integral. The wizard tests standard integrals, substitution, by parts and partial fractions, tells you which one fits and why, and opens that wizard with the values filled in.',
+    fields: [expr('f', 'Integrand f(x) =', 'sin(x) tan(x)', 'Any integrand in x, for example x e^(2x),  sin x cos x,  1/(x^2 - 1)')],
+    example: { f: 'sin(x)*tan(x)' },
+    build: integAdvice,
+  },
   integbasic: {
     title: 'Integration  (standard integrals)',
     intro: 'Splits the integrand into terms, integrates each with the standard results, adds C and checks by differentiating.',
@@ -683,7 +910,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
+  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],

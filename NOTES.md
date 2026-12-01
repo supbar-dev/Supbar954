@@ -101,3 +101,9 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 5. Test on a real phone: native keyboard suppression (`inputmode="none"`), touch targets, landscape layout.
 6. Deploy (GitHub Pages / Netlify) once the user says go; keep GPL-3 in mind.
 7. Optional: code-split MathLive/Giac loading to cut first-load time; add an app icon PNG for iOS.
+
+
+## Integration advisor and rational integrals (2026-12-01)
+- `integadvice` (topic910.js, menu: topic 9 > Which technique?; also the integral key) tests an integrand for standard integrals (after expanding / a trig identity via `tlin`), substitution (tries the inside functions, `trySub`), by parts (LIATE, refuses a u whose dv has no closed form: `NONELEM`) and rational functions, recommends one and offers buttons that open the wizard with its fields filled (`hooks.openWizard(id, preset)`, `createStepWiz.open(spec, preset)`).
+- Rational integrands (standard integrals wizard, and the integral in u of the substitution wizard) reuse the partial-fractions wizard through `hooks.partial` (set in stepwizards.js), relabelled from x to u, then integrate each fraction. `termWork` is the shared term-by-term helper (standard integrals, definite integral, by parts).
+- Entry forms: bigger labels, 'e.g.' placeholders; keypad e^x and log_b keys insert 2D forms (mathinput.js STRUCT); adjacent typed letters are a product (latex.js `identifier`).

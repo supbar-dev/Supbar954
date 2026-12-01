@@ -86,7 +86,7 @@ const stpmCalc = [
       H('Applications'), W('Tangent and normal  y = f(x)', 'tangent'), W('Stationary points and sketching', 'stationary'), W('Tangent and normal  F(x, y) = 0', 'ctangent'),
     ]),
     M('9  Integration', [
-      H('Techniques'), W('Standard integrals', 'integbasic'), W('Substitution', 'integsub'), W('By parts', 'integparts'),
+      H('Techniques'), W('Which technique?  (advisor)', 'integadvice'), W('Standard integrals', 'integbasic'), W('Substitution', 'integsub'), W('By parts', 'integparts'),
       H('Applications'), W('Definite integral', 'defint'), W('Area between curves', 'area'), W('Volume of revolution', 'volume'),
     ]),
     M('10  Differential Equations', SOON), M('11  Maclaurin Series', [H('Series'), W('Maclaurin / Taylor series', 'maclaurin'), W('From standard series', 'stdseries'), W('Binomial series  (a + bx)ⁿ', 'binomialseries')]), M('12  Numerical Methods', [H('Roots'), W('Newton-Raphson', 'newton'), W('Bisection', 'bisection'), W('Fixed-point iteration', 'fixedpoint'), H('Integration'), W("Trapezium / Simpson's rule", 'trapsimp')]),

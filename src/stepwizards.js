@@ -1,6 +1,7 @@
 // STPM 954 step-by-step wizards (used by the STPM954 menu through stepwiz.js).
 // Every wizard returns a list of explained steps: { title, note?, blocks: [LaTeX], text, tex }.
 // Maths is done by Giac (via norm/texOf); the explanation text is written here.
+import { hooks } from './wiz/hooks.js';
 import { giac, preprocess, angleIsRad } from './engine.js';
 import { norm, texOf } from './rowopsym.js';
 import { createGraph3D } from './graph3d.js';
@@ -1345,5 +1346,6 @@ export const ALL_TESTS = [
 ];
 
 // ---- wizard modules (src/wiz/*.js): each exports SPECS and TESTS --------------------------------------------
+hooks.partial = partial;
 const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_T12, M_T1318, M_SOLVE];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
