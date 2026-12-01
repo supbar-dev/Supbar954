@@ -194,13 +194,14 @@ function diffAst(n, v, log, implicit = false) {
           if (!dep(r)) {
             const d = D(l);
             const simple = strip(l).t === 'id' && strip(l).v === v;
-            log.push({ rule: simple ? 'Power rule' : 'Power rule with the chain rule', node: S(m), note: simple ? 'd/dx (xⁿ) = n xⁿ⁻¹' : 'd/dx (uⁿ) = n uⁿ⁻¹ · u′' });
+            log.push({ rule: simple ? 'Power rule' : 'Power rule with the chain rule', node: S(m), note: simple ? 'd/dx (xⁿ) = n xⁿ⁻¹' : 'd/dx (uⁿ) = n uⁿ⁻¹ · u′', parts: simple ? undefined : [`u = ${S(strip(l))}`, `u′ = ${d}`] });
             return simple ? `(${S(r)})*(${S(l)})^((${S(r)})-1)` : `(${S(r)})*(${S(l)})^((${S(r)})-1)*(${d})`;
           }
           if (!dep(l)) {
             const d = D(r);
             const isE = strip(l).t === 'id' && strip(l).v === 'e';
-            log.push({ rule: 'Exponential', node: S(m), note: isE ? 'd/dx (e^u) = e^u · u′' : 'd/dx (aᵘ) = aᵘ ln a · u′' });
+            const xOnly = strip(r).t === 'id' && strip(r).v === v;
+            log.push({ rule: xOnly ? 'Standard derivative' : 'Exponential', node: S(m), note: isE ? 'd/dx (e^u) = e^u · u′' : 'd/dx (aᵘ) = aᵘ ln a · u′', parts: xOnly ? undefined : [`u = ${S(strip(r))}`, `u′ = ${d}`] });
             return isE ? `(${S(m)})*(${d})` : `(${S(m)})*ln(${S(l)})*(${d})`;
           }
           const dl = D(l), dr = D(r);
@@ -225,7 +226,7 @@ function diffAst(n, v, log, implicit = false) {
 }
 
 // ---- differentiation, term by term (like the integrals): split the sum, simple terms together, every other term with its own working
-const SIMPLE_RULES = new Set(['Constant multiple', 'Power rule', 'Standard derivative', 'Exponential', 'Constant divisor']);
+const SIMPLE_RULES = new Set(['Constant multiple', 'Power rule', 'Standard derivative', 'Constant divisor']);
 const cdotOff = (t) => t.replace(/([\da-z}])\s*\\cdot\s*(?=[a-z]|\\left\()/g, '$1 ');          // 3x, not 3·x
 const D_U = '#1769c9', D_V = '#0e8f8f', D_U1 = '#7b3fc4', D_V1 = '#d9731a';                       // u blue, v teal, u′ purple, v′ amber
 const RULE_TEX = {
@@ -244,95 +245,119 @@ const sumTerms = (n, sign = 1, out = []) => {
   else out.push({ n: m, sign });
   return out;
 };
+const signedG = (g) => {                          // "-1/x^2" -> { neg: true, pos: "1/x^2" }
+  const a = parseGiac(g);
+  if (a && a.t === 'neg') return { neg: true, pos: printGiac(a.x) };
+  if (a && a.t === 'bin' && (a.op === '*' || a.op === '/') && a.l.t === 'neg') return { neg: true, pos: printGiac({ ...a, l: a.l.x }) };
+  return { neg: false, pos: g };
+};
+const atX = (tex, valT) => tex.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${valT})`);   // x -> (value), left unevaluated
+
+/** d/dx of every term of an expression: [{ sign, side, posT, termT, rawT, simpT, simpG, raw, uniq, simple }] */
+async function termParts(termList, { implicit = false, fix = (t) => t } = {}) {
+  const T = async (g) => fix(cdotOff(await texOf(g)));
+  const parts = [];
+  for (const t of termList) {
+    const log = [];
+    const raw0 = diffAst(t.n, 'x', log, implicit);
+    const raw = t.sign < 0 ? `-(${raw0})` : raw0;
+    const termG = t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n);
+    const uniq = [];
+    for (const l of log) if (!uniq.some((q) => q.node === l.node && q.rule === l.rule)) uniq.push(l);
+    const simple = uniq.every((l) => SIMPLE_RULES.has(l.rule)) && !uniq.some((l) => l.parts);
+    const simpG = /sin|cos|tan/.test(raw) ? await norm(raw) : String(await giac(`simplify(${raw})`)).trim();
+    parts.push({ sign: t.sign, side: t.side, raw, termG, uniq, simple, simpG, posT: await T(printGiac(t.n)), termT: await T(termG), rawT: await T(raw), simpT: await T(simpG) });
+  }
+  return parts;
+}
+
+/** the simple terms together, then every other term with its rule, u, v, u′, v′ and result */
+async function partsSteps(parts, { many, tag = '', fix = (t) => t } = {}) {
+  const T = async (g) => fix(cdotOff(await texOf(g)));
+  const steps = [];
+  const dOf = (p) => `${BS}frac{d}{dx}${BS}left[${p.termT}${BS}right]`;
+  const simples = parts.filter((p) => p.simple);
+  if (simples.length) {
+    steps.push({
+      title: `${many ? 'Differentiate the simple terms' : 'Differentiate'}${tag}`,
+      note: 'A constant factor stays; d/dx (xⁿ) = n xⁿ⁻¹; d/dx (constant) = 0; d/dx (sin x) = cos x and so on.',
+      blocks: [lines(simples.map((p) => `${dOf(p)} &= ${p.rawT}${p.rawT === p.simpT ? '' : ` = ${p.simpT}`}`))], text: 'simple terms',
+    });
+  }
+  let k = 0;
+  for (const p of parts) {
+    k++;
+    if (p.simple) continue;
+    const outer = [...p.uniq].reverse().filter((l) => !SIMPLE_RULES.has(l.rule) || l.parts).slice(0, 4);
+    const blocksC = [];
+    for (const l of outer) {
+      blocksC.push(`${text(l.rule)}:${BS}quad ${RULE_TEX[l.rule] || ''}`);
+      if (l.parts) {
+        const items = [];
+        for (const pt of l.parts) {
+          const [lab, ...rest] = pt.split(' = ');
+          const key = lab.replace('′', "'");
+          const col = key === 'u' ? D_U : key === 'v' ? D_V : key === "u'" ? D_U1 : D_V1;
+          items.push(`${color(col, key)} = ${color(col, await T(await norm(rest.join(' = '))))}`);
+        }
+        const rowsP = [];
+        for (let i = 0; i < items.length; i += 2) rowsP.push(items.slice(i, i + 2).join(`,${BS}quad `));
+        blocksC.push(`${BS}begin{array}{l}${rowsP.join(`${BS}${BS}[4pt]`)}${BS}end{array}`);
+      }
+    }
+    steps.push({
+      title: `Term ${k}: ${[...new Set([...p.uniq].reverse().map((l) => l.rule.toLowerCase()))].filter((r) => !/constant|standard|sum/.test(r)).slice(0, 2).join(' and ') || 'derivative'}${tag}`,
+      note: 'Work from the outside in: name the rule for the whole term, find its parts u and v and their derivatives u′ and v′, then put them into the rule.',
+      blocks: [dOf(p), ...blocksC, lines([`${dOf(p)} &= ${p.rawT}`, ...(p.rawT === p.simpT ? [] : [`&= ${p.simpT}`])])], text: `term ${k}`,
+    });
+  }
+  return steps;
+}
+
+/** d/dx of the terms joined with their signs:  a + b − c  (the simplified term derivatives, as LaTeX) */
+async function collectTex(parts, fix = (t) => t) {
+  const pieces = [];
+  for (const p of parts) { const sg = signedG(p.simpG); pieces.push({ neg: sg.neg, tex: fix(cdotOff(await texOf(sg.pos))) }); }
+  return pieces.map((q, i) => `${i === 0 ? (q.neg ? '-' : '') : q.neg ? '- ' : '+ '}${q.neg ? wrap(q.tex) : q.tex}`).join(' ');
+}
+
+/**
+ * The whole working for dy/dx of one typed expression:  split the sum, simple terms, other terms, collect.
+ * -> { steps, sumRaw (Giac, unsimplified), sumG (Giac, simplified terms), sumT (LaTeX of the collected answer), parts }
+ */
+async function derivWorking(rawF, { tag = '', final = 'The derivative', lhs = `${BS}frac{dy}{dx}` } = {}) {
+  const ast = parseGiac(rawF);
+  if (!ast) throw new Error('Could not read this expression.');
+  const parts = await termParts(sumTerms(ast));
+  const many = parts.length > 1;
+  const steps = [];
+  if (many) {
+    steps.push({
+      title: `Differentiate term by term${tag}`, note: 'The derivative of a sum is the sum of the derivatives: differentiate each term separately.',
+      blocks: [`${lhs} = ${parts.map((p, i) => `${i === 0 ? (p.sign < 0 ? '-' : '') : p.sign < 0 ? '- ' : '+ '}${BS}frac{d}{dx}${BS}left[${p.posT}${BS}right]`).join(' ')}`], text: 'term by term',
+    });
+  }
+  steps.push(...(await partsSteps(parts, { many, tag })));
+  const sumRaw = parts.length === 1 ? parts[0].raw : parts.map((p) => `(${p.raw})`).join('+');
+  const sumG = parts.length === 1 ? parts[0].simpG : parts.map((p) => `(${p.simpG})`).join('+');
+  const sumT = await collectTex(parts);
+  steps.push({ title: many ? `Collect the derivatives${tag}` : `${final}${tag}`, note: many ? 'Add the derivatives of the terms.' : '', blocks: [`${lhs} = ${color(GREEN, sumT)}`], text: `dy/dx = ${sumRaw}` });
+  return { steps, sumRaw, sumG, sumT, parts };
+}
 
 async function deriv(v) {
   return inRadians(async () => {
     const rawF = E(v.f).trim();
     const f = await norm(rawF);
-    const ast = parseGiac(rawF) || parseGiac(f);
-    if (!ast) throw new Error('Could not read this expression.');
     const fT = cdotOff(await texOf(rawF));
-    const steps = [];
-    steps.push({ title: 'The function', blocks: [`y = ${fT}`], text: `y=${f}` });
-
-    // one derivative per term of the typed expression
-    const parts = [];
-    for (const t of sumTerms(ast)) {
-      const log = [];
-      const raw0 = diffAst(t.n, 'x', log);
-      const raw = t.sign < 0 ? `-(${raw0})` : raw0;
-      const termG = t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n);
-      const uniq = [];
-      for (const l of log) if (!uniq.some((q) => q.node === l.node && q.rule === l.rule)) uniq.push(l);
-      const simple = uniq.every((l) => SIMPLE_RULES.has(l.rule)) && !uniq.some((l) => l.parts);
-      const simpG = /sin|cos|tan/.test(raw) ? await norm(raw) : String(await giac(`simplify(${raw})`)).trim();
-      parts.push({ raw, termG, uniq, simple, sign: t.sign, posT: cdotOff(await texOf(printGiac(t.n))), termT: cdotOff(await texOf(termG)), rawT: cdotOff(await texOf(raw)), simpG, simpT: cdotOff(await texOf(simpG)) });
-    }
-    const many = parts.length > 1;
-    const dOf = (p) => `${BS}frac{d}{dx}${BS}left[${p.termT}${BS}right]`;
-
-    if (many) {
-      steps.push({
-        title: 'Differentiate term by term', note: 'The derivative of a sum is the sum of the derivatives: differentiate each term separately.',
-        blocks: [`${BS}frac{dy}{dx} = ${parts.map((p, i) => `${i === 0 ? (p.sign < 0 ? '-' : '') : p.sign < 0 ? '- ' : '+ '}${BS}frac{d}{dx}${BS}left[${p.posT}${BS}right]`).join(' ')}`], text: 'term by term',
-      });
-    }
-    // the simple terms together: constants come out, d/dx(x^n) = n x^(n-1)
-    const simples = parts.filter((p) => p.simple);
-    if (simples.length) {
-      steps.push({
-        title: many ? 'Differentiate the simple terms' : 'Differentiate',
-        note: 'A constant factor stays; d/dx (xⁿ) = n xⁿ⁻¹; d/dx (constant) = 0; d/dx (eᵏˣ) = k eᵏˣ; d/dx (sin x) = cos x and so on.',
-        blocks: [lines(simples.map((p) => `${dOf(p)} &= ${p.rawT}${p.rawT === p.simpT ? '' : ` = ${p.simpT}`}`))], text: 'simple terms',
-      });
-    }
-    // every other term: its rule(s), the parts u, v, u′, v′, then the result
-    let k = 0;
-    for (const p of parts) {
-      k++;
-      if (p.simple) continue;
-      const outer = [...p.uniq].reverse().filter((l) => !SIMPLE_RULES.has(l.rule) || l.parts).slice(0, 4);
-      const blocksC = [];
-      for (const l of outer) {
-        blocksC.push(`${text(l.rule)}:${BS}quad ${RULE_TEX[l.rule] || ''}`);
-        if (l.parts) {
-          const items = [];
-          for (const pt of l.parts) {
-            const [lab, ...rest] = pt.split(' = ');
-            const key = lab.replace('′', "'");
-            const col = key === 'u' ? D_U : key === 'v' ? D_V : key === "u'" ? D_U1 : D_V1;
-            items.push(`${color(col, key)} = ${color(col, cdotOff(await texOf(await norm(rest.join(' = ')))))}`);
-          }
-          const rowsP = [];
-          for (let i = 0; i < items.length; i += 2) rowsP.push(items.slice(i, i + 2).join(`,${BS}quad `));
-          blocksC.push(`${BS}begin{array}{l}${rowsP.join(`${BS}${BS}[4pt]`)}${BS}end{array}`);
-        }
-      }
-      steps.push({
-        title: `Term ${k}: ${[...new Set([...p.uniq].reverse().map((l) => l.rule.toLowerCase()))].filter((r) => !/constant|standard|sum/.test(r)).slice(0, 2).join(' and ') || 'derivative'}`,
-        note: 'Work from the outside in: name the rule for the whole term, find its parts u and v and their derivatives u′ and v′, then put them into the rule.',
-        blocks: [dOf(p), ...blocksC, lines([`${dOf(p)} &= ${p.rawT}`, ...(p.rawT === p.simpT ? [] : [`&= ${p.simpT}`])])], text: `term ${k}`,
-      });
-    }
-
-    // collect
-    const sumRaw = parts.length === 1 ? parts[0].raw : parts.map((p) => `(${p.raw})`).join('+');
-    const dg = await norm(`diff(${f},x)`);
-    const signed = async (g) => {                    // "-1/x^2" -> { neg: true, pos: "1/x^2" }
-      const a = parseGiac(g);
-      if (a && a.t === 'neg') return { neg: true, pos: printGiac(a.x) };
-      if (a && a.t === 'bin' && (a.op === '*' || a.op === '/') && a.l.t === 'neg') return { neg: true, pos: printGiac({ ...a, l: a.l.x }) };
-      return { neg: false, pos: g };
-    };
-    const pieces = [];
-    for (const p of parts) { const sg = await signed(p.simpG); pieces.push({ neg: sg.neg, tex: cdotOff(await texOf(sg.pos)) }); }
-    const sumT = pieces.map((q, i) => `${i === 0 ? (q.neg ? '-' : '') : q.neg ? '- ' : '+ '}${q.neg ? wrap(q.tex) : q.tex}`).join(' ');
-    if (many) steps.push({ title: 'Collect the derivatives', note: 'Add the derivatives of the terms.', blocks: [`${BS}frac{dy}{dx} = ${color(GREEN, sumT)}`], text: `dy/dx = ${sumRaw}` });
-    else steps.push({ title: 'The derivative', blocks: [`${BS}frac{dy}{dx} = ${color(GREEN, parts[0].simpT)}`], text: `dy/dx = ${sumRaw}` });
+    const steps = [{ title: 'The function', blocks: [`y = ${fT}`], text: `y=${f}` }];
+    const w = await derivWorking(rawF);
+    steps.push(...w.steps);
     // check: the rule-based expression and the CAS derivative must have the same values
+    const dg = await norm(`diff(${f},x)`);
     let ok = true;
     for (const x of [0.37, 0.71, 1.3, -0.45, 2.2]) {
-      const p = await numOf(`subst(${sumRaw},x=${x})`), q = await numOf(`subst(${dg},x=${x})`);
+      const p = await numOf(`subst(${w.sumRaw},x=${x})`), q = await numOf(`subst(${dg},x=${x})`);
       if (Number.isFinite(p) && Number.isFinite(q) && Math.abs(p - q) > 1e-7 * Math.max(1, Math.abs(q))) ok = false;
     }
     steps.push({ title: 'Check', note: 'The answer is compared with the CAS derivative at several values of x.', blocks: [ok ? `${text('Agrees with the CAS ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: ok ? 'check ok' : 'check failed' });
@@ -340,28 +365,44 @@ async function deriv(v) {
   });
 }
 
-// ---- implicit differentiation ------------------------------------------------------------------------------------------------------------
+// ---- implicit differentiation -------------------------------------------------------------------------
 async function implicit(v) {
   return inRadians(async () => {
-    const src = E(v.eq);
+    const src = E(v.eq).trim();
     const i = src.indexOf('=');
     if (i < 0) throw new Error('Type an equation in x and y, for example x^2 + y^2 = 25.');
-    const L = await norm(src.slice(0, i)), R = await norm(src.slice(i + 1));
-    const [LT, RT] = await Promise.all([L, R].map(texOf));
+    const Lr = src.slice(0, i).trim(), Rr = src.slice(i + 1).trim() || '0';
+    const L = await norm(Lr), R = await norm(Rr);
+    const fix = (t) => t.replace(/(?<![A-Za-z\\])yp(?![A-Za-z])/g, `${BS}frac{dy}{dx}`);
+    const T = async (g) => fix(cdotOff(await texOf(g)));
     const steps = [];
-    steps.push({ title: 'The equation', blocks: [`${LT} = ${RT}`], text: `${L} = ${R}` });
-    const log = [];
-    const dl = diffAst(parseGiac(L), 'x', log, true), dr = diffAst(parseGiac(R), 'x', log, true);
-    const dlN = await norm(dl), drN = await norm(dr);
-    const sub = (t) => t.replace(/(?<![A-Za-z\\])yp(?![A-Za-z])/g, `${BS}frac{dy}{dx}`);
+    steps.push({ title: 'The equation', blocks: [`${cdotOff(await texOf(Lr))} = ${cdotOff(await texOf(Rr))}`], text: `${L} = ${R}` });
+    const la = parseGiac(Lr), ra = parseGiac(Rr);
+    if (!la || !ra) throw new Error('Could not read this equation.');
+    const list = [...sumTerms(la).map((t) => ({ ...t, side: 'L' })), ...sumTerms(ra).map((t) => ({ ...t, side: 'R' }))];
+    const parts = await termParts(list, { implicit: true, fix });
+    const side = (s) => parts.filter((p) => p.side === s).map((p, k) => `${k === 0 ? (p.sign < 0 ? '-' : '') : p.sign < 0 ? '- ' : '+ '}${BS}frac{d}{dx}${BS}left[${p.posT}${BS}right]`).join(' ');
     steps.push({
-      title: 'Differentiate both sides with respect to x', note: 'Treat y as a function of x: every time you differentiate a y term, the chain rule adds a factor dy/dx.',
-      blocks: [`${BS}frac{d}{dx}${BS}left(${LT}${BS}right) = ${BS}frac{d}{dx}${BS}left(${RT}${BS}right)`, `${sub(await texOf(dlN))} = ${sub(await texOf(drN))}`], text: `${dlN} = ${drN}`,
+      title: 'Differentiate both sides term by term',
+      note: 'Treat y as a function of x: differentiating a y term uses the chain rule, so it brings a factor dy/dx.',
+      blocks: [`${side('L')} = ${side('R')}`], text: 'both sides term by term',
     });
-    const sol = listItems((await giac(`solve((${dlN})=(${drN}),yp)`)).trim());
-    if (!sol.length || /error/i.test(sol[0])) throw new Error('Could not solve for dy/dx.');
-    const dydx = await norm(`factor(${sol[0].replace(/^yp=/, '')})`);
-    steps.push({ title: 'Collect the dy/dx terms and solve', note: 'Move every term containing dy/dx to one side, factorise it out, and divide.', blocks: [`${BS}frac{dy}{dx} = ${color(GREEN, await texOf(dydx))}`], text: `dy/dx = ${dydx}` });
+    steps.push(...(await partsSteps(parts, { many: parts.length > 1, fix })));
+    const sideG = (s) => parts.filter((p) => p.side === s).map((p) => `(${p.simpG})`).join('+') || '0';
+    const Lp = sideG('L'), Rp = sideG('R');
+    const sideT = async (s) => collectTex(parts.filter((p) => p.side === s), fix);
+    steps.push({ title: 'Put the derivatives together', blocks: [`${await sideT('L') || '0'} = ${await sideT('R') || '0'}`], text: `${Lp} = ${Rp}` });
+    // A·y′ + B = 0  with y′ = dy/dx
+    const diffG = `(${Lp})-(${Rp})`;
+    const A = await norm(`diff(${diffG},yp)`), B = await norm(`subst(${diffG},yp=0)`);
+    if (isZ(A)) throw new Error('dy/dx does not appear: check that the equation has y in it.');
+    const negB = await norm(`-(${B})`);
+    steps.push({
+      title: 'Collect the dy/dx terms', note: 'Move every term that has no dy/dx to the right-hand side.',
+      blocks: [`${wrap(await T(A))}${BS},${BS}frac{dy}{dx} = ${await T(negB)}`], text: `${A}*dy/dx = ${negB}`,
+    });
+    const dydx = await norm(`factor(${negB}/(${A}))`);
+    steps.push({ title: 'Divide to solve for dy/dx', blocks: [`${BS}frac{dy}{dx} = ${BS}frac{${await T(negB)}}{${await T(A)}} = ${color(GREEN, await T(dydx))}`], text: `dy/dx = ${dydx}` });
     if ((v.x0 || '').trim() && (v.y0 || '').trim()) {
       const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
       const onC = await norm(`simplify(subst((${L})-(${R}),[x,y]=[${x0},${y0}]))`);
@@ -374,19 +415,36 @@ async function implicit(v) {
   });
 }
 
-// ---- first principles ----------------------------------------------------------------------------------------------------------------------
+// ---- first principles ---------------------------------------------------------------------
 async function firstPrinciples(v) {
   return inRadians(async () => {
-    const f = await norm(E(v.f));
-    const fT = await texOf(f);
+    const rawF = E(v.f).trim();
+    const f = await norm(rawF);
+    const fT = cdotOff(await texOf(rawF));
     const steps = [];
     steps.push({ title: 'The definition', note: 'The derivative is the limit of the gradient of a chord as the chord shrinks to a point.', blocks: [`f(x) = ${fT}`, `f'(x) = ${BS}lim_{h ${BS}to 0}${BS}frac{f(x+h) - f(x)}{h}`], text: `f(x)=${f}` });
-    const fxh = await norm(`subst(${f},x=x+h)`);
-    steps.push({ title: 'Write f(x + h)', blocks: [`f(x+h) = ${await texOf(fxh)}`, `f(x+h) - f(x) = ${await texOf(await norm(`expand(${fxh}-(${f}))`))}`], text: `f(x+h)=${fxh}` });
-    const quo = await norm(`simplify(expand((${fxh}-(${f}))/h))`);
-    steps.push({ title: 'Divide by h', note: 'Expand and cancel h, so that h is no longer in the denominator.', blocks: [`${BS}frac{f(x+h)-f(x)}{h} = ${await texOf(quo)}`], text: `quotient ${quo}` });
-    const res = await norm(`factor(limit(${quo},h,0))`);
-    steps.push({ title: 'Let h → 0', blocks: [`f'(x) = ${BS}lim_{h ${BS}to 0} ${wrap(await texOf(quo))} = ${color(GREEN, await texOf(res))}`], text: `f'(x)=${res}` });
+    // f(x + h): put x + h in place of x, then expand
+    const subG = rawF.replace(/(?<![A-Za-z_])x(?![A-Za-z_(])/g, '(x+h)');
+    const fxhT = cdotOff(await texOf(subG));
+    const fxh = await norm(`expand(${subG})`);
+    steps.push({ title: 'Write f(x + h)', note: 'Replace every x by x + h, then expand the brackets.', blocks: [`f(x+h) = ${fxhT}`, `${BS}phantom{f(x+h)} = ${cdotOff(await texOf(fxh))}`], text: `f(x+h)=${fxh}` });
+    // the numerator
+    const num0 = await norm(`expand((${fxh})-(${f}))`);
+    steps.push({
+      title: 'Find f(x + h) − f(x)', note: 'Subtract f(x): the terms without h cancel.',
+      blocks: [`f(x+h) - f(x) = ${wrap(cdotOff(await texOf(fxh)))} - ${wrap(fT)}`, `${BS}phantom{f(x+h) - f(x)} = ${color(GREEN, cdotOff(await texOf(num0)))}`], text: `numerator ${num0}`,
+    });
+    // divide by h: take h out of the numerator, then cancel
+    const numF = await norm(`factor(${num0})`);
+    const quo = await norm(`expand((${num0})/h)`);
+    steps.push({
+      title: 'Divide by h', note: 'Take h out of the numerator and cancel it, so that h is no longer in the denominator.',
+      blocks: [`${BS}frac{f(x+h)-f(x)}{h} = ${BS}frac{${cdotOff(await texOf(num0))}}{h}`, `${BS}phantom{${BS}frac{f(x+h)-f(x)}{h}} = ${BS}frac{h${BS}left(${cdotOff(await texOf(quo))}${BS}right)}{h} = ${cdotOff(await texOf(quo))}`], text: `quotient ${quo}`,
+    });
+    void numF;
+    const res = await norm(`limit(${quo},h,0)`);
+    const atZero = await texOf(await norm(`subst(${quo},h=0)`));
+    steps.push({ title: 'Let h → 0', note: 'Every term that still has h in it tends to 0.', blocks: [`f'(x) = ${BS}lim_{h ${BS}to 0} ${wrap(cdotOff(await texOf(quo)))} = ${color(GREEN, cdotOff(await texOf(res)))}`, ...(atZero === (await texOf(res)) ? [] : [])], text: `f'(x)=${res}` });
     const chk = await norm(`normal(simplify((${res})-diff(${f},x)))`);
     steps.push({ title: 'Check', blocks: [isZ(chk) ? `${text('Agrees with the usual rules ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: isZ(chk) ? 'check ok' : 'check failed' });
     return steps;
@@ -396,13 +454,16 @@ async function firstPrinciples(v) {
 // ---- tangent and normal to y = f(x) -------------------------------------------------------------------------------------------------------------
 async function tangentNormal(v) {
   return inRadians(async () => {
-    const f = await norm(E(v.f)), a = await norm(E(v.a));
+    const rawF = E(v.f).trim();
+    const f = await norm(rawF), a = await norm(E(v.a));
     const fT = await texOf(f), aT = await texOf(a);
     const steps = [];
     const y0 = await norm(`subst(${f},x=${a})`);
     steps.push({ title: 'The point on the curve', blocks: [`y = ${fT},${BS}quad x = ${aT} ${BS}Rightarrow y = ${await texOf(y0)}`, `P(${aT}, ${await texOf(y0)})`], text: `P=(${a}, ${y0})` });
     const d = await norm(`diff(${f},x)`), m = await norm(`subst(${d},x=${a})`);
-    steps.push({ title: 'The gradient of the tangent', blocks: [`${BS}frac{dy}{dx} = ${await texOf(d)}`, `m = ${BS}left.${BS}frac{dy}{dx}${BS}right|_{x=${aT}} = ${color(GREEN, await texOf(m))}`], text: `m=${m}` });
+    const w = await derivWorking(rawF);
+    steps.push(...w.steps);
+    steps.push({ title: 'The gradient of the tangent', note: 'The gradient of the tangent is dy/dx at the point.', blocks: [`m = ${BS}left.${BS}frac{dy}{dx}${BS}right|_{x=${aT}} = ${atX(w.sumT, aT)} = ${color(GREEN, await texOf(m))}`], text: `m=${m}` });
     const tang = await norm(`expand((${m})*(x-(${a}))+(${y0}))`);
     steps.push({ title: 'The tangent', note: 'y − y₁ = m(x − x₁)', blocks: [`y - ${wrap(await texOf(y0))} = ${wrap(await texOf(m))}(x - ${wrap(aT)}) ${BS}Rightarrow ${color(GREEN, `y = ${await texOf(tang)}`)}`], text: `tangent y=${tang}` });
     let norml;
@@ -431,6 +492,10 @@ async function stationary(v) {
     const fT = await texOf(f);
     const steps = [];
     steps.push({ title: 'The function', blocks: [`y = ${fT}`], text: `y=${f}` });
+    const w1 = await derivWorking(E(v.f).trim(), { tag: '  (for y′)', lhs: "y'" });
+    steps.push(...w1.steps);
+    const w2 = await derivWorking(w1.sumG, { tag: '  (for y″)', lhs: "y''" });
+    steps.push(...w2.steps);
     const d1 = await norm(`diff(${f},x)`), d2 = await norm(`diff(${f},x,2)`);
     steps.push({ title: 'The first and second derivatives', blocks: [`y' = ${await texOf(d1)}`, `y'' = ${await texOf(d2)}`], text: `y'=${d1}, y''=${d2}` });
     const roots = await realRoots(await norm(`numer(normal(${d1}))`));
