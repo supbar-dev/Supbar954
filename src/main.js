@@ -7,13 +7,11 @@ import { evaluate, initEngine, cancel, clearVars, isUserFunction, setAngle } fro
 import { giacToLatex } from './giactex.js';
 import { latexToGiac } from './latex.js';
 import { mathPress, pasteResult } from './mathinput.js';
-import { buildKeys, buildWizKeys, LAYOUTS } from './keys.js';
+import { buildWizKeys } from './keys.js';
 import { buildTeacherKeys, buildTeacherBar, buildTeacherActions } from './teacherkeys.js';
-import { buildBlock2 } from './keys2.js';
 import { hooks } from './wiz/hooks.js';
 import { PROFILES } from './menutree.js';
 import { createMenu } from './menu.js';
-import { buildPanels } from './panels.js';
 import { createWizard, specFor, setWizardLimits } from './wizard.js';
 import { createRowOps } from './rowops.js';
 import { createRowOpsSym } from './rowopsym.js';
@@ -29,7 +27,7 @@ const BS = String.fromCharCode(92);
 const hint = (t) => entry.setAttribute('placeholder', t ? BS + 'text{' + t + '}' : '');
 MathfieldElement.fontsDirectory = import.meta.env.BASE_URL + 'fonts';
 MathfieldElement.soundsDirectory = null;
-const entry = $('entry'), hist = $('history'), rowsBox = $('rows'), pad = $('pad'), pad2 = $('pad2');
+const entry = $('entry'), hist = $('history'), rowsBox = $('rows');
 // MathLive turns a typed "log" into log with a base box; STPM "log(x)" is base 10, so keep plain log (type log_ for a base)
 entry.inlineShortcuts = { ...entry.inlineShortcuts, log: BS + 'log' };
 installKeyboardGuard();
@@ -141,39 +139,18 @@ async function clearAll() {
   render();
 }
 
-const LAYOUT_ORDER = ['teacher', 'inspire', 'hp'];
-let keyLayout = 'teacher';
-try { const k = localStorage.getItem('cas-keys'); if (LAYOUT_ORDER.includes(k)) keyLayout = k; } catch {}
 function renderPad() {
-  const teacher = keyLayout === 'teacher';
-  document.body.classList.toggle('kb-teacher', teacher);
-  document.body.classList.toggle('kb-hp', keyLayout === 'hp');
-  $('tpad').hidden = !teacher; $('tbar').hidden = !teacher; $('tactions').hidden = !teacher;
-  if (teacher) {
-    pad.innerHTML = ''; pad.classList.remove('keys', 'hp');
-    buildTeacherKeys($('tpad'), press);
-    buildTeacherBar($('tbar'), { terms: termsOf, run: (act) => { deselect(); runAction(act); } });
-    buildTeacherActions($('tactions'), {
-      undo: () => { if (items.length) { items.pop(); render(); } },
-      clear: () => { items = []; render(); entry.setValue(''); },
-      zoom: zoomBy,
-      copy: async () => { const it = items[items.length - 1]; if (!it || it.err) return false; try { await navigator.clipboard.writeText(it.text); return true; } catch { return false; } },
-      present: () => stepwiz.present(),
-    });
-  } else {
-    $('tpad').innerHTML = ''; $('tbar').innerHTML = ''; $('tactions').innerHTML = '';
-    pad.classList.add('keys');
-    buildKeys(pad, press, keyLayout);
-  }
-  $('keylayout').textContent = 'Layout: ' + LAYOUTS[keyLayout].name;
-  if (typeof renderPad2 === 'function') renderPad2();
+  buildTeacherKeys($('tpad'), press);
+  buildTeacherBar($('tbar'), { terms: termsOf, run: (act) => { deselect(); runAction(act); } });
+  buildTeacherActions($('tactions'), {
+    undo: () => { if (items.length) { items.pop(); render(); } },
+    clear: () => { items = []; render(); entry.setValue(''); },
+    zoom: zoomBy,
+    copy: async () => { const it = items[items.length - 1]; if (!it || it.err) return false; try { await navigator.clipboard.writeText(it.text); return true; } catch { return false; } },
+    present: () => stepwiz.present(),
+  });
   if (typeof fitSoon === 'function') fitSoon();
 }
-$('keylayout').onclick = () => {
-  keyLayout = LAYOUT_ORDER[(LAYOUT_ORDER.indexOf(keyLayout) + 1) % LAYOUT_ORDER.length];
-  try { localStorage.setItem('cas-keys', keyLayout); } catch {}
-  renderPad();
-};
 
 let target = entry;
 document.addEventListener("focusin", (e) => { if (e.target.matches("input, math-field")) target = e.target; });
@@ -408,26 +385,6 @@ function zoomBy(d) {
 }
 const termsOf = () => PROFILES.stpm.calc.items.filter((n) => /^Term/.test(n.l));
 const anyDialog = () => wiz.isOpen() || rowops.isOpen() || rowopsSym.isOpen() || adjoint.isOpen() || determinant.isOpen() || stepwiz.isOpen() || explorer.isOpen();
-// a key of the panels or of the second key block: types into an open wizard box, otherwise into the entry line
-const panelPress = (t) => { if (anyDialog()) return press(t); target = entry; entry.focus(); insertTemplate(t); };
-const openTopic = (ti, k) => {
-  const term = termsOf()[ti];
-  deselect();
-  menu.openPath([PROFILES.stpm.calc, term, term.items[k]]);
-};
-function renderPad2() {
-  if (keyLayout === 'teacher') { pad2.innerHTML = ''; return; }
-  buildBlock2(pad2, { syllabus: termsOf, onKey: panelPress, onTopic: openTopic });
-  if (typeof fitSoon === 'function') fitSoon();
-}
-buildPanels($('extras'), {
-  press: panelPress,
-  getItem: () => (sel ? items[sel.idx] : items[items.length - 1]),
-  getAll: () => items,
-  zoom: zoomBy,
-});
-$('extras').hidden = false;
-
 // The key area never scrolls: if the keys are taller than the room they have, shrink them (CSS var --kscale)
 function fitKeys() {
   const keys = $('keys');

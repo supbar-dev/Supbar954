@@ -8,14 +8,13 @@
   <title>Supbar954</title>
   <script>try{var t=localStorage.getItem("cas-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
-<body data-view="calc" class="prof-stpm">
+<body data-view="calc" class="prof-stpm kb-teacher">
   <header>
     <button class="chip on" id="vCalc">Calc</button>
     <button class="chip" id="vGraph">Graph</button>
     <div class="spacer"></div>
     <button id="theme" class="chip" title="Switch between dark and light theme">Light</button>
     <button id="side" class="chip" title="Put the keys on the left or the right of the screen">Keys: left</button>
-    <button id="keylayout" class="chip" title="Key layout: Standard / HP Prime">Standard</button>
     <button id="angle" class="chip" title="Angle unit for trig: degrees / radians">Deg</button>
     <button id="mode" class="chip" title="Toggle exact / approximate">Exact</button>
     <button id="clear" class="chip" title="Clear history">Clear</button>
@@ -23,14 +22,14 @@
 
   <div id="screen">
   <section id="calcView">
-    <div id="tbar" hidden></div>
+    <div id="tbar"></div>
     <main id="history" aria-live="polite">
       <div id="rows"></div>
       <div id="entryrow">
         <math-field id="entry" inputmode="none" math-virtual-keyboard-policy="manual" smart-fence="true" aria-label="Expression"></math-field>
       </div>
     </main>
-    <div id="tactions" hidden></div>
+    <div id="tactions"></div>
   </section>
 
   <section id="graphView">
@@ -55,9 +54,8 @@
   </div>
 
   <div id="keys">
-    <section id="extras" hidden></section>
     <section id="wizdock" hidden></section>
-    <div id="blocks"><section id="tpad" hidden></section><section id="pad"></section><section id="pad2"></section><section id="wizpad"></section></div>
+    <div id="blocks"><section id="tpad"></section><section id="wizpad"></section></div>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

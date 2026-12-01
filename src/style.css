@@ -167,7 +167,6 @@ body[data-view=graph]:not(.editing) #keys{display:none}
 }
 
 /* HP Prime layout keeps the keypad under the graph, like the real calculator */
-body.kb-hp[data-view=graph] #keys{display:flex}
 
 /* no sideways page scroll: let the header wrap and the screen shrink */
 header{flex-wrap:wrap;row-gap:6px}
