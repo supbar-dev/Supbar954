@@ -44,8 +44,10 @@ const ruleName = (g) => {
 const noX = (t) => !/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(t) && !/undef|infinity|error/i.test(t);
 // textbook look for Giac's LaTeX: ln|x| instead of ln(|x|), and no dot between a number and a letter (3x, not 3·x)
 const tidy = (t) => t
-  .replace(/\ln\left\(\left\|x\right\|\right\)/g, `${BS}ln|x|`)
-  .replace(/\ln\left\(x\right\)/g, `${BS}ln|x|`)
+  .replace(/\\ln\s*\\left\(\s*\\left\|\s*\{?x\}?\s*\\right\|\s*\\right\)/g, `${BS}ln|x|`)
+  .replace(/\\ln\s*\\left\(\s*\{?x\}?\s*\\right\)/g, `${BS}ln|x|`)
+  .replace(/\\ln\s*\\left\(\s*\|\s*x\s*\|\s*\\right\)/g, `${BS}ln|x|`)
+  .replace(/\\ln\s*\(\s*\|\s*x\s*\|\s*\)/g, `${BS}ln|x|`)
   .replace(/([\da-z}])\s*\\cdot\s*(?=[a-z]|\\left\()/g, '$1 ');
 const lnAbs = tidy;
 const coefTex = async (a) => (a === '1' ? '' : a === '-1' ? '-' : (/[+-]/.test(a.slice(1)) ? `(${await texOf(a)})` : await texOf(a)));
@@ -105,6 +107,53 @@ const RULES = {
   cos: '∫ cos(kx) dx = sin(kx)/k',
 };
 
+/** Term-by-term work shared by the standard-integral and the definite-integral wizards.
+ *  raw = the integrand as typed, f = its CAS form.  `limits` = ['a','b'] LaTeX strings for a definite integral (or null). */
+async function termWork(raw, f, fT, limits = null) {
+  // the terms of the integrand, each with its own sign; expand first only if a term is not a standard form
+  const signedTerms = async (ast) => {
+    const out = [];
+    for (const t of terms(ast)) {
+      const g = await norm(t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n));
+      out.push({ g, cls: await classify(g) });
+    }
+    return out;
+  };
+  const rawAst = parseGiac(raw);
+  let list = rawAst ? await signedTerms(rawAst) : [];
+  let expandedUsed = false, expanded = raw;
+  if (!list.length || list.some((t) => !t.cls)) {
+    expanded = String(await giac(`expand(${raw})`)).trim();   // plain expand: normal() would put everything over one denominator again
+    const ea = parseGiac(expanded);
+    if (ea) { const l2 = await signedTerms(ea); if ((l2.length && l2.every((t) => t.cls)) || !list.length) { list = l2; expandedUsed = expanded !== raw; } }
+  }
+  const I = (body) => (limits ? `${BS}int_{${limits[0]}}^{${limits[1]}} ${body}` : `${BS}int ${body}`);
+  const out = { steps: [], rows: [], used: new Set(), Ftex: [], Fraw: [] };
+  if (list.length > 1 || expandedUsed) {
+    const lhs = (await Promise.all(list.map(async (t, i) => {
+      const neg = t.g.startsWith('-');
+      const body = neg ? await norm(`-(${t.g})`) : t.g;
+      return `${i === 0 ? (neg ? '-' : '') : neg ? '-' : '+'} ${I(`${wrap(tidy(await texOf(body)))}${BS},dx`)}`;
+    }))).join(' ');
+    out.steps.push({
+      title: 'Integrate term by term',
+      note: `${expandedUsed ? 'Expand the brackets first.  ' : ''}The integral of a sum is the sum of the integrals, and a constant factor comes outside the integral.`,
+      blocks: [lines(expandedUsed ? [I(`${wrap(fT)}${BS},dx`), `&= ${I(`${wrap(tidy(await texOf(expanded)))}${BS},dx`)}`, `&= ${lhs}`] : [I(`${wrap(fT)}${BS},dx`), `&= ${lhs}`])], text: 'split into terms',
+    });
+  }
+  for (const t of list) {
+    const F = await dint(t.g);
+    const { row, rule } = await termRow(t.g, F);
+    if (rule) out.used.add(rule);
+    out.rows.push(row);
+    out.Ftex.push(lnAbs(await texOf(F))); out.Fraw.push(F);
+  }
+  out.rulesNote = `Rules used:  ${['const', 'pow', 'ln', 'exp', 'sin', 'cos'].filter((r) => out.used.has(r)).map((r) => RULES[r]).join('   ·   ')}`;
+  out.sumTex = out.Ftex.map((t, i) => (i === 0 ? t : /^-/.test(t) ? t : `+ ${t}`)).join(' ');
+  out.sumRaw = out.Fraw.map((t, i) => (i === 0 || t.startsWith('-') ? t : `+${t}`)).join('');
+  return out;
+}
+
 async function integBasic(v) {
   return inRadians(async () => {
     const f = await norm(E(v.f));                       // for the CAS (checks, final answer)
@@ -112,51 +161,12 @@ async function integBasic(v) {
     const fT = tidy(await texOf(raw));
     const steps = [];
     steps.push({ title: 'The integral', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: `integral of ${raw}` });
-    // the terms of the integrand, each with its own sign; expand first only if a term is not a standard form
-    const signedTerms = async (ast) => {
-      const out = [];
-      for (const t of terms(ast)) {
-        const g = await norm(t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n));
-        out.push({ g, cls: await classify(g) });
-      }
-      return out;
-    };
-    const rawAst = parseGiac(raw);
-    let list = rawAst ? await signedTerms(rawAst) : [];
-    let expandedUsed = false, expanded = raw;
-    if (!list.length || list.some((t) => !t.cls)) {
-      expanded = String(await giac(`expand(${raw})`)).trim();   // plain expand: normal() would put everything over one denominator again
-      const ea = parseGiac(expanded);
-      if (ea) { const l2 = await signedTerms(ea); if (l2.length && l2.every((t) => t.cls) || !list.length) { list = l2; expandedUsed = expanded !== raw; } }
-    }
-    if (list.length > 1 || expandedUsed) {
-      const lhs = (await Promise.all(list.map(async (t, i) => {
-        const neg = t.g.startsWith('-');
-        const body = neg ? await norm(`-(${t.g})`) : t.g;
-        return `${i === 0 ? (neg ? '-' : '') : neg ? '-' : '+'} ${BS}int ${wrap(tidy(await texOf(body)))}${BS},dx`;
-      }))).join(' ');
-      steps.push({
-        title: 'Integrate term by term',
-        note: `${expandedUsed ? 'Expand the brackets first.  ' : ''}The integral of a sum is the sum of the integrals, and a constant factor comes outside the integral.`,
-        blocks: [lines(expandedUsed ? [`${BS}int ${wrap(fT)}${BS},dx`, `&= ${BS}int ${wrap(tidy(await texOf(expanded)))}${BS},dx`, `&= ${lhs}`] : [`${BS}int ${wrap(fT)}${BS},dx`, `&= ${lhs}`])], text: 'split into terms',
-      });
-    }
-    const rows = [], used = new Set(), Ftex = [], Fraw = [];
-    for (const t of list) {
-      const F = await dint(t.g);
-      const { row, rule } = await termRow(t.g, F);
-      if (rule) used.add(rule);
-      rows.push(row);
-      Ftex.push(lnAbs(await texOf(F))); Fraw.push(F);
-    }
-    steps.push({
-      title: 'Apply the standard result to each term', note: `Rules used:  ${['const', 'pow', 'ln', 'exp', 'sin', 'cos'].filter((r) => used.has(r)).map((r) => RULES[r]).join('   ·   ')}`,
-      blocks: [lines(rows)], text: 'each term integrated',
-    });
+    const w = await termWork(raw, f, fT);
+    steps.push(...w.steps);
+    steps.push({ title: 'Apply the standard result to each term', note: w.rulesNote, blocks: [lines(w.rows)], text: 'each term integrated' });
     const whole = await dint(f);
     // the answer is the sum of the term results, in the order they were integrated (not recombined by the CAS)
-    const wholeT = Ftex.map((t, i) => (i === 0 ? t : /^-/.test(t) ? t : `+ ${t}`)).join(' ');
-    steps.push({ title: 'Collect the terms and add the constant of integration', note: 'One constant C is enough for the whole answer.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${wholeT} + C`)}`], text: `F(x) = ${Fraw.map((t, i) => (i === 0 || t.startsWith('-') ? t : `+${t}`)).join('')} + C` });
+    steps.push({ title: 'Collect the terms and add the constant of integration', note: 'One constant C is enough for the whole answer.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${w.sumTex} + C`)}`], text: `F(x) = ${w.sumRaw} + C` });
     const ok = await sameFn(`diff(${whole},x)`, f);
     steps.push({ title: 'Check by differentiating', note: 'The derivative of the answer must be the original integrand.', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
     return steps;
@@ -324,32 +334,50 @@ async function integParts(v) {
 }
 
 // ---- definite integral -----------------------------------------------------------------------------------------------------------------------------------
+/** LaTeX of F with x replaced by the limit, e.g. "x^{3}/3" at 2 -> "(2)^{3}/3" (kept unevaluated, as in a textbook) */
+const atLimit = (tex, limT) => tex.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${limT})`);
+
 async function defInt(v) {
   return inRadians(async () => {
-    const f = await norm(E(v.f)), a = await norm(E(v.a)), b = await norm(E(v.b));
-    const [fT, aT, bT] = await Promise.all([f, a, b].map(texOf));
+    const rawF = E(v.f).trim(), rawA = E(v.a).trim(), rawB = E(v.b).trim();
+    const f = await norm(rawF), a = await norm(rawA), b = await norm(rawB);
+    const fT = tidy(await texOf(rawF)), aT = await texOf(rawA), bT = await texOf(rawB);
     const steps = [];
     steps.push({ title: 'The definite integral', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: `integral of ${f} from ${a} to ${b}` });
-    const F = await dint(f);
-    steps.push({ title: 'Find an antiderivative', note: 'No constant is needed: it cancels when the limits are subtracted.', blocks: [`F(x) = ${BS}int ${wrap(fT)}${BS},dx = ${await texOf(F)}`], text: `F=${F}` });
+    // 1. the antiderivative, term by term (no constant: it cancels)
+    const w = await termWork(rawF, f, fT, [aT, bT]);
+    steps.push(...w.steps);
+    steps.push({ title: 'Find the antiderivative F(x)', note: `${w.rulesNote}.  No constant is needed: it cancels when the limits are subtracted.`, blocks: [lines([...w.rows, `F(x) &= ${w.sumTex}`])], text: `F=${w.sumRaw}` });
+    // 2. substitute the limits, unevaluated first
+    const F = await norm(w.sumRaw);
     const Fb = await norm(`subst(${F},x=${b})`), Fa = await norm(`subst(${F},x=${a})`);
-    steps.push({ title: 'Substitute the limits:  F(b) − F(a)', blocks: [`${BS}left[${await texOf(F)}${BS}right]_{${aT}}^{${bT}} = ${wrap(await texOf(Fb))} - ${wrap(await texOf(Fa))}`], text: `F(b)=${Fb}, F(a)=${Fa}` });
+    const [FbT, FaT] = [tidy(await texOf(Fb)), tidy(await texOf(Fa))];
     const val = await norm(`(${Fb})-(${Fa})`);
+    const valT = tidy(await texOf(val));
     const vn = await numOf(val);
-    steps.push({ title: 'The value', blocks: [`${color(GREEN, await texOf(val))} ${BS}approx ${fx(vn, 5)}`], text: `value ${val}` });
+    steps.push({
+      title: 'Substitute the limits:  F(b) − F(a)', note: 'Evaluate F at the upper limit, subtract F at the lower limit.',
+      blocks: [lines([
+        `F(${bT}) &= ${atLimit(w.sumTex, bT)} = ${FbT}`,
+        `F(${aT}) &= ${atLimit(w.sumTex, aT)} = ${FaT}`,
+        `${BS}left[F(x)${BS}right]_{${aT}}^{${bT}} &= F(${bT}) - F(${aT}) = ${wrap(FbT)} - ${wrap(FaT)} = ${color(GREEN, valT)}`,
+      ])], text: `F(b)=${Fb}, F(a)=${Fa}`,
+    });
+    steps.push({ title: 'The value', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${color(GREEN, valT)} ${BS}approx ${fx(vn, 5)}`], text: `value ${val}` });
     const [an, bn] = await Promise.all([a, b].map(numOf));
     if (Number.isFinite(an) && Number.isFinite(bn) && an !== bn) {
       const ff = toFunction(f, 'x');
-      const lo = Math.min(an, bn), hi = Math.max(an, bn), w = hi - lo;
-      const ys = []; for (let i = 0; i <= 60; i++) { const y = ff(lo + (w * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) ys.push(y); }
+      const lo = Math.min(an, bn), hi = Math.max(an, bn), wd = hi - lo;
+      const ys = []; for (let i = 0; i <= 60; i++) { const y = ff(lo + (wd * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) ys.push(y); }
       const ymin = Math.min(0, ...ys), ymax = Math.max(0, ...ys), yh = Math.max((ymax - ymin) / 2, 1);
-      steps.push({ title: 'The area under the curve', note: 'Where the curve is below the x-axis the integral counts as negative area.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${await texOf(val)}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], fills: [{ f1: ff, f2: () => 0, x0: lo, x1: hi, color: '#1769c9' }], view: { xmin: lo - w * 0.35 - 0.5, xmax: hi + w * 0.35 + 0.5, ymin: (ymin + ymax) / 2 - yh * 1.4, ymax: (ymin + ymax) / 2 + yh * 1.4 } }), text: 'graph' });
+      steps.push({ title: 'The area under the curve', note: 'Where the curve is below the x-axis the integral counts as negative area.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${valT}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], fills: [{ f1: ff, f2: () => 0, x0: lo, x1: hi, color: '#1769c9' }], view: { xmin: lo - wd * 0.35 - 0.5, xmax: hi + wd * 0.35 + 0.5, ymin: (ymin + ymax) / 2 - yh * 1.4, ymax: (ymin + ymax) / 2 + yh * 1.4 } }), text: 'graph' });
     }
     const chk = await norm(`integrate(${f},x,${a},${b})`);
     steps.push({ title: 'Check', blocks: [okLine(Math.abs(vn - (await numOf(chk))) < 1e-8)], text: 'check ok' });
     return steps;
   });
 }
+
 
 // ---- area between curves --------------------------------------------------------------------------------------------------------------------------------------
 async function area(v) {
@@ -579,7 +607,7 @@ export const TESTS = [
   ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
-  ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
+  ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
   ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
   ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }],
   ['desep', { rhs: 'x*y', x0: '0', y0: '2' }], ['desep', { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }],
