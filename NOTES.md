@@ -133,3 +133,6 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 - The version lives in `package.json` (`version`); vite.config.js injects it as `__APP_VERSION__`; `src/changelog.js` shows it in the top bar chip (tap = changelog dialog, parsed from `CHANGELOG.md`, which is bundled so it also works offline).
 - Scheme: below 1.0 a new feature raises MINOR (0.50.0 -> 0.51.0), a fix raises PATCH (0.50.1). 1.0.0 = first hosted release for users.
 - To release: add the changes under `## [Unreleased]` in CHANGELOG.md while working; when releasing rename it to `## [x.y.z] - date`, add a fresh empty Unreleased block, bump `package.json`, commit, `git tag -a vX.Y.Z -m "..."` and `git push --tags`.
+
+## Casio-style theme (2026-12-01)
+- Last block of src/style.css ("Casio-style theme"): tokens for both themes (`--bezel`, `--k-black`, `--k-white`, `--c-shift` blue, `--c-alpha` red, `--c-term0..2`) override the older variables; key classes `blk` (black: digits, arithmetic, delete, enter), `var` (red letters), `cst` (pi e i), `fn`, `op` (white). Light = the real calculator's colours (from a photo of the fx-CG100: off-white body, black number keys, blue SHIFT, red ALPHA, black bezel); dark = same roles on charcoal. No Casio names or logos are used.

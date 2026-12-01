@@ -8,7 +8,14 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
-- (nothing yet)
+### Changed
+
+- **A graphing-calculator look for the whole app**, in light and dark. Light (also for the projector) follows the real calculator: a pale body, black round number and arithmetic keys, white round function keys, red letters for the variables, a blue main action, and a black "bezel" for the top bar and the headers of the working area. Dark keeps the same roles on a charcoal body with a dark screen.
+- Terms are blue, green and orange; the top bar, tiles, steps board, dialogs and the wizard keypad use the same palette.
+
+### Fixed
+
+- The graph view no longer shows the topic tiles of the Teacher layout on top of the graph.
 
 ## [0.50.0] - 2026-12-01
 

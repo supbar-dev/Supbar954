@@ -3,10 +3,10 @@
 // Every set has the digits, the operators, ( ) , and the field-navigation keys; the extra rows depend on the topic.
 const W = (l, i = l, cls = '') => ({ l, i, cls });
 const DIGITS = [
-  [W('7'), W('8'), W('9'), W('÷', '/', 'opk'), W('⌫', 'BACK', 'edit')],
-  [W('4'), W('5'), W('6'), W('×', '*', 'opk'), W('^', '^', 'opk')],
-  [W('1'), W('2'), W('3'), W('−', '-', 'opk'), W('(', '(', 'opk')],
-  [W('0'), W('.'), W(','), W('+', '+', 'opk'), W(')', ')', 'opk')],
+  [W('7', '7', 'blk'), W('8', '8', 'blk'), W('9', '9', 'blk'), W('÷', '/', 'opk'), W('⌫', 'BACK', 'edit')],
+  [W('4', '4', 'blk'), W('5', '5', 'blk'), W('6', '6', 'blk'), W('×', '*', 'opk'), W('^', '^', 'opk')],
+  [W('1', '1', 'blk'), W('2', '2', 'blk'), W('3', '3', 'blk'), W('−', '-', 'opk'), W('(', '(', 'opk')],
+  [W('0', '0', 'blk'), W('.', '.', 'blk'), W(',', ',', 'blk'), W('+', '+', 'opk'), W(')', ')', 'opk')],
 ];
 export const WIZ_EXTRA = {
   num: [[W('k'), W('√', 'sqrt(|)'), W('π'), W('e'), W('n')]],

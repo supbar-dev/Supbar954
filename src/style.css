@@ -610,3 +610,91 @@ body.present #rowops .katex{font-size:1.25em}
 .clogbody ul{margin:0;padding-left:20px}
 .clogbody li{margin:5px 0}
 .clogbody code{background:var(--key);border-radius:5px;padding:1px 5px;font-size:.9em}
+
+/* =====================================================================================================================
+   Casio-style theme (colours and key shapes of a graphing calculator with a pale body, round keys, black number keys,
+   a blue SHIFT and a red ALPHA).  Light = the real calculator (also for the projector); dark = the same roles on a charcoal body.
+   ===================================================================================================================== */
+:root,:root[data-theme=dark]{
+  --bg:#17191d;--panel:#25272c;--key:#3c3f46;--key2:#34373e;--acc:#5b94f0;--on-acc:#fff;--ok:#38a468;--fg:#eceae4;--dim:#9a9ca3;--err:#ff6b7a;
+  --line:#32353c;--line2:#43464e;--shadow:#000a;--sel:#5b94f044;--head-bg:#0d0e10;--head-fg:#fff;
+  --bezel:#0c0d0f;--bezel-chip:#2a2c31;
+  --k-black:#0f1013;--k-black-fg:#f4f3ef;--k-white:#3f424a;--k-white-fg:#f1f0ec;--k-edge:#00000099;--k-gloss:#ffffff1f;
+  --c-shift:#4a86ea;--c-alpha:#ff5a6a;--c-alpha-fg:#ff8a96;--c-term0:#4a86ea;--c-term1:#37a566;--c-term2:#e8883a;
+  --ctl-bg:#3c3f46;--ctl-fg:#f1f0ec;--keyshadow:none;color-scheme:dark}
+:root[data-theme=light]{
+  --bg:#f5f5f1;--panel:#e7e6e1;--key:#fbfaf7;--key2:#d9d8d2;--acc:#2a6fd6;--on-acc:#fff;--ok:#2a8f55;--fg:#1b1c20;--dim:#5e6168;--err:#d7263d;
+  --line:#dddcd6;--line2:#b9b7af;--shadow:#0004;--sel:#2a6fd633;--head-bg:#15161a;--head-fg:#fff;
+  --bezel:#15161a;--bezel-chip:#2b2d33;
+  --k-black:#1d1e22;--k-black-fg:#f6f5f1;--k-white:#fdfcf9;--k-white-fg:#1b1c20;--k-edge:#8d8a82;--k-gloss:#ffffffcc;
+  --c-shift:#2a6fd6;--c-alpha:#d7263d;--c-alpha-fg:#c4222f;--c-term0:#2a6fd6;--c-term1:#2a8f55;--c-term2:#dd6f1f;
+  --ctl-bg:#d9d8d2;--ctl-fg:#1b1c20;--keyshadow:0 1px 0 #8d8a82;color-scheme:light}
+
+/* the top bar is the black bezel of the calculator */
+header{background:var(--bezel);color:#f1f1ee}
+:root[data-theme=light] header{border-bottom:0}
+header .chip{background:var(--bezel-chip);color:#f1f1ee;font-weight:600}
+header .chip.on{background:var(--c-shift);color:#fff}
+#ver{color:#cfd3dc}
+
+/* the key body */
+#keys{background:var(--panel);border-right:1px solid var(--line2)}
+.tlab{color:var(--dim);font-weight:700}
+
+/* round keys: black for numbers and arithmetic, white for functions, blue SHIFT / red ALPHA roles */
+.tk{border-radius:999px;background:var(--k-white);color:var(--k-white-fg);font-weight:700;border:0;
+  box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 var(--k-gloss);transition:transform .04s}
+.tk:active{background:var(--c-shift);color:#fff;transform:translateY(2px);box-shadow:0 1px 0 var(--k-edge)}
+.tk.blk{background:var(--k-black);color:var(--k-black-fg);box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 #ffffff26}
+.tk.blk.del{background:var(--k-black);color:var(--k-black-fg)}
+.tk.blk.enter{background:var(--k-black);color:var(--k-black-fg);letter-spacing:.04em;box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 #ffffff26,inset 0 0 0 2px var(--c-shift)}
+.tk.var{background:var(--k-white);color:var(--c-alpha-fg);font-style:normal;font-family:ui-serif,Georgia,serif;font-style:italic}
+.tk.fn{background:var(--k-white);color:var(--k-white-fg);font-weight:700}
+.tk.op{background:var(--k-white);color:var(--k-white-fg)}
+.tk.blk.op{background:var(--k-black);color:var(--k-black-fg)}
+:root[data-theme=light] .tk.var,:root[data-theme=light] .tk.fn,:root[data-theme=light] .tk.del{background:var(--k-white);color:inherit}
+:root[data-theme=light] .tk.blk.del{background:var(--k-black);color:var(--k-black-fg)}
+:root[data-theme=light] .tk.var{color:var(--c-alpha-fg)}
+:root[data-theme=light] .tk.blk{background:var(--k-black);color:var(--k-black-fg)}
+
+/* the wizard keypad uses the same keys */
+#wizpad .wk{border-radius:999px;background:var(--k-white);color:var(--k-white-fg);border:0;font-weight:700;box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 var(--k-gloss)}
+#wizpad .wk:active{background:var(--c-shift);color:#fff;transform:translateY(2px)}
+#wizpad .wk.blk,#wizpad .wk.opk{background:var(--k-black);color:var(--k-black-fg);box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 #ffffff26}
+#wizpad .wk.enterk{background:var(--c-shift);color:#fff;box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 #ffffff55}
+#wizpad .wk.edit,#wizpad .wk.ctl{background:var(--k-white);color:var(--k-white-fg)}
+:root[data-theme=light] #wizpad .wk.blk,:root[data-theme=light] #wizpad .wk.opk{background:var(--k-black);color:var(--k-black-fg)}
+
+/* headers of the dialogs and the working area: black bezel with a thin blue line, instead of the colour gradient */
+#rowops .wtitle,body.wiz-dock #wizdock .wtitle,#wiz .wtitle,.cloghead,#rowops .ptitle{background:var(--bezel) !important;color:#fff !important;border-bottom:3px solid var(--c-shift)}
+.wzfull,.pbtn{background:#ffffff26;color:#fff}
+.pbtn.on{background:#fff;color:var(--c-shift)}
+.clogx{background:#ffffff26}
+#rowops .adjprog{background:var(--sel) !important}
+
+/* topics, tiles and the action buttons */
+.tterm.t0,.ttile.t0{background:var(--c-term0)}.tterm.t1,.ttile.t1{background:var(--c-term1)}.tterm.t2,.ttile.t2{background:var(--c-term2)}
+.tterm{border-radius:999px;box-shadow:0 3px 0 var(--k-edge)}
+.ttile{border-radius:16px;box-shadow:0 3px 0 var(--k-edge)}
+.ttopic{border-radius:999px;background:var(--k-white);color:var(--k-white-fg);border:0;box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 var(--k-gloss)}
+.ttopic.on{background:var(--k-black);color:var(--k-black-fg);box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 #ffffff26}
+.tact{border-radius:999px;background:var(--k-white);color:var(--k-white-fg);box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 var(--k-gloss)}
+.tact.present{background:var(--c-alpha);color:#fff}
+.advbtn{background:var(--k-white);color:var(--k-white-fg);border-radius:999px;box-shadow:0 3px 0 var(--k-edge)}
+.advbtn.primary{background:var(--c-shift);color:#fff}
+
+/* the screen: a pale LCD in the light theme, a dark screen at night */
+#screen,#history{background:var(--bg)}
+.pstep{background:var(--bg);border:1px solid var(--line2);border-left:8px solid var(--c-shift)}
+.pstep h3,.pconn,.pgoallab{color:var(--c-shift)}
+.pstep.cur{box-shadow:0 0 0 3px var(--c-shift)}
+.pgoal{border-bottom-color:var(--c-shift)}
+#rowops{background:var(--panel);border-color:var(--line2)}
+#rowops .adjblock,#rowops .rmat{background:var(--bg)}
+.tk.cst{background:var(--k-white);color:var(--k-white-fg);font-family:ui-serif,Georgia,serif;font-style:italic}
+/* buttons of the wizard pages: black keys, blue for the main action, white for cancel */
+#rowops .wfoot .xb,#rowops .rfoot .xb,#rowops .wfoot .xb:not(.wok):not(.wno){background:var(--k-black) !important;color:var(--k-black-fg) !important;border-radius:999px;box-shadow:0 3px 0 var(--k-edge)}
+#rowops .wfoot .wok,#rowops .rfoot .wok{background:var(--c-shift) !important;color:#fff !important;border-radius:999px;box-shadow:0 3px 0 var(--k-edge)}
+#rowops .wfoot .wno,#rowops .rfoot .wno{background:var(--k-white) !important;color:var(--k-white-fg) !important;border-radius:999px;box-shadow:0 3px 0 var(--k-edge)}
+/* the graph view replaces the calculator view (the Teacher layout must not keep it on screen) */
+body[data-view=graph].kb-teacher #calcView{display:none}

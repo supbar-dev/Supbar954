@@ -7,12 +7,12 @@ const key = (l, i, cls = '', span = 0) => ({ l, i, cls, span });
 const VARS = ['x', 'y', 'z', 'a', 'b', 'n', 'θ'].map((c) => key(c, c, 'var'));
 const OPS = [key('a/b', '/', 'op'), key('xⁿ', '^', 'op'), key('√', 'sqrt(|)', 'op'), key('|x|', 'abs(|)', 'op'), key('≤', '≤', 'op'), key('≥', '≥', 'op')];
 const NUM = [
-  key('7', '7'), key('8', '8'), key('9', '9'), key('÷', '/', 'op'),
-  key('4', '4'), key('5', '5'), key('6', '6'), key('×', '*', 'op'),
-  key('1', '1'), key('2', '2'), key('3', '3'), key('−', '-', 'op'),
-  key('0', '0'), key('.', '.'), key('π', 'π', 'var'), key('+', '+', 'op'),
-  key('(', '(', 'op'), key(')', ')', 'op'), key('e', 'e', 'var'), key('i', 'i', 'var'),
-  key('⌫', 'BACK', 'del'), key('=', '=', 'op'), key('Enter ↵', 'ENTER', 'enter', 2),
+  key('7', '7', 'blk'), key('8', '8', 'blk'), key('9', '9', 'blk'), key('÷', '/', 'blk op'),
+  key('4', '4', 'blk'), key('5', '5', 'blk'), key('6', '6', 'blk'), key('×', '*', 'blk op'),
+  key('1', '1', 'blk'), key('2', '2', 'blk'), key('3', '3', 'blk'), key('−', '-', 'blk op'),
+  key('0', '0', 'blk'), key('.', '.', 'blk'), key('π', 'π', 'cst'), key('+', '+', 'blk op'),
+  key('(', '(', 'op'), key(')', ')', 'op'), key('e', 'e', 'cst'), key('i', 'i', 'cst'),
+  key('⌫', 'BACK', 'blk del'), key('=', '=', 'op'), key('Enter ↵', 'ENTER', 'blk enter', 2),
 ];
 const FN = [
   key('sin', 'sin(|)', 'fn'), key('cos', 'cos(|)', 'fn'), key('tan', 'tan(|)', 'fn'), key('ln', 'ln(|)', 'fn'), key('eˣ', 'exp(|)', 'fn'),
