@@ -1,5 +1,6 @@
 // Topics 7 and 8: limits, continuity, differentiation (rules, implicit, first principles, tangent and normal,
 // stationary points with the graph).
+import { firstPrinciples } from './firstp.js';
 import {
   BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms, splitTop,
 } from './common.js';
@@ -462,41 +463,6 @@ async function implicit(v) {
   });
 }
 
-// ---- first principles ---------------------------------------------------------------------
-async function firstPrinciples(v) {
-  return inRadians(async () => {
-    const rawF = E(v.f).trim();
-    const f = await norm(rawF);
-    const fT = cdotOff(await texOf(rawF));
-    const steps = [];
-    steps.push({ title: 'The definition', note: 'The derivative is the limit of the gradient of a chord as the chord shrinks to a point.', blocks: [`f(x) = ${fT}`, `f'(x) = ${BS}lim_{h ${BS}to 0}${BS}frac{f(x+h) - f(x)}{h}`], text: `f(x)=${f}` });
-    // f(x + h): put x + h in place of x, then expand
-    const subG = rawF.replace(/(?<![A-Za-z_])x(?![A-Za-z_(])/g, '(x+h)');
-    const fxhT = cdotOff(await texOf(subG));
-    const fxh = await norm(`expand(${subG})`);
-    steps.push({ title: 'Write f(x + h)', note: 'Replace every x by x + h, then expand the brackets.', blocks: [`f(x+h) = ${fxhT}`, `${BS}phantom{f(x+h)} = ${cdotOff(await texOf(fxh))}`], text: `f(x+h)=${fxh}` });
-    // the numerator
-    const num0 = await norm(`expand((${fxh})-(${f}))`);
-    steps.push({
-      title: 'Find f(x + h) − f(x)', note: 'Subtract f(x): the terms without h cancel.',
-      blocks: [`f(x+h) - f(x) = ${wrap(cdotOff(await texOf(fxh)))} - ${wrap(fT)}`, `${BS}phantom{f(x+h) - f(x)} = ${color(GREEN, cdotOff(await texOf(num0)))}`], text: `numerator ${num0}`,
-    });
-    // divide by h: take h out of the numerator, then cancel
-    const numF = await norm(`factor(${num0})`);
-    const quo = await norm(`expand((${num0})/h)`);
-    steps.push({
-      title: 'Divide by h', note: 'Take h out of the numerator and cancel it, so that h is no longer in the denominator.',
-      blocks: [`${BS}frac{f(x+h)-f(x)}{h} = ${BS}frac{${cdotOff(await texOf(num0))}}{h}`, `${BS}phantom{${BS}frac{f(x+h)-f(x)}{h}} = ${BS}frac{h${BS}left(${cdotOff(await texOf(quo))}${BS}right)}{h} = ${cdotOff(await texOf(quo))}`], text: `quotient ${quo}`,
-    });
-    void numF;
-    const res = await norm(`limit(${quo},h,0)`);
-    const atZero = await texOf(await norm(`subst(${quo},h=0)`));
-    steps.push({ title: 'Let h → 0', note: 'Every term that still has h in it tends to 0.', blocks: [`f'(x) = ${BS}lim_{h ${BS}to 0} ${wrap(cdotOff(await texOf(quo)))} = ${color(GREEN, cdotOff(await texOf(res)))}`, ...(atZero === (await texOf(res)) ? [] : [])], text: `f'(x)=${res}` });
-    const chk = await norm(`normal(simplify((${res})-diff(${f},x)))`);
-    steps.push({ title: 'Check', blocks: [isZ(chk) ? `${text('Agrees with the usual rules ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: isZ(chk) ? 'check ok' : 'check failed' });
-    return steps;
-  });
-}
 
 // ---- parametric differentiation:  dy/dx = (dy/dt) / (dx/dt) --------------------------------------------------
 async function parametricDiff(v) {
@@ -831,9 +797,11 @@ export const SPECS = {
   },
   firstprinciples: {
     title: 'Differentiation from first principles',
-    intro: 'f′(x) = lim (f(x + h) − f(x)) / h, with the algebra written out.',
-    fields: [expr('f', 'f(x) =', 'x^3 - 2x')],
-    example: { f: 'x^3-2*x' },
+    intro: 'f′(x) = lim (f(x + h) − f(x)) / h, with the algebra written out for polynomials, fractions (1/x, 1/(x + 1)), square roots and sin or cos of kx.',
+    fields: [expr('f', 'f(x) =', 'x^3 - 2x', 'a polynomial, a fraction such as 1/(x+1), sqrt(2x + 1), or sin(2x), cos(x)')],
+    examples: [
+      { f: 'x^3-2*x' }, { f: '1/x' }, { f: 'sqrt(x)' }, { f: 'sin(x)' }, { f: '1/(x+1)' }, { f: '3*x^2-5*x+2' }, { f: 'sqrt(2*x+1)' }, { f: 'cos(2*x)' }, { f: 'x/(x+1)' }, { f: '1/x^2' },
+    ],
     build: firstPrinciples,
   },
   tangent: {
@@ -863,7 +831,7 @@ export const TESTS = [
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }],
   ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
   ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicittn', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['tangent', { f: 'x*exp(x)', a: '0' }], ['tangent', { f: 'ln(x)/x', a: '1' }], ['tangent', { f: 'sin(x)+cos(x)', a: 'pi/4' }], ['stationary', { f: 'x^4-4*x^3' }], ['stationary', { f: 'x+4/x' }], ['stationary', { f: 'x*exp(-x)' }], ['implicittn', { eq: 'x^2+y^2=25', x0: '5', y0: '0' }], ['implicittn', { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' }], ['implicittn', { eq: 'y^2=4*x', x0: '1', y0: '2' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
-  ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }],
+  ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }], ['firstprinciples', { f: 'sqrt(x)' }], ['firstprinciples', { f: 'sin(x)' }], ['firstprinciples', { f: 'cos(2*x)' }], ['firstprinciples', { f: '1/(x+1)' }], ['firstprinciples', { f: 'sqrt(2*x+1)' }], ['firstprinciples', { f: 'x/(x+1)' }], ['firstprinciples', { f: '1/x^2' }], ['firstprinciples', { f: '3*x^2-5*x+2' }],
   ['tangent', { f: 'x^3-3*x+1', a: '2' }], ['tangent', { f: 'x^2-4*x+3', a: '2' }],
   ['stationary', { f: 'x^3-3*x+1' }], ['stationary', { f: 'x^4-2*x^2' }], ['stationary', { f: 'x^3' }],
 ];
