@@ -68,14 +68,6 @@ export function buildPanels(box, api) {
     { id: 'class', name: 'Class', build(el) {
       const row = rowOf('wrap');
       row.append(btn('A−', () => api.zoom(-0.1), 'Smaller text'), btn('A+', () => api.zoom(0.1), 'Larger text'));
-      const wz = btn('', () => { api.toggleWizard(); wsync(); }, 'Input wizard: ask for vectors, matrices and limits in a form');
-      const wsync = () => { wz.textContent = 'Wizard ' + (api.wizard() ? 'on' : 'off'); wz.classList.toggle('off', !api.wizard()); };
-      wsync(); row.append(wz);
-      for (const [id, tip] of [['angle', 'Deg / Rad'], ['mode', 'Exact / Approx'], ['theme', 'Dark / Light'], ['profile', 'Menu style'], ['keylayout', 'Key layout']]) {
-        const sync = () => { b.textContent = document.getElementById(id)?.textContent || id; };
-        const b = btn('', () => { api.proxy(id); setTimeout(sync, 60); }, tip);
-        sync(); row.append(b);
-      }
       el.append(row);
     } },
     { id: 'vars', name: 'Vars', build(el) {
