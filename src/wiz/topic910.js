@@ -519,44 +519,93 @@ async function defInt(v) {
 }
 
 
-// ---- area between curves --------------------------------------------------------------------------------------------------------------------------------------
+// ---- area between curves ----------------------------------------------------------------------------------------------------------------------------------------
+// The idea taught: cut the region into thin vertical strips of width dx; each strip has height (upper curve − lower curve); add the strips = integrate.
 async function area(v) {
   return inRadians(async () => {
-    const f = await norm(E(v.f)), g = (v.g || '').trim() ? await norm(E(v.g)) : '0';
-    const [fT, gT] = await Promise.all([f, g].map(texOf));
-    const steps = [];
-    steps.push({ title: 'The curves', blocks: [`y = ${fT}${g === '0' ? '' : `,${BS}quad y = ${gT}`}`, g === '0' ? text('and the x-axis') : ' '].filter((b) => b.trim()), text: `y=${f}${g === '0' ? '' : `, y=${g}`}` });
-    let xs;
-    if ((v.a || '').trim() && (v.b || '').trim()) {
-      xs = [{ s: await norm(E(v.a)), n: await numOf(await norm(E(v.a))) }, { s: await norm(E(v.b)), n: await numOf(await norm(E(v.b))) }];
-      steps.push({ title: 'The limits', blocks: [`x = ${await texOf(xs[0].s)}${BS}quad ${text('to')}${BS}quad x = ${await texOf(xs[1].s)}`], text: `from ${xs[0].s} to ${xs[1].s}` });
-    } else {
-      const diff = await norm(`numer(normal((${f})-(${g})))`);
-      xs = await realRoots(diff);
-      if (xs.length < 2) throw new Error('The curves meet in fewer than two points: give the limits a and b.');
-      steps.push({ title: 'Where the curves meet', note: 'Put f(x) = g(x) and solve.', blocks: [`${await texOf(f)} = ${await texOf(g)} ${BS}Rightarrow x = ${(await Promise.all(xs.map((q) => texOf(q.s)))).join(`,${BS}; `)}`], text: `intersections ${xs.map((q) => q.s).join(', ')}` });
-    }
+    const rawF = E(v.f).trim(), rawG = (v.g || '').trim() ? E(v.g).trim() : '0';
+    const f = await norm(rawF), g = rawG === '0' ? '0' : await norm(rawG);
+    const [fT, gT] = [tidy(await texOf(rawF)), tidy(await texOf(rawG))];
+    const hasG = g !== '0';
     const ff = toFunction(f, 'x'), gg = toFunction(g, 'x');
-    let total = '0';
-    const rows = [], fills = [];
-    for (let i = 0; i + 1 < xs.length; i++) {
-      const a = xs[i], b = xs[i + 1];
-      const mid = (a.n + b.n) / 2;
-      const top = ff(mid) >= gg(mid) ? f : g, bottom = top === f ? g : f;
-      const piece = await norm(`integrate((${top})-(${bottom}),x,${a.s},${b.s})`);
-      total = await norm(`(${total})+(${piece})`);
-      rows.push(`${BS}int_{${await texOf(a.s)}}^{${await texOf(b.s)}} ${wrap(await texOf(top))} - ${wrap(await texOf(bottom))}${BS},dx = ${await texOf(piece)}`);
-      fills.push({ f1: top === f ? ff : gg, f2: top === f ? gg : ff, x0: a.n, x1: b.n, color: i % 2 ? '#e8590c' : '#1769c9' });
+    const steps = [];
+    // limits: given, or where the curves meet
+    let xs; let given = false;
+    if ((v.a || '').trim() && (v.b || '').trim()) {
+      given = true;
+      xs = [{ s: await norm(E(v.a)), n: await numOf(await norm(E(v.a))) }, { s: await norm(E(v.b)), n: await numOf(await norm(E(v.b))) }];
+    } else {
+      const cand = [];
+      for (const q of listItems((await giac(`solve((${f})-(${g})=0,x)`)).trim())) {
+        const sv = q.replace(/^x=/, '');
+        if (!sv || /undef|error|[^a-z]i([^a-z]|$)/.test(sv)) continue;
+        const nv = await numOf(sv);
+        if (Number.isFinite(nv) && Math.abs(ff(nv) - gg(nv)) < 1e-6 * Math.max(1, Math.abs(ff(nv)))) cand.push({ s: await norm(sv), n: nv });
+      }
+      cand.sort((p, q) => p.n - q.n);
+      xs = cand;
+      if (xs.length < 2) throw new Error('The curves meet in fewer than two points: give the limits a and b.');
     }
-    steps.push({ title: 'Which curve is on top?', note: 'Test a value of x between the limits: the area is ∫(upper − lower) dx.', blocks: [lines(rows)], text: 'upper minus lower' });
-    steps.push({ title: 'The area', blocks: [`A = ${color(GREEN, await texOf(total))} ${BS}approx ${fx(await numOf(total), 5)}${BS}text{ square units}`], text: `area ${total}` });
     const lo = xs[0].n, hi = xs[xs.length - 1].n, w = hi - lo;
+    const [loT, hiT] = [await texOf(xs[0].s), await texOf(xs[xs.length - 1].s)];
     const vals = []; for (let i = 0; i <= 60; i++) for (const q of [ff, gg]) { const y = q(lo + (w * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) vals.push(y); }
     const ymin = Math.min(...vals), ymax = Math.max(...vals), yh = Math.max((ymax - ymin) / 2, 1);
-    steps.push({ title: 'Graph', note: 'The shaded region is the area found.', blocks: [`A = ${await texOf(total)}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'f' }, ...(g === '0' ? [] : [{ f: gg, color: '#d6342b', label: 'g' }])], fills, view: { xmin: lo - w * 0.4 - 0.5, xmax: hi + w * 0.4 + 0.5, ymin: (ymin + ymax) / 2 - yh * 1.5, ymax: (ymin + ymax) / 2 + yh * 1.5 } }), text: 'graph' });
+    const fills = [];
+    // which curve is on top, piece by piece (the curves may cross between the limits)
+    const pieces = [];
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const A = xs[i], B = xs[i + 1], mid = (A.n + B.n) / 2;
+      const top = ff(mid) >= gg(mid) ? 'f' : 'g';
+      pieces.push({ A, B, top });
+      fills.push({ f1: top === 'f' ? ff : gg, f2: top === 'f' ? gg : ff, x0: A.n, x1: B.n, color: i % 2 ? '#e8590c' : '#1769c9' });
+    }
+    // 1. the region (with the picture)
+    steps.push({
+      title: 'The region', goal: hasG ? `y = ${fT},${BS}quad y = ${gT}` : `y = ${fT}`,
+      note: hasG ? 'The area enclosed between two curves.' : 'The area between the curve and the x-axis.',
+      blocks: [hasG ? `y = ${fT},${BS}quad y = ${gT}` : `y = ${fT}${BS},${BS}quad ${text('and the x-axis')}`],
+      widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'f' }, ...(hasG ? [{ f: gg, color: '#d6342b', label: 'g' }] : [])], fills, view: { xmin: lo - w * 0.4 - 0.5, xmax: hi + w * 0.4 + 0.5, ymin: (ymin + ymax) / 2 - yh * 1.5, ymax: (ymin + ymax) / 2 + yh * 1.5 } }),
+      text: `y=${f}${hasG ? `, y=${g}` : ''}`,
+    });
+    // 2. the limits
+    steps.push(given
+      ? { title: 'The limits', link: 'The region is between these two values of x.', blocks: [`x = ${loT}${BS}quad ${text('to')}${BS}quad x = ${hiT}`], text: `from ${xs[0].s} to ${xs[xs.length - 1].s}` }
+      : { title: 'Where the curves meet', link: 'The region is bounded where the two curves cross: put f(x) = g(x) and solve for x.', blocks: [`${await texOf(f)} = ${await texOf(g)}`, `x = ${(await Promise.all(xs.map((q) => texOf(q.s)))).join(`,${BS}quad x = `)}`], text: `intersections ${xs.map((q) => q.s).join(', ')}` });
+    // 3. one thin strip
+    steps.push({
+      title: 'Cut it into thin strips', link: 'Cut the region into thin vertical strips of width dx. Each strip is almost a rectangle.',
+      note: hasG ? 'The height of a strip is the upper curve minus the lower curve, because the lower curve is where the strip starts.' : 'The height of a strip is the height of the curve.',
+      blocks: [hasG ? `${text('strip: height × width')} = (y_{upper} - y_{lower})${BS},dx` : `${text('strip: height × width')} = y${BS},dx`, `A = ${BS}int_{${loT}}^{${hiT}} ${hasG ? `(y_{upper} - y_{lower})` : 'y'}${BS},dx`], text: 'thin strip',
+    });
+    // 4. which curve is on top
+    const topRows = [];
+    for (const pc of pieces) {
+      const mid = (pc.A.n + pc.B.n) / 2;
+      topRows.push(`x = ${fx(mid, 3)}:${BS}quad f = ${fx(ff(mid), 4)},${BS}quad g = ${fx(gg(mid), 4)} ${BS}Rightarrow ${color(pc.top === 'f' ? '#1769c9' : '#d6342b', text(`${pc.top === 'f' ? 'f' : 'g'} is on top`))}`);
+    }
+    if (hasG) steps.push({ title: 'Which curve is on top?', link: 'Test one value of x between the limits to see which curve is higher.', note: pieces.length > 1 ? 'The curves cross between the limits, so the region is split into parts and the upper curve is found in each part.' : undefined, blocks: [lines(topRows)], text: 'upper minus lower' });
+    // 5. the integral and its working (the definite-integral wizard's working)
+    const integrands = [];
+    for (const pc of pieces) integrands.push({ pc, expr: hasG ? (pc.top === 'f' ? `(${f})-(${g})` : `(${g})-(${f})`) : f });
+    let total = '0';
+    for (const { pc, expr: ex } of integrands) {
+      const exN = await norm(`simplify(${ex})`);
+      const exT = tidy(await texOf(exN));
+      steps.push({ title: pieces.length > 1 ? `The integral from ${plainP(pc.A.s)} to ${plainP(pc.B.s)}` : 'Set up the integral', link: hasG ? 'Subtract the lower curve from the upper curve, then integrate between the limits.' : 'Integrate the height between the limits.', blocks: [`A = ${BS}int_{${await texOf(pc.A.s)}}^{${await texOf(pc.B.s)}} ${wrap(exT)}${BS},dx`], text: `integrand ${exN}` });
+      const di = await defInt({ f: exN, a: pc.A.s, b: pc.B.s });
+      for (const st of di.slice(1)) {
+        if (/^The area under the curve$/.test(st.title) || /^Check$/.test(st.title)) continue;
+        steps.push({ ...st, widget: undefined });
+      }
+      const F = await norm(`integrate(${exN},x)`);
+      const piece = await norm(`simplify(subst(${F},x=${pc.B.s})-subst(${F},x=${pc.A.s}))`);
+      total = await norm(`(${total})+(${piece})`);
+    }
+    steps.push({ title: 'The area', link: pieces.length > 1 ? 'Add the areas of the parts.' : 'The value of the integral is the area (always positive).', blocks: [`A = ${color(GREEN, await texOf(total))} ${BS}approx ${fx(await numOf(total), 5)}${BS}text{ square units}`], text: `area ${total}` });
     return steps;
   });
 }
+const plainP = (g) => String(g).replace(/\*/g, '');
 
 // ---- volume of revolution --------------------------------------------------------------------------------------------------------------------------------------
 // The idea taught here: cut the region into thin strips, spin each strip round the axis to get a thin disc (or a washer: a disc with a hole),
@@ -1002,9 +1051,12 @@ export const SPECS = {
   },
   area: {
     title: 'Area between curves',
-    intro: 'The area between y = f(x) and y = g(x) (or the x-axis): intersections, which curve is on top, the integral and a shaded graph.',
+    intro: 'The area between y = f(x) and y = g(x) (or the x-axis): the region with a picture, where the curves meet, why a thin strip has height (upper − lower), which curve is on top, then the integral with its full working.',
     fields: [expr('f', 'y = f(x)', 'x + 2'), opt(expr('g', 'y = g(x)  (leave empty for the x-axis)', 'x^2')), opt(expr('a', 'From x = (optional)', '')), opt(expr('b', 'To x = (optional)', ''))],
-    example: { f: 'x+2', g: 'x^2' },
+    examples: [
+      { f: 'x+2', g: 'x^2', a: '', b: '' }, { f: 'sin(x)', g: '', a: '0', b: 'pi' }, { f: 'x^3', g: 'x', a: '', b: '' }, { f: '4-x^2', g: '', a: '-2', b: '2' },
+      { f: 'exp(x)', g: 'x', a: '0', b: '1' }, { f: 'sqrt(x)', g: 'x^2', a: '', b: '' }, { f: '2', g: '2/sqrt(4-x^2)', a: '', b: '' },
+    ],
     build: area,
   },
   volume: {
@@ -1059,7 +1111,7 @@ export const TESTS = [
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
-  ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
+  ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'x^3', g: 'x', a: '', b: '' }], ['area', { f: '4-x^2', g: '', a: '-2', b: '2' }], ['area', { f: 'exp(x)', g: 'x', a: '0', b: '1' }], ['area', { f: 'sqrt(x)', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
   ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }], ['volume', { axis: 'x', f: '2', g: '2/sqrt(4-x^2)', a: '', b: '' }], ['volume', { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' }], ['volume', { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }],
   ['desep', { rhs: 'x*y', x0: '0', y0: '2' }], ['desep', { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }],
   ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }], ['delin', { p: '2', q: '4*x', x0: '0', y0: '1' }], ['delin', { p: '1/x', q: '3*x', x0: '', y0: '' }], ['delin', { p: '-2*x', q: 'x', x0: '0', y0: '1' }],

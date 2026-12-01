@@ -48,6 +48,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Numerical methods explained** (topic 12): **Trapezium and Simpson's rule** now says why each rule works (one strip is almost a trapezium, so the ends count once and the inner ordinates twice; a parabola through three ordinates gives (h/3)(y₀ + 4y₁ + y₂)), uses the word ordinates (n strips have n + 1), shows the sums being added, can run both rules and compare them with the exact value. **Bisection** starts from the signs of f(a) and f(b), works the first halving in detail, shows the signs in the table, and gives the root with its error. **Fixed-point iteration** explains x = g(x), works the first step, shows the change at each step, and tests |g′(x)| < 1 at the start and at the root.
 
+- **Area between curves, taught from the strip**: the region is drawn first, the limits come from where the curves meet (checked, so a false root is dropped), a thin strip is explained (height = upper − lower, width dx), the upper curve is tested in each part (the curves may cross, as with x³ and x, and the region is then split), and each integral is worked with the full definite-integral working. Seven examples.
+
 ### Fixed
 
 - **Powers of trigonometric functions were drawn wrongly** in many wizards: sin²x showed as sin with a hat over the 2 (Giac's LaTeX used an accent instead of a power). They now show as sin²x.
