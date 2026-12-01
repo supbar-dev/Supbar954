@@ -57,7 +57,6 @@ export function qt(p, df) {
   return (lo + hi) / 2;
 }
 export const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-export const sdSample = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
 export const rank = (a) => {
   const idx = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]); const r = Array(a.length);
   for (let i = 0; i < idx.length;) { let j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++; const rk = (i + j) / 2 + 1; for (let k = i; k <= j; k++) r[idx[k][1]] = rk; i = j + 1; }

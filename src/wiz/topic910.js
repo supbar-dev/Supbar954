@@ -32,7 +32,6 @@ const sameFn = async (a, b, xs = [0.37, 0.71, 1.3, 1.9, -0.45]) => {
   return true;
 };
 const okLine = (ok, good = 'Agrees with the CAS ') => (ok ? `${text(good)}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.'));
-const DIFFCHECK = (F, f) => `Differentiating the answer gives back the integrand`;
 
 // ---- standard integrals, term by term ------------------------------------------------------------------------------------------------
 function terms(n, sign = 1, out = []) {
@@ -43,16 +42,6 @@ function terms(n, sign = 1, out = []) {
   else out.push({ n: m, sign });
   return out;
 }
-const ruleName = (g) => {
-  const I = BS + 'int ';
-  if (/cos\(.*\)\^2|1\/cos/.test(g)) return `${I}${BS}sec^{2}(kx)${BS},dx = ${BS}frac{${BS}tan(kx)}{k}`;
-  if (/exp|e\^/.test(g)) return `${I}e^{kx}${BS},dx = ${BS}frac{e^{kx}}{k}`;
-  if (/sin/.test(g)) return `${I}${BS}sin(kx)${BS},dx = -${BS}frac{${BS}cos(kx)}{k}`;
-  if (/cos/.test(g)) return `${I}${BS}cos(kx)${BS},dx = ${BS}frac{${BS}sin(kx)}{k}`;
-  if (/^\(?[-0-9.]*\)?\*?\(?1\)?\/\(?x\)?$|^1\/x$|^[-0-9.]+\/x$/.test(g.replace(/\s/g, ''))) return `${I}${BS}frac{1}{x}${BS},dx = ${BS}ln|x|`;
-  if (/x/.test(g)) return `${I}x^{n}${BS},dx = ${BS}frac{x^{n+1}}{n+1}`;
-  return `${I}k${BS},dx = kx`;
-};
 
 const noX = (t) => !/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(t) && !/undef|infinity|error/i.test(t);
 // textbook look for Giac's LaTeX: ln|x| instead of ln(|x|), and no dot between a number and a letter (3x, not 3·x)

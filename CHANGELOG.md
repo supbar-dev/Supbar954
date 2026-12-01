@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed
+
+- **Faster start-up, smaller install**: the wizard code (about 360 KB) and the 3D explorer now load the first time they are opened instead of at start-up. Removed an unused menu file, the design mock-up page and several unused helpers.
+
 ### Added
 
 - **Press feedback and mild motion**: every button sinks and shows a soft ring when pressed (also on the iPad), the entry line glows when something is inserted, tiles and new steps slide in, the connector arrow before a new step draws, and wizards and dialogs open with a quick fade. Light vibration where the device supports it. Motion follows the device's "reduce motion" setting.

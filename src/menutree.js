@@ -17,23 +17,6 @@ const H = (h) => ({ h });
 const MAT2 = '[[1,2],[3,4]]';
 const MAT3 = '[[2,1,0],[1,3,1],[0,1,4]]';
 
-// ---------------------------------------------------------------------------
-// Shared statistics / probability leaves (both profiles use them)
-const DISTRIBUTIONS = [
-  H('Normal'),
-  L('Normal pdf', 'normald(0,1,|)', 'normald(0,1,1)'),
-  L('Normal cdf  P(a<X<b)', 'normal_cdf(0,1,|,)', 'normal_cdf(0,1,-1,1)'),
-  L('Normal cdf  P(X<x)', 'normald_cdf(0,1,|)', 'normald_cdf(0,1,1.96)'),
-  L('Inverse normal', 'normald_icdf(0,1,|)', 'normald_icdf(0,1,0.975)'),
-  H('Student t'),
-  L('t cdf  P(T<t)', 'student_cdf(|,)', 'student_cdf(9,1.5)'),
-  L('Inverse t', 'student_icdf(|,)', 'student_icdf(9,0.975)'),
-  H('Binomial / Poisson'),
-  L('Binomial pdf', 'binomial(|,,)', 'binomial(10,0.3,3)'),
-  L('Binomial cdf', 'binomial_cdf(|,,)', 'binomial_cdf(10,0.3,3)'),
-  L('Poisson pdf', 'poisson(|,)', 'poisson(2,3)'),
-  L('Poisson cdf', 'poisson_cdf(|,)', 'poisson_cdf(2,3)'),
-];
 
 // ---------------------------------------------------------------------------
 // STPM 954 profile: numbering follows the syllabus (3 terms x 6 topics)
@@ -41,7 +24,6 @@ const DISTRIBUTIONS = [
 // Topics list only the wizards that exist; the plain-answer functions that used to be here are kept
 // below in STPM_PLAIN as the to-do list of wizards still to be written (not shown in any menu).
 const W = (label, id) => A(label, 'sw:' + id);
-const SOON = [H('Step-by-step wizards for this topic are coming')];
 const stpmCalc = [
   M('General', [A('Clear variables', 'clearVars'), A('Clear history', 'clearHistory')]),
   M('Term 1  Algebra & Geometry', [

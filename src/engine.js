@@ -262,8 +262,6 @@ async function prettySolutions(res) {
   } catch { return res.text; }
 }
 
-/** Giac text (e.g. an input line such as integrate(x^2,x,0,3)) -> LaTeX for showing it in natural notation, or null */
-export async function giacToTex(text) { return toTex(String(text)); }
 
 export async function clearVars() {
   session.length = 0; userNames.clear(); userFuncs.clear();

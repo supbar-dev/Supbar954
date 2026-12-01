@@ -6,7 +6,6 @@ import {
 import { createPlot2D } from '../plot2d.js';
 
 const reim = async (z) => [await norm(`re(${z})`), await norm(`im(${z})`)];
-const cxT = async (z) => texOf(await norm(`expand(${z})`));
 const fix = (x, d = 4) => String(Math.round(x * 10 ** d) / 10 ** d);
 /** a + bi from real and imaginary Giac parts, as LaTeX */
 const abi = async (a, b) => {

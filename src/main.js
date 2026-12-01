@@ -20,9 +20,7 @@ import { createRowOpsSym } from './rowopsym.js';
 import { createAdjoint } from './adjoint.js';
 import { createDeterminant } from './determinant.js';
 import { createStepWiz } from './stepwiz.js';
-import { createExplorer } from './explore3d.js';
 import { noKeyboard, guardMathfield, installKeyboardGuard } from './touch.js';
-import { STEP_WIZARDS } from './stepwizards.js';
 
 const $ = (id) => document.getElementById(id);
 const BS = String.fromCharCode(92);
@@ -101,10 +99,19 @@ const stepwiz = createStepWiz($('rowops'), {
   onClose: () => { target = entry; },
   dock: $('wizdock'), docked: () => LANDSCAPE.matches, onStage: onWizStage, zoom: (d) => zoomBy(d),
 });
-function openStepWiz(id, preset) { deselect(); wiz.close(); closeDialogs(stepwiz); wizSet = keySetOf(id); wizFull = false; stepwiz.open(STEP_WIZARDS[id], preset); }
+// the wizard specs (about 600 KB of code) and the 3D explorer load on first use, not at start-up
+async function openStepWiz(id, preset) {
+  deselect(); wiz.close(); closeDialogs(stepwiz); wizSet = keySetOf(id); wizFull = false;
+  const { STEP_WIZARDS } = await import('./stepwizards.js');
+  stepwiz.open(STEP_WIZARDS[id], preset);
+}
 hooks.openWizard = openStepWiz;
-const explorer = createExplorer($('rowops'), { onClose: () => { target = entry; } });
-function openExplorer() { deselect(); wiz.close(); closeDialogs(explorer); explorer.open(); }
+let explorer = { isOpen: () => false, close() {}, key: () => false };
+async function openExplorer() {
+  deselect(); wiz.close(); closeDialogs(explorer);
+  if (!explorer.open) { const { createExplorer } = await import('./explore3d.js'); explorer = createExplorer($('rowops'), { onClose: () => { target = entry; } }); }
+  explorer.open();
+}
 // only one of the matrix dialogs (they share one frame) is open at a time
 function closeDialogs(except) { for (const d of [rowops, rowopsSym, adjoint, determinant, stepwiz, explorer]) if (d !== except && d.isOpen()) d.close(); }
 function openRowOps() { deselect(); wiz.close(); closeDialogs(rowops); rowops.open(); }

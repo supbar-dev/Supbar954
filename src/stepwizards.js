@@ -752,7 +752,6 @@ const termsOpts = [['2', 'up to x²'], ['3', 'up to x³'], ['4', 'up to x⁴'], 
 
 // ---------------------------------------------------------------------------------------------
 // Topic 2: arithmetic and geometric progressions, sigma notation, binomial expansion
-const isNat = (e) => /^\d+$/.test(e) && Number(e) >= 1;
 
 /** a, d, ... text (Giac) with its LaTeX */
 async function val(x) { const g = await norm(E(x)); return [g, await texOf(g)]; }
@@ -883,7 +882,6 @@ async function twoTerms(v) {
 
 // ---- sigma notation -------------------------------------------------------------------------------
 const STDSUM = { 0: (m) => m, 1: (m) => `(${m})*((${m})+1)/2`, 2: (m) => `(${m})*((${m})+1)*(2*(${m})+1)/6`, 3: (m) => `((${m})*((${m})+1)/2)^2` };
-const STDSUM_TEX = { 0: 'm', 1: `${BS}frac{m(m+1)}{2}`, 2: `${BS}frac{m(m+1)(2m+1)}{6}`, 3: `${BS}left[${BS}frac{m(m+1)}{2}${BS}right]^{2}` };
 
 async function sigma(v) {
   const f = await norm(E(v.f));

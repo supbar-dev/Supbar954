@@ -77,7 +77,6 @@ const SQUARE = new Set(['det', 'inv', 'trace', 'eigenvals', 'eigenvects']);
 const OPS_SINGLE = new Set(['expand', 'factor', 'simplify', 'normal', 'ifactor', 'partfrac', 'propfrac', 'tcollect', 'texpand', 'tlin', 'evalf', 'approx', 'idn']);
 
 const PLACEHOLDER = /^(?:[abnrpk]|x0)$/;
-const emptyish = (a) => a === '|' || a === '' || PLACEHOLDER.test(a) || /=$/.test(a);
 
 const vecField = (l, n = 3) => ({ t: 'vec', l, n });
 const matField = (l, r = 2, c = 2) => ({ t: 'mat', l, r, c });
