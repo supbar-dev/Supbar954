@@ -48,6 +48,8 @@ const tidy = (t) => t
   .replace(/\\ln\s*\\left\(\s*\{?x\}?\s*\\right\)/g, `${BS}ln|x|`)
   .replace(/\\ln\s*\\left\(\s*\|\s*x\s*\|\s*\\right\)/g, `${BS}ln|x|`)
   .replace(/\\ln\s*\(\s*\|\s*x\s*\|\s*\)/g, `${BS}ln|x|`)
+  // (e^x)^2 is how Giac writes e^(2x): show it as the textbook does
+  .replace(/\\left\(e\^\{(-?)([\d.]*)([a-z])\}\\right\)\^\{(\d+)\}/g, (m, sg, c, v, n) => `e^{${sg}${(c ? Number(c) : 1) * Number(n) === 1 ? '' : (c ? Number(c) : 1) * Number(n)}${v}}`)
   .replace(/([\da-z}])\s*\\cdot\s*(?=[a-z]|\\left\()/g, '$1 ');
 const lnAbs = tidy;
 const coefTex = async (a) => (a === '1' ? '' : a === '-1' ? '-' : (/[+-]/.test(a.slice(1)) ? `(${await texOf(a)})` : await texOf(a)));
@@ -251,12 +253,19 @@ async function integSub(v) {
 
 // ---- by parts -------------------------------------------------------------------------------------------------------------------------------------------
 /** the u for a second round: the polynomial factor, with the exponential / trig factor left as dv; null if not of that shape */
-async function nextU(expr) {
+async function nextU(expr, prevU = '') {
   const m = expr.match(/(exp|sin|cos)\(([^()]*)\)/);
   if (!m) return null;
   const poly = await norm(`simplify((${expr})/(${m[0]}))`);
   const deg = await norm(`degree(${poly},x)`);
-  return /^\d+$/.test(deg) && Number(deg) >= 1 && !/exp|sin|cos|ln/.test(poly) ? poly : null;
+  if (/^\d+$/.test(deg) && Number(deg) >= 1 && !/exp|sin|cos|ln/.test(poly)) return poly;
+  // e^(kx) times sin or cos: keep choosing the same kind of function for u (otherwise the integral just undoes itself)
+  const e = expr.match(/exp\([^()]*\)/), tr = expr.match(/(sin|cos)\([^()]*\)/);
+  if (e && tr) {
+    const trigPart = await norm(`simplify((${expr})/(${e[0]}))`);
+    if (!/exp/.test(trigPart)) return /sin|cos/.test(prevU) ? trigPart : e[0];
+  }
+  return null;
 }
 /** the terms of an integrand that is a sum of standard terms a·x^n, a·e^(kx), a·sin(kx), a·cos(kx); null otherwise */
 async function standardTerms(expr) {
@@ -279,7 +288,7 @@ async function integParts(v) {
     const fT = tidy(await texOf(rawF));
     const steps = [];
     const pieces = [];                     // u·v pieces of the answer, with the sign they carry
-    let integrand = f, u = await norm(E(v.u)), uRaw = E(v.u).trim(), sign = 1, round = 0, remainder = null;
+    let integrand = f, u = await norm(E(v.u)), uRaw = E(v.u).trim(), sign = 1, round = 0, remainder = null, cyc = null;
     for (;;) {
       round++;
       const uT = tidy(await texOf(uRaw));
@@ -305,10 +314,48 @@ async function integParts(v) {
       });
       remainder = await standardTerms(vdu);
       integrand = vdu;
-      if (remainder || round >= 3) break;
-      const u2 = await nextU(vdu);
+      if (remainder) break;
+      // the original integral comes back (e^x sin x, e^x cos x ...): it is solved for at the end
+      const ratio = await norm(`simplify((${vdu})/(${f}))`);
+      if (noX(ratio) && !isZ(ratio)) { cyc = ratio; break; }
+      if (round >= 4) break;
+      const u2 = await nextU(vdu, uRaw);
       if (!u2) { remainder = null; break; }
       u = u2; uRaw = u2; sign = -sign;
+    }
+    if (cyc) {
+      const last = pieces[pieces.length - 1];
+      const t = -last.s;                                        // sign carried by the last integral
+      const tc = await norm(`${t}*(${cyc})`);                   // that integral is tc times the original one
+      const k1 = await norm(`1-(${tc})`);
+      if (isZ(k1)) throw new Error('The original integral cancels out here, so this choice of u does not work. Try the other function as u.');
+      const P = await norm(pieces.map((p) => `${p.s < 0 ? '-' : '+'}(${p.expr})`).join(''));
+      const PT = pieces.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${wrap(p.tex)}`).join(' ').trim();
+      const tcAbs = await norm(`abs(${tc})`), tcNeg = (await numOf(tc)) < 0;
+      const tcTerm = `${tcNeg ? '-' : '+'} ${tcAbs === '1' ? '' : wrap(tidy(await texOf(tcAbs)))} I`;
+      const k1T = tidy(await texOf(k1));
+      // textbook form: take the exponential out as a common factor,  (1/2) e^x (sin x - cos x)
+      const nice = async (expr, k) => {
+        const e = f.match(/exp\([^()]*\)/);          // the exponential of the integrand itself, e.g. exp(2*x)
+        if (!e) return null;
+        const inner = await norm(`(${expr})/(${e[0]})`);
+        if (/exp/.test(inner)) return null;
+        const c = await norm(`1/(${k})`);
+        const coef = c === '1' ? '' : (/^1\/\d+$/.test(c) ? `${BS}frac{1}{${c.slice(2)}}` : tidy(await texOf(c)));
+        return `${coef}${tidy(await texOf(e[0]))}${BS}left(${tidy(await texOf(inner))}${BS}right)`;
+      };
+      const PsT = (await nice(P, 1)) || tidy(await texOf(await norm(`factor(${P})`)));
+      const ans = await norm(`factor((${P})/(${k1}))`);
+      const ansT = (await nice(P, k1)) || tidy(await texOf(ans));
+      steps.push({
+        title: 'The original integral comes back',
+        note: 'Call the original integral I. After the by-parts steps I appears again on the right, so treat it like an unknown: collect the I terms on the left and divide.',
+        blocks: [lines([`I &= ${BS}int ${wrap(fT)}${BS},dx`, `&= ${PT} ${tcTerm}`, `${k1 === '1' ? '' : wrap(k1T)}I &= ${PsT}`, `I &= ${color(GREEN, `${ansT} + C`)}`])],
+        text: `F(x) = ${ans} + C`,
+      });
+      const ok = await sameFn(`diff(${ans},x)`, f);
+      steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
+      return steps;
     }
     // the last integral is a standard one
     const second = await dint(integrand);
@@ -606,7 +653,7 @@ export const SPECS = {
 export const TESTS = [
   ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
-  ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
+  ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
   ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
   ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }],
