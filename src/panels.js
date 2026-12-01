@@ -9,6 +9,8 @@ const BS = String.fromCharCode(92);
 export const SHORT = ['Func', 'Seq', 'Mtrx', 'Cplx', 'Geom', 'Vect', 'Lmt', 'Diff', 'Intg', 'DE', 'Mac', 'Num', 'Prob', 'Disc', 'Cont', 'Samp', 'Hyp', 'Reg'];
 const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 
+// STPM954 shows this row permanently in the free space above the keys (the Greek letters live here too)
+const STPM_SYMBOLS = ['π', 'θ', 'i', 'e', '∞', '√', '|x|', '≤', '≥', 'α', 'β', 'γ', 'λ', 'μ', 'σ', 'φ'];
 const SYMBOLS = ['θ', 'α', 'β', 'γ', 'λ', 'μ', 'σ', 'φ', 'ω', 'π', '∞', '≤', '≥', 'i', '√', '|x|'];
 const SYM_INS = { '|x|': 'abs(|)', '√': 'sqrt(|)' };
 
@@ -51,6 +53,9 @@ export function buildPanels(box, api) {
     { id: 'symbols', name: 'Symbols', build(el) {
       const row = rowOf('wrap');
       for (const s of SYMBOLS) row.append(btn(s, () => api.press(SYM_INS[s] || s)));
+      const big = rowOf('wrap bigsym');
+      for (const s of STPM_SYMBOLS) big.append(btn(s, () => api.press(SYM_INS[s] || s)));
+      el.append(big);
       el.append(row);
     } },
     { id: 'copy', name: 'Copy', build(el) {
@@ -120,7 +125,7 @@ export function buildPanels(box, api) {
         box.dispatchEvent(new Event('panelschange'));
       });
       bar.append(t);
-      if (on[p.id]) { const sec = document.createElement('div'); sec.className = 'xsec'; sec.dataset.p = p.id; p.build(sec); body.append(sec); }
+      if (on[p.id] || p.id === 'symbols') { const sec = document.createElement('div'); sec.className = 'xsec'; sec.dataset.p = p.id; if (!on[p.id]) sec.dataset.auto = '1'; p.build(sec); body.append(sec); }
     }
   }
   draw();

@@ -497,4 +497,11 @@ body.wiz-keys #rowops .wform{flex:1;min-height:0}
 
 /* STPM954: the second key block already carries the topics, the functions and the Greek letters, so those panels are hidden */
 body.prof-stpm .xtab[data-p="topics"],body.prof-stpm .xtab[data-p="symbols"],body.prof-stpm .xtab[data-p="shortcuts"],
-body.prof-stpm .xsec[data-p="topics"],body.prof-stpm .xsec[data-p="symbols"],body.prof-stpm .xsec[data-p="shortcuts"]{display:none}
+body.prof-stpm .xsec[data-p="topics"],body.prof-stpm .xsec[data-p="shortcuts"]{display:none}
+/* symbols: the big row is only for STPM954; the small row only when the Symbols tab is on in MyInspire */
+.xsec[data-p="symbols"] .bigsym{display:none}
+.xsec[data-auto]{display:none}
+body.prof-stpm .xsec[data-p="symbols"]{display:block}
+body.prof-stpm .xsec[data-p="symbols"] .xrow:not(.bigsym){display:none}
+body.prof-stpm .xsec[data-p="symbols"] .bigsym{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}
+body.prof-stpm .bigsym .xb{height:clamp(44px,6.5vh,58px);font-size:22px;border-radius:10px}

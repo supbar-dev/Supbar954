@@ -52,6 +52,8 @@ export function buildBlock2(box, { profile, layout, syllabus, onKey, onTopic }) 
     for (const [l, i] of secondFunctions(layout)) key(l, () => onKey(i));
     for (const [l, i] of EXTRA) key(l, () => onKey(i), 'extra');
   }
-  head('Greek letters');
-  for (const g of GREEK) key(g, () => onKey(g), 'greek');
+  if (profile !== 'stpm') {
+    head('Greek letters');
+    for (const g of GREEK) key(g, () => onKey(g), 'greek');
+  }
 }
