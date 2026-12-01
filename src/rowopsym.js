@@ -44,6 +44,7 @@ export async function texOf(e) {
       // Giac prints a number as "exact=decimal" (13/19=0.684...): keep the exact part
       const m = s.match(/^(.*)=\s*-?[0-9]*[.][0-9]+(?:e[+-]?[0-9]+)?$/);
       t = m && !m[1].includes('=') ? m[1] : s;
+      t = t.replace(/\\\^/g, '^');                        // Giac writes sin(x)^2 as \sin\^{2}x: "\^" is an accent in LaTeX, "^" is the power
     }
   } catch { /* keep plain text */ }
   texCache.set(e, t);

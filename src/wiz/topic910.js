@@ -10,6 +10,7 @@ import { realRoots } from './topic1b.js';
 import { hooks } from './hooks.js';
 import { withLinks } from './links.js';
 import { deSep, deLin, deSub } from './de.js';
+import { trigOdd, integTrig, SPEC as TRIG_SPEC } from './integtrig.js';
 import katex from 'katex';
 
 // the same object always has the same colour, from the first step to the last:  u blue, dv orange, du purple, v teal
@@ -814,7 +815,8 @@ const flatten = (n, out = []) => {
 };
 
 async function analyse(raw, f, fT) {
-  const res = { standard: null, rational: null, subst: null, parts: null };
+  const res = { standard: null, rational: null, subst: null, parts: null, trig: null };
+  res.trig = await trigOdd(raw);
   // 1. standard integrals (after expanding or a trigonometric identity)
   const tw = await termWork(raw, f, fT);
   if (tw.allStandard) res.standard = { identity: tw.idNote };
@@ -876,6 +878,7 @@ async function integAdvice(v) {
       { ok: !!a.standard, name: 'Standard integral', desc: a.standard ? `a sum of standard terms${a.standard.identity ? ' (after a trigonometric identity)' : ''}` : 'not a sum of powers of x, exponentials, sin kx, cos kx, 1/x' },
       { ok: !!a.subst, name: 'Substitution', desc: a.subst ? `a function and its derivative appear: let u = ${a.subst.u}` : 'no inside function has its derivative in the integrand', tex: a.subst ? `${BS}int ${wrap(hT)}${BS},du` : '', texLead: 'the integral becomes' },
       { ok: !!a.parts, name: 'By parts', desc: a.parts ? 'a product of different kinds of function' : 'not a product of different kinds of function', tex: a.parts ? `u = ${partsT[0]},${BS}quad dv = ${partsT[1]}${BS},dx` : '', texLead: 'LIATE gives' },
+      ...(/sin|cos/.test(raw) ? [{ ok: !!a.trig, name: 'Powers of sin x and cos x', desc: a.trig ? `an odd power of ${a.trig.route === 'sin' ? 'cos' : 'sin'} x: write everything in sin x and cos x, split one off, substitute u = ${a.trig.route === 'sin' ? 'sin x' : 'cos x'}` : 'not a product of powers of sin x and cos x with an odd power' }] : []),
       { ok: !!a.rational, name: 'Fraction of polynomials', desc: a.rational ? (a.quad ? 'the denominator is a quadratic that does not factorise: complete the square' : 'split it into partial fractions first') : 'the integrand is not a quotient of polynomials' },
     ];
     steps.push({
@@ -903,32 +906,36 @@ async function integAdvice(v) {
     });
     // choose: standard > substitution that ends in a standard integral > parts > rational > substitution that needs partial fractions
     let pick = null;
-    if (a.standard) pick = 'standard';
+    if (a.trig) pick = 'trig';
+    else if (a.standard) pick = 'standard';
     else if (a.subst && a.subst.clean) pick = 'subst';
     else if (a.parts) pick = 'parts';
     else if (a.rational) pick = 'rational';
     else if (a.subst) pick = 'subst';
     const why = {
+      trig: a.trig ? `Powers of sin x and cos x with an odd power of ${a.trig.route === 'sin' ? 'cos' : 'sin'} x: use sin 2x = 2 sin x cos x if needed, split off one ${a.trig.route === 'sin' ? 'cos' : 'sin'} x for du, turn the rest into ${a.trig.route === 'sin' ? 'sin x' : 'cos x'} with sin²x + cos²x = 1, then substitute.` : '',
       standard: `It is a sum of standard integrals${a.standard && a.standard.identity ? ', after a trigonometric identity' : ''}. Integrate term by term.`,
       subst: a.subst ? `Substitute for the inside function and its derivative: every x disappears.${a.subst.rat ? ' The integral in u is a fraction of polynomials, so the substitution wizard continues with partial fractions.' : ''}` : '',
       parts: a.parts ? 'A product of different kinds of function: choose u by LIATE (Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential).' : '',
       rational: a.quad ? 'A fraction whose denominator is a quadratic with no real factors: complete the square, split the numerator into (the derivative of the denominator) + a constant, then integrate to a logarithm and a tan⁻¹.' : 'A fraction of polynomials: split it into partial fractions, then integrate each fraction (logarithms and tan⁻¹).',
     };
     const detail = {
+      trig: [],
       standard: [],
       subst: a.subst ? [`u = ${subT}`, `du = ${gpT}${BS},dx`, `${BS}int ${wrap(fT)}${BS},dx = ${BS}int ${wrap(hT)}${BS},du`] : [],
       parts: a.parts ? [`u = ${partsT[0]}`, `dv = ${partsT[1]}${BS},dx`] : [],
       rational: [],
     };
-    const name = { standard: definite ? 'Definite integral (standard integrals)' : 'Standard integrals', subst: 'Substitution', parts: 'By parts', rational: a.quad ? (definite ? 'Definite integral (complete the square)' : 'Complete the square: logarithm and tan⁻¹') : (definite ? 'Definite integral (partial fractions)' : 'Partial fractions, then standard integrals') };
+    const name = { trig: definite ? 'Definite integral (powers of sin and cos)' : 'Powers of sin x and cos x', standard: definite ? 'Definite integral (standard integrals)' : 'Standard integrals', subst: 'Substitution', parts: 'By parts', rational: a.quad ? (definite ? 'Definite integral (complete the square)' : 'Complete the square: logarithm and tan⁻¹') : (definite ? 'Definite integral (partial fractions)' : 'Partial fractions, then standard integrals') };
     const open = (id, preset) => ({ id, preset });
     const targets = {
+      trig: a.trig ? open('integtrig', { f: raw, a: rawA, b: rawB }) : null,
       standard: a.standard ? (definite ? open('defint', { f: raw, a: rawA, b: rawB }) : open('integbasic', { f: raw })) : null,
       subst: a.subst ? open('integsub', { f: raw, u: a.subst.u, a: rawA, b: rawB }) : null,
       parts: a.parts ? open('integparts', { f: raw, u: a.parts.u, a: rawA, b: rawB }) : null,
       rational: a.rational ? (definite ? open('defint', { f: raw, a: rawA, b: rawB }) : open('integbasic', { f: raw })) : null,
     };
-    const others = ['standard', 'subst', 'parts', 'rational'].filter((k) => k !== pick && targets[k] && (k !== 'rational' || pick !== 'standard'));
+    const others = ['trig', 'standard', 'subst', 'parts', 'rational'].filter((k) => k !== pick && targets[k] && (k !== 'rational' || pick !== 'standard'));
     steps.push({
       title: 'Recommendation',
       note: pick ? why[pick] : 'None of the four techniques of the syllabus gives a closed form for this integrand directly.',
@@ -952,6 +959,7 @@ async function integAdvice(v) {
 }
 
 export const SPECS = {
+  integtrig: { ...TRIG_SPEC, build: (v) => integTrig(v, integSub) },
   integadvice: {
     title: 'Integration  (which technique?)',
     intro: 'Type an integral (add the limits for a definite integral). The wizard tests standard integrals, substitution, by parts and partial fractions, tells you which one fits and why, and opens that wizard with the values filled in.',
@@ -1047,7 +1055,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: '(2*x-4)/(x^2-2*x+5)' }], ['integbasic', { f: '1/(x^2+4*x+13)' }], ['integbasic', { f: '(3*x+1)/(x^2+2*x+2)' }], ['integbasic', { f: 'x/(x^2+4)' }], ['defint', { f: '(2*x-4)/(x^2-2*x+5)', a: '1', b: '3' }], ['integadvice', { f: '(2*x-4)/(x^2-2*x+5)', a: '', b: '' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['defint', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integparts', { f: 'x*exp(2*x)', u: 'x', a: '0', b: '1' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' }], ['integadvice', { f: 'x*exp(x^2)', a: '0', b: '1' }], ['integadvice', { f: 'x*exp(2*x)', a: '0', b: '1' }], ['integadvice', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
+  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integtrig', { f: 'sin(2*x)^2*cos(x)', a: '', b: '' }], ['integtrig', { f: 'sin(x)^3', a: '', b: '' }], ['integtrig', { f: 'sin(x)^2*cos(x)^3', a: '', b: '' }], ['integtrig', { f: 'cos(x)^3', a: '0', b: 'pi/2' }], ['integtrig', { f: 'sin(x)^3*cos(x)^2', a: '', b: '' }], ['integtrig', { f: 'sin(2*x)*cos(x)^2', a: '', b: '' }], ['integadvice', { f: 'sin(2*x)^2*cos(x)', a: '', b: '' }], ['integbasic', { f: '(2*x-4)/(x^2-2*x+5)' }], ['integbasic', { f: '1/(x^2+4*x+13)' }], ['integbasic', { f: '(3*x+1)/(x^2+2*x+2)' }], ['integbasic', { f: 'x/(x^2+4)' }], ['defint', { f: '(2*x-4)/(x^2-2*x+5)', a: '1', b: '3' }], ['integadvice', { f: '(2*x-4)/(x^2-2*x+5)', a: '', b: '' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['defint', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integparts', { f: 'x*exp(2*x)', u: 'x', a: '0', b: '1' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' }], ['integadvice', { f: 'x*exp(x^2)', a: '0', b: '1' }], ['integadvice', { f: 'x*exp(2*x)', a: '0', b: '1' }], ['integadvice', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],

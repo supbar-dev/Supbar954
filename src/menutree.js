@@ -86,7 +86,7 @@ const stpmCalc = [
       H('Applications'), W('Tangent and normal  y = f(x)', 'tangent'), W('Stationary points and sketching', 'stationary'), W('Tangent and normal  F(x, y) = 0', 'implicittn'), W('Stationary points  F(x, y) = 0', 'implicitstat'),
     ]),
     M('9  Integration', [
-      H('Techniques'), W('Which technique?  (advisor)', 'integadvice'), W('Standard integrals', 'integbasic'), W('Substitution', 'integsub'), W('By parts', 'integparts'),
+      H('Techniques'), W('Which technique?  (advisor)', 'integadvice'), W('Standard integrals', 'integbasic'), W('Substitution', 'integsub'), W('By parts', 'integparts'), W('Powers of sin and cos', 'integtrig'),
       H('Applications'), W('Definite integral', 'defint'), W('Area between curves', 'area'), W('Volume of revolution', 'volume'),
     ]),
     M('10  Differential Equations', [H('First order'), W('Separable variables', 'desep'), W('Linear  (integrating factor)', 'delin'), W('By a given substitution  (y = vx, ...)', 'desub')]), M('11  Maclaurin Series', [H('Series'), W('Maclaurin / Taylor series', 'maclaurin'), W('Series from standard series  (type f(x))', 'autoseries'), W('Combine two standard series  (menus)', 'stdseries'), W('Binomial series  (a + bx)ⁿ', 'binomialseries')]), M('12  Numerical Methods', [H('Roots'), W('Newton-Raphson', 'newton'), W('Bisection', 'bisection'), W('Fixed-point iteration', 'fixedpoint'), H('Integration'), W("Trapezium / Simpson's rule", 'trapsimp')]),

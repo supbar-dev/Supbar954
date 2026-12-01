@@ -44,8 +44,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Integrals with a quadratic that does not factorise, done by completing the square** (for example the integral of (2x − 4)/(x² − 2x + 5)): the wizard shows that b² − 4ac < 0 (so partial fractions cannot be used), completes the square to (x − 1)² + 4, writes the numerator as a multiple of the derivative of the denominator plus a constant, integrates the first part to a logarithm and the second to a tan⁻¹, and checks by differentiating. It is used by the standard integral wizard, the definite integral wizard and the substitution wizard, and the integration advisor now recommends it instead of partial fractions for these.
 
+- **Powers of sin x and cos x** (a new integration wizard, for example the integral of sin²2x cos x): it writes everything in sin x and cos x with the double-angle formula, looks for an odd power (the spare cos x that becomes du), splits it off, turns the even power left into sin x with sin²x + cos²x = 1, and then runs the substitution u = sin x (or u = cos x for an odd power of sin x) with the full substitution working, limits and check. The integration advisor recommends it for these integrals, as the mark schemes do.
+
 ### Fixed
 
+- **Powers of trigonometric functions were drawn wrongly** in many wizards: sin²x showed as sin with a hat over the 2 (Giac's LaTeX used an accent instead of a power). They now show as sin²x.
 - **Examples with a function in a fraction were read wrongly**: 1/sqrt(x) became 1/s followed by qrt(x), 1/abs(x) became 1/a followed by bs(x), and log10(x) became log 10 times x. They are now read correctly. 470 distinct typed inputs across the wizards were checked.
 - **Examples such as ln(x)/x were read as ln of the fraction x/x** (and sin(x)/x as sin of x/x) when the Example button, or a wizard that opens another one, filled the box. They are now read as the function divided by x. All 234 typed examples in the wizards were checked: each one now means what it says.
 - **Implicit differentiation gave a wrong dy/dx** when the top of the fraction had several terms (for example for x² + y² − 4x + 6y − 3 = 0 it gave −2xy − 6x + 2 over y + 3 instead of (2 − x)/(y + 3)), and so a wrong tangent. Fixed, and the wizard now checks dy/dx against −Fx/Fy.
