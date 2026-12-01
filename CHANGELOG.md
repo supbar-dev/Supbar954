@@ -30,6 +30,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ### Fixed
 
+- **Examples such as ln(x)/x were read as ln of the fraction x/x** (and sin(x)/x as sin of x/x) when the Example button, or a wizard that opens another one, filled the box. They are now read as the function divided by x. All 234 typed examples in the wizards were checked: each one now means what it says.
 - **Implicit differentiation gave a wrong dy/dx** when the top of the fraction had several terms (for example for x² + y² − 4x + 6y − 3 = 0 it gave −2xy − 6x + 2 over y + 3 instead of (2 − x)/(y + 3)), and so a wrong tangent. Fixed, and the wizard now checks dy/dx against −Fx/Fy.
 - A wizard that uses another wizard (the substitution one) no longer slips back into degrees halfway through.
 - The graph view no longer shows the topic tiles of the Teacher layout on top of the graph.

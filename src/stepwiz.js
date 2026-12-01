@@ -31,6 +31,25 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   const useBoard = () => !!(spec && spec.board !== false && boardOn);
   let preset = {};                 // values a calling wizard asks to start with (the advisor), ascii-math / Giac text
 
+  // The ascii-math reader turns  ln(x)/x  into  ln of the fraction x/x.  Wrap a function call that is followed by "/" in brackets:  (ln(x))/x
+  const asciiFix = (str) => {
+    const s = String(str);
+    let out = '', i = 0;
+    while (i < s.length) {
+      const m = /^[A-Za-z]+\(/.exec(s.slice(i));
+      if (m && (i === 0 || !/[A-Za-z0-9_]/.test(s[i - 1]))) {
+        let j = i + m[0].length, d = 1;
+        while (j < s.length && d > 0) { if (s[j] === '(') d++; else if (s[j] === ')') d--; j++; }
+        if (d === 0) {
+          const call = m[0] + asciiFix(s.slice(i + m[0].length, j - 1)) + ')';
+          out += /^\s*\//.test(s.slice(j)) ? `(${call})` : call;
+          i = j; continue;
+        }
+      }
+      out += s[i]; i++;
+    }
+    return out;
+  };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const btn = (label, fn, cls = 'xb') => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!working) fn(); }); return b; };
   const note = (m) => { const x = host.querySelector('.rmsg'); if (x) x.textContent = m; };
@@ -75,8 +94,8 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
           guardMathfield(inp);
           inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log' };
           if (keep != null) inp.setValue(keep);
-          else if (preset[f.key] != null && preset[f.key] !== '') inp.setValue(String(preset[f.key]), { format: 'ascii-math' });
-          else if (f.value) inp.setValue(f.value, { format: 'ascii-math' });
+          else if (preset[f.key] != null && preset[f.key] !== '') inp.setValue(asciiFix(preset[f.key]), { format: 'ascii-math' });
+          else if (f.value) inp.setValue(asciiFix(f.value), { format: 'ascii-math' });
         });
       }
       inp.dataset.key = f.key;
@@ -172,7 +191,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       if (!has && (inp.tagName === 'SELECT' || !spec.examples)) continue;       // only a list of examples clears the other boxes
       const v = has ? ex[k] : '';
       if (inp._set) { inp._set(v); continue; }
-      if (inp.tagName === 'MATH-FIELD') inp.setValue(v, { format: 'ascii-math' }); else inp.value = v;
+      if (inp.tagName === 'MATH-FIELD') inp.setValue(asciiFix(v), { format: 'ascii-math' }); else inp.value = v;
     }
   }
   // natural-input boxes are read as LaTeX and converted to Giac text; selects as they are
