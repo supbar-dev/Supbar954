@@ -21,7 +21,7 @@ const tidy = (t) => t
   .replace(/([\da-z}])\s*\\cdot\s*(?=[a-z]|\\left\()/g, '$1 ');
 const T = async (e) => tidy(await texOf(e));
 const dint = (g, v = 'x') => norm(`integrate(${g},${v})`);
-const plainText = (s) => String(s).replace(/\*/g, '');
+const plainText = (s) => String(s).replace(/\*/g, '').replace(/\^2(?!\d)/g, '²').replace(/\^3(?!\d)/g, '³');
 
 /** split a CAS sum at its top-level + and -:  [{ sign, s }] */
 function addTerms(str) {
@@ -232,52 +232,38 @@ export async function deLin(v) {
     const muP = await norm(`simplify((${mu})*(${P}))`), muQ = await norm(`simplify((${mu})*(${Q}))`);
     const [muPT, muQT] = [await T(muP), await T(muQ)];
     const dmu = await norm(`simplify(diff(${mu},x))`);
-    const same = isZ(await norm(`simplify((${dmu})-(${muP}))`));
-    const Ix = color(CM, 'I(x)');
+    const dmuT = await T(dmu);
+    const Imu = color(CM, wrap(muT));
 
     steps.push({
-      title: 'The aim: make the left side a product rule',
-      link: 'We multiply the equation by a factor I(x) so that its left side becomes the derivative of one product. Recall the product rule.',
-      note: 'Compare the y terms: the product rule has I′(x)·y, but our equation has I(x)·P(x)·y.',
-      blocks: [
-        `(uv)' = u${BS},v' + u'${BS},v`,
-        `${text('take')}${BS}quad u = ${Ix},${BS}quad v = y ${BS}qquad ${BS}frac{d}{dx}(${Ix}${BS},y) = ${Ix}${BS}frac{dy}{dx} + I'(x)${BS},y`,
-        text('Our equation multiplied by I(x):'),
-        `${Ix}${BS}frac{dy}{dx} + ${Ix}${BS}cdot P(x)${BS},y = ${Ix}${BS}cdot Q(x)`,
-        text('The two left sides have the same shape. They are equal when'),
-        color(GREEN, `I'(x) = I(x)${BS}cdot P(x)`),
-      ],
-      text: "aim: I'(x) = I(x) P(x)",
-    });
-
-    steps.push({
-      title: "Find I(x) from  I'(x) = I(x)·P(x)",
-      link: "That condition says: I(x) is a function whose derivative is I(x) times P(x). Solve it by separating the variables.",
-      note: `No constant is needed: any one solution will do. Use e^(ln u) = u.${posX ? ' (Taking x > 0, so |x| = x.)' : ''}`,
-      blocks: [
-        lines([`${BS}frac{dI}{dx} &= I${BS}cdot P(x)`, `${BS}frac{1}{I}${BS},dI &= P(x)${BS},dx`, `${BS}ln|I| &= ${BS}int P${BS},dx`, `I &= e^{${BS}int P${BS},dx}`]),
-        text('With our P(x):'),
-        `${BS}int P${BS},dx = ${BS}int ${wrap(color(CF, PT))}${BS},dx = ${IpT}`,
-        `I(x) = e^{${IpT}} = ${color(CM, muT)}`,
-      ],
+      title: 'Find the integrating factor  I(x)',
+      link: 'The left side is not yet the derivative of one product. The factor I(x) = e^(∫P dx) makes it one, so find it first.',
+      note: `No constant is needed: any one integrating factor will do. Use e^(ln u) = u.${posX ? ' (Taking x > 0, so |x| = x.)' : ''}`,
+      blocks: [`${BS}int P${BS},dx = ${BS}int ${wrap(color(CF, PT))}${BS},dx = ${IpT}`, `I(x) = e^{${BS}int P${BS},dx} = e^{${IpT}} = ${color(CM, muT)}`],
       text: `mu=${mu}`,
     });
 
     steps.push({
-      title: 'Multiply the whole equation by I(x)',
-      link: 'Now multiply every term of the equation by the I(x) just found.',
-      blocks: [`${Ix}${BS}frac{dy}{dx} + ${Ix}${BS}cdot P(x)${BS},y = ${Ix}${BS}cdot Q(x)`, `${color(CM, wrap(muT))}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y = ${muQT}`],
+      title: 'Multiply both sides by I(x) and simplify',
+      link: 'Multiply every term of the equation by I(x) = ' + plainText(mu) + ', then simplify the new coefficients.',
+      blocks: [
+        `${Imu}${BS}frac{dy}{dx} + ${Imu}${BS}cdot ${wrap(color(CF, PT))}${BS},y = ${Imu}${BS}cdot ${wrap(color(CG, QT))}`,
+        lines([`I(x)${BS}cdot P(x) &= ${wrap(muT)}${BS}cdot ${wrap(PT)} = ${muPT}`, `I(x)${BS}cdot Q(x) &= ${wrap(muT)}${BS}cdot ${wrap(QT)} = ${muQT}`]),
+        `${Imu}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y = ${muQT}`,
+      ],
       text: `(${mu}) y' + (${muP}) y = ${muQ}`,
     });
 
     steps.push({
-      title: 'The left side is the derivative of I(x)·y',
-      link: "By the product rule above, I(x)·dy/dx + I'(x)·y is d/dx(I(x)·y). Check that I'(x) really equals I(x)·P(x) here.",
+      title: 'The left side is a product rule',
+      link: "Look at the left side: it has the shape of the product rule (uv)' = u v' + u' v.",
+      note: "The coefficient of y is exactly u'. That is what the choice of I(x) guarantees.",
       blocks: [
-        lines([`I'(x) &= ${BS}frac{d}{dx}${BS}left(${muT}${BS}right) = ${await T(dmu)}`, `I(x)${BS}cdot P(x) &= ${muPT}${same ? `${BS}quad ${BS}text{the same }${color(GREEN, BS + 'checkmark')}` : ''}`]),
-        `${BS}frac{d}{dx}${BS}left(${color(CM, wrap(muT))}${BS},y${BS}right) = ${color(CM, wrap(muT))}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y`,
-        text('So the left side is a derivative, and the equation says:'),
-        `${BS}frac{d}{dx}${BS}left(${color(CM, wrap(muT))}${BS},y${BS}right) = ${muQT}`,
+        `(uv)' = u${BS},v' + u'${BS},v`,
+        `u = ${Imu},${BS}quad v = y ${BS}qquad ${BS}Rightarrow ${BS}qquad u' = ${dmuT},${BS}quad v' = ${BS}frac{dy}{dx}`,
+        `${BS}frac{d}{dx}${BS}left(${Imu}${BS},y${BS}right) = ${Imu}${BS}frac{dy}{dx} + ${wrap(dmuT)}${BS},y`,
+        text('This is exactly the left side above, so the equation says:'),
+        `${BS}frac{d}{dx}${BS}left(${Imu}${BS},y${BS}right) = ${muQT}`,
       ],
       text: `d/dx(mu y) = ${muQ}`,
     });
