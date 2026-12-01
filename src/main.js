@@ -191,7 +191,6 @@ function press(ins) {
   if (determinant.isOpen() && determinant.key(ins)) return;
   if (stepwiz.isOpen() && stepwiz.key(ins)) return;
   if (explorer.isOpen() && explorer.key(ins)) return;
-  if (lessons && document.body.dataset.view === 'lesson' && lessons.key(ins)) return;   // Enter checks the exercise answer
   if (ins === 'VCALC' || ins === 'VGRAPH') return setView(ins === 'VCALC' ? 'calc' : 'graph');
   if (ins === 'MENU') { deselect(); return menu.isOpen() ? menu.close() : openMenu(); }
   if (menu.isOpen()) { menu.key(ins); return; }
@@ -393,7 +392,7 @@ try { zoomLevel = Number(localStorage.getItem('cas-zoom')) || 1; } catch {}
 hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel;   // A-/A+ also enlarge the wizard steps (for the projector)
 function zoomBy(d) {
   zoomLevel = Math.min(2, Math.max(0.7, Math.round((zoomLevel + d) * 10) / 10));
-  hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel; $('lessonView').style.zoom = zoomLevel;
+  hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel;
   try { localStorage.setItem('cas-zoom', String(zoomLevel)); } catch {}
 }
 const termsOf = () => PROFILES.stpm.calc.items.filter((n) => /^Term/.test(n.l));
@@ -493,23 +492,11 @@ function setView(v) {
   if (v === 'calc') document.body.classList.remove('editing');
   $('vCalc').classList.toggle('on', v === 'calc');
   $('vGraph').classList.toggle('on', v === 'graph');
-  $('vLesson').classList.toggle('on', v === 'lesson');
   if (v === 'graph') { target = inputs[0] || target; requestAnimationFrame(() => graph.resize()); }
   else target = entry;
 }
 $('vCalc').onclick = () => setView('calc');
 $('vGraph').onclick = () => setView('graph');
-// lessons load on first use (the lesson text and the viewer are not part of the start-up code)
-let lessons = null;
-async function openLessons() {
-  if (!lessons) {
-    const { createLessonViewer } = await import('./lessons/viewer.js');
-    lessons = createLessonViewer($('lessonView'), { openWizard: (id, preset) => { setView('calc'); hooks.openWizard(id, preset); }, zoom: zoomBy });
-    $('lessonView').style.zoom = zoomLevel;
-  }
-  deselect(); wiz.close(); closeDialogs(null); setView('lesson');
-}
-$('vLesson').onclick = openLessons;
 
 $('gEdit').onclick = () => {
   const on = document.body.classList.toggle('editing');
