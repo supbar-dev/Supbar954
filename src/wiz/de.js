@@ -341,37 +341,27 @@ export async function deSub(v) {
       note: 'Use the product rule or the chain rule: v is not a constant.',
       blocks: [`${BS}frac{dy}{dx} = ${BS}frac{d}{dx}${BS}left(${YT}${BS}right) = ${dydx}`], text: `dy/dx = ${Yx} + (${Yv}) dv/dx`,
     });
+    const H = await norm(`simplify((${FY})-(${Yx}))`);
+    const rows = [`${dydx} = ${await T(FY)}`, `${coef}${dvdx} = ${await T(H)}`];
+    if (Yv !== '1') rows.push(`${dvdx} = ${color(GREEN, GT)}`);
     steps.push({
-      title: 'Put y and dy/dx into the equation', link: 'Replace y and dy/dx in the original equation by what was just found.',
-      blocks: [`${dydx} = ${await T(FY)}`], text: `${Yx} + (${Yv}) dv/dx = ${FY}`,
+      title: 'Put y and dy/dx into the equation, then solve for dv/dx',
+      link: 'Replace y and dy/dx in the original equation by what was just found. Then move the terms so that dv/dx is on its own.',
+      note: 'Only x and v should be left. If a y were still there, the substitution would not have helped.',
+      blocks: rows, text: `dv/dx = ${G}`,
     });
-    steps.push({
-      title: 'Solve for dv/dx', link: 'Only x and v are left now. Get dv/dx on its own.',
-      note: 'If a y were still left, the substitution would not have helped.',
-      blocks: [`${BS}frac{dv}{dx} = ${color(GREEN, GT)}`], text: `dv/dx = ${G}`,
-    });
-
-    const x0 = hasPt ? await norm(E(v.x0)) : '', y0 = hasPt ? await norm(E(v.y0)) : '';
-    let v0 = '';
-    if (hasPt) {
-      v0 = await norm(`subst(${S},[x,y]=[${x0},${y0}])`);
-      steps.push({ title: 'Change the condition into v', link: 'The given point was for y. In the new variable it becomes a point for v.', blocks: [`v = ${ST} = ${await T(v0)}${BS}quad ${text('when')}${BS}quad x = ${await T(x0)}`], text: `v=${v0} when x=${x0}` });
-    }
 
     const Gy = await norm(`subst(${G},v=y)`);
     let inner = null, kind = '';
-    if (await splitSep(Gy)) { inner = await deSep({ rhs: Gy, x0, y0: v0 }); kind = 'separable'; }
+    if (await splitSep(Gy)) { inner = await deSep({ rhs: Gy, x0: '', y0: '' }); kind = 'separable'; }
     else {
       const a = await norm(`diff(${Gy},y)`), b = await norm(`subst(${Gy},y=0)`);
-      if (!bad(a) && !hasV(a, 'y') && isZ(await norm(`simplify((${Gy})-((${a})*y+(${b})))`))) { inner = await deLin({ p: `-(${a})`, q: b, x0, y0: v0 }); kind = 'linear'; }
+      if (!bad(a) && !hasV(a, 'y') && isZ(await norm(`simplify((${Gy})-((${a})*y+(${b})))`))) { inner = await deLin({ p: `-(${a})`, q: b, x0: '', y0: '' }); kind = 'linear'; }
     }
     if (!inner) throw new Error('After the substitution the equation in v is neither separable nor first-order linear, so these wizards cannot finish it.');
-    steps.push({
-      title: `The equation in v is ${kind}`, link: 'Now there is an equation in x and v only. Look at its type.',
-      blocks: [kind === 'separable' ? `${BS}frac{dv}{dx} = f(x)${BS},g(v)` : `${BS}frac{dv}{dx} + f(x)${BS},v = g(x)`],
-      text: `${kind} equation in v`,
-    });
-    const rest = (kind === 'separable' ? inner.slice(1) : inner).map(toV);
+    // the working for v: the general solution only (the point is used at the end, in x and y), without its own check
+    const rest = (kind === 'separable' ? inner.slice(1) : inner).filter((st) => !/^Check in the differential equation/.test(st.title)).map(toV)
+      .filter((st, i, arr) => !(/^The general solution$/.test(st.title) && /^Solve for/.test(arr[i - 1]?.title || '')));     // not the same answer twice
     steps.push(...rest);
 
     if (inner.answer == null) {
@@ -380,7 +370,7 @@ export async function deSub(v) {
       steps.push({ title: 'Put y back (implicit form)', link: 'Replace v by the substitution.', blocks: [color(GREEN, `${await T(LiS)} = ${await T(Ri || '0')}`)], text: `${LiS} = ${Ri}` });
       return steps;
     }
-    const V = inner.answer;                                   // v as a function of x (and a constant)
+    const V = inner.answer;                                   // v as a function of x (and a constant A or C)
     const VT = await T(V);
     const sols = listItems((await giac(`solve((${S})=(${V}),y)`)).trim()).map((q) => q.replace(/^y=/, '')).filter((q) => q && !bad(q));
     if (!sols.length) {
@@ -389,11 +379,25 @@ export async function deSub(v) {
     }
     const Yf = await norm(sols[0]);
     steps.push({
-      title: 'Put y back', link: `The answer is in v, but the question is in y: replace v by ${plainText(S)} and make y the subject.`,
+      title: 'Put y back: the general solution', link: `The working is in v, but the question is in y: replace v by ${plainText(S)} and make y the subject.`,
       blocks: [`${ST} = ${VT}`, `y = ${color(GREEN, await T(Yf))}`], text: `y = ${Yf}`,
     });
-    const ok = await holds(`diff(${Yf},x)-subst(${F},y=${Yf})`);
-    steps.push({ title: 'Check in the original equation', link: 'Finally, test the answer in the equation we started with.', blocks: [`${BS}frac{dy}{dx} = ${await T(await norm(`diff(${Yf},x)`))}`, okLine(ok, 'Both sides of the original equation are equal ')], text: ok ? 'check ok' : 'check failed' });
+    let Yend = Yf;
+    if (hasPt) {
+      const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
+      const cn = /(^|[^A-Za-z])A([^A-Za-z]|$)/.test(V) ? 'A' : 'C';
+      const cs = listItems((await giac(`solve(subst(${Yf},x=${x0})=${y0},${cn})`)).trim()).map((q) => q.replace(new RegExp(`^${cn}=`), '')).filter((q) => q && !bad(q));
+      if (!cs.length) throw new Error('The condition does not fix the constant (check the point).');
+      const C0 = await norm(cs[0]);
+      steps.push({
+        title: `Use the condition  y = ${await T(y0)}  when x = ${await T(x0)}`, link: 'The question gives a point: put it into the general solution to find the constant.',
+        blocks: [`${await T(y0)} = ${await T(await norm(`subst(${Yf},x=${x0})`))}`, `${cn} = ${color(CC, await T(C0))}`], text: `${cn}=${C0}`,
+      });
+      Yend = await norm(`simplify(subst(${Yf},${cn}=${C0}))`);
+      steps.push({ title: 'The particular solution', link: 'Put the value of the constant back into the general solution.', blocks: [`y = ${color(GREEN, await T(Yend))}`], text: `y = ${Yend}` });
+    }
+    const ok = await holds(`diff(${Yend},x)-subst(${F},y=${Yend})`);
+    steps.push({ title: 'Check in the original equation', link: 'Finally, test the answer in the equation we started with.', blocks: [`${BS}frac{dy}{dx} = ${await T(await norm(`diff(${Yend},x)`))}`, okLine(ok, 'Both sides of the original equation are equal ')], text: ok ? 'check ok' : 'check failed' });
     return steps;
   });
 }
