@@ -267,7 +267,10 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     form.append(el('div', 'adjprog', `Step ${at + 1} of ${steps.length}  ·  ${s.title}`));
     { const lg = legendEl(); if (lg) form.append(lg); }
     // where this step comes from: the result of the previous step, faded, with the reason for the move
-    const pv = at > 0 ? steps[at - 1] : null;
+    const pv0 = at > 0 ? steps[at - 1] : null;
+    // the previous result: its last block, not a colour-key line
+    const pvBlocks = pv0 ? pv0.blocks.filter((b) => !/Colour key/.test(b)) : [];
+    const pv = pv0 && pvBlocks.length ? { ...pv0, blocks: pvBlocks } : null;
     const cs = pv && pv.blocks.length ? connectorOf(s) : { conn: '', rest: s.note || '' };
     if (pv && pv.blocks.length) {
       const from = el('div', 'adjfrom');

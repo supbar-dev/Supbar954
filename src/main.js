@@ -9,6 +9,7 @@ import { latexToGiac } from './latex.js';
 import { mathPress, pasteResult } from './mathinput.js';
 import { buildWizKeys } from './keys.js';
 import { VERSION, openChangelog } from './changelog.js';
+import { initFeedback } from './feedback.js';
 import { buildTeacherKeys, buildTeacherBar, buildTeacherActions } from './teacherkeys.js';
 import { hooks } from './wiz/hooks.js';
 import { PROFILES } from './menutree.js';
@@ -355,6 +356,7 @@ function applyTheme(t) {
   setCurveTheme(t);
   if (typeof buildFnList === 'function' && graph) { buildFnList(); graph.resize(); }
 }
+initFeedback({ soundChip: $('snd'), entry });
 $('ver').textContent = `v${VERSION}`; $('ver').onclick = openChangelog;
 console.info(`Supbar954 v${VERSION}`);
 $('theme').onclick = () => applyTheme(theme === 'dark' ? 'light' : 'dark');

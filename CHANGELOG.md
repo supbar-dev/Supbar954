@@ -8,6 +8,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+
+- **Press feedback and mild motion**: every button sinks and shows a soft ring when pressed (also on the iPad), the entry line glows when something is inserted, tiles and new steps slide in, the connector arrow before a new step draws, and wizards and dialogs open with a quick fade. Light vibration where the device supports it. Motion follows the device's "reduce motion" setting.
+- **Optional key click sound**: the **Sound** chip in the top bar switches it on or off; it is off by default and the choice is remembered.
+
 ### Changed
 
 - **A graphing-calculator look for the whole app**, in light and dark. Light (also for the projector) follows the real calculator: a pale body, black round number and arithmetic keys, white round function keys, red letters for the variables, a blue main action, and a black "bezel" for the top bar and the headers of the working area. Dark keeps the same roles on a charcoal body with a dark screen.

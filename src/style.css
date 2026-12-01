@@ -698,3 +698,33 @@ header .chip.on{background:var(--c-shift);color:#fff}
 #rowops .wfoot .wno,#rowops .rfoot .wno{background:var(--k-white) !important;color:var(--k-white-fg) !important;border-radius:999px;box-shadow:0 3px 0 var(--k-edge)}
 /* the graph view replaces the calculator view (the Teacher layout must not keep it on screen) */
 body[data-view=graph].kb-teacher #calcView{display:none}
+
+/* ============================== feedback and mild motion ============================== */
+.tk,.wk,.tact,.ttopic,.tterm,.ttile,.advbtn,.pbtn,.chip,.xb,#rowops .wfoot .xb{transition:transform .09s ease,box-shadow .12s ease,filter .12s ease,background-color .18s ease,color .18s ease}
+/* a pressed key: it sinks, darkens a little and shows a soft ring */
+.pressed{transform:translateY(2px) scale(.97) !important;filter:brightness(.86);box-shadow:0 1px 0 var(--k-edge),0 0 0 4px color-mix(in srgb,var(--c-shift) 45%,transparent) !important}
+.chip.pressed{box-shadow:0 0 0 3px color-mix(in srgb,var(--c-shift) 45%,transparent) !important}
+/* the entry line glows when something is inserted */
+#entry.flash{animation:entryGlow .35s ease}
+@keyframes entryGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c-shift) 55%,transparent)}40%{box-shadow:0 0 0 5px color-mix(in srgb,var(--c-shift) 40%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+/* tiles appear one after another */
+.ttile{animation:tileIn .22s ease both}
+.ttile:nth-child(2){animation-delay:.03s}.ttile:nth-child(3){animation-delay:.06s}.ttile:nth-child(4){animation-delay:.09s}.ttile:nth-child(5){animation-delay:.12s}.ttile:nth-child(n+6){animation-delay:.15s}
+@keyframes tileIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* the steps board: the new step slides in with a highlight, and the arrow before it draws */
+.pstep.cur{animation:stepIn .32s ease both,stepGlow .9s ease .1s}
+.pconn:has(+ .pstep.cur){animation:connIn .26s ease both}
+@keyframes stepIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes stepGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c-shift) 55%,transparent)}35%{box-shadow:0 0 0 8px color-mix(in srgb,var(--c-shift) 35%,transparent)}100%{box-shadow:0 0 0 3px var(--c-shift)}}
+@keyframes connIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+/* a wizard and the dialogs open with a quick slide and fade */
+#rowops:not([hidden]){animation:dialogIn .2s ease}
+#clog{animation:fadeIn .18s ease}.clogcard{animation:dialogIn .22s ease}
+@keyframes dialogIn{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}   /* 'translate' keeps the dialog's own transform (centring) untouched */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+body.present #rowops:not([hidden]){animation:fadeIn .2s ease}
+/* people who ask their device for less motion get colour changes only */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .pressed{transform:none !important}
+}
