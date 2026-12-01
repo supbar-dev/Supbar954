@@ -433,7 +433,7 @@ body.wiz-open .g3d-canvas{height:clamp(320px,52vh,640px)}
 body.wiz-dock #wizdock:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:230px;overflow-y:auto;background:var(--panel);border-bottom:1px solid var(--line2)}
 body.wiz-dock #wizdock .wtitle{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;font-size:14px;background:linear-gradient(90deg,#1769c9,#7b3fc4);color:#fff}
 body.wiz-dock #wizdock .wform{padding:10px 12px 4px;gap:10px}
-body.wiz-dock #wizdock .wintro{padding:12px 14px;font-size:15px;line-height:1.5;color:var(--fg)}
+body.wiz-dock #wizdock .wintro{padding:14px 16px;font-size:17px;line-height:1.55;color:var(--fg)}
 body.wiz-dock #wizdock .wfoot{padding:8px 12px 10px;flex-wrap:wrap}
 body.wiz-dock #wizdock .wfm{font-size:20px}
 body.wiz-dock #wizdock .rsel{height:38px;font-size:15px}
@@ -500,3 +500,8 @@ body.wiz-keys #rowops .wform{flex:1;min-height:0}
 .xrow.ops8{grid-template-columns:repeat(8,1fr)}
 .xrow.vars6{grid-template-columns:repeat(6,1fr)}
 .bigsym .xb{height:clamp(44px,6.5vh,58px);font-size:22px;border-radius:10px}
+
+/* entry forms: clear, larger labels and hints; a grey example must not look like a typed value */
+#rowops .wfield>.wlabel,#rowops .wfield .wlabel{font-size:19px;font-weight:700;color:var(--fg);margin-bottom:2px;border-left:4px solid var(--acc);padding-left:8px}
+#rowops .wfield>.wnote,#rowops .wfield .wnote{font-size:15px;color:var(--fg);opacity:.75;padding-left:12px}
+#rowops .wform{gap:14px}

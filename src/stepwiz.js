@@ -60,7 +60,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
         inp = document.createElement('math-field');
         inp.className = 'wfm';
         inp.setAttribute('inputmode', 'none'); inp.setAttribute('math-virtual-keyboard-policy', 'manual'); inp.setAttribute('smart-fence', 'true');
-        if (f.placeholder) inp.setAttribute('placeholder', BS + 'text{' + f.placeholder + '}');
+        if (f.placeholder) inp.setAttribute('placeholder', BS + 'text{e.g. ' + f.placeholder + '}');
         // a mathfield can only be configured once it is in the page: do it after the form is attached
         const keep = latexVals[f.key];
         inits.push(() => {
