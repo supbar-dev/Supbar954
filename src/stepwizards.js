@@ -19,6 +19,7 @@ import * as M_T12 from './wiz/topic12.js';
 import * as M_T1318 from './wiz/topic1318.js';
 import * as M_SOLVE from './wiz/solveeq.js';
 import * as M_SER from './wiz/autoseries.js';
+import * as M_T1318B from './wiz/topic1318b.js';
 // more wizard modules are listed in MODULES at the bottom of this file
 const num = numOf;
 
@@ -1365,6 +1366,6 @@ export const ALL_TESTS = [
 
 // ---- wizard modules (src/wiz/*.js): each exports SPECS and TESTS --------------------------------------------
 hooks.partial = partial;
-const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_T12, M_T1318, M_SOLVE, M_SER];
+const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
 for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;   // the colour key (wiz/paint.js) is looked up by id

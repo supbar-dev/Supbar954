@@ -232,14 +232,14 @@ async function htest(v) {
   const mu0 = await num(v.mu0);
   const claim = { two: `${BS}ne`, gt: '>', lt: '<' }[alt];
   steps.push({ title: 'State the hypotheses', note: 'H₀ is the claim to be tested (always "="). H₁ says how the true value differs: ≠ (two-tailed), > or < (one-tailed).', blocks: [`H_{0}: ${kind === 'prop' ? 'p' : BS + 'mu'} = ${r(mu0)}`, `H_{1}: ${kind === 'prop' ? 'p' : BS + 'mu'} ${claim} ${r(mu0)}`, `${BS}alpha = ${r(alpha)}`], text: 'hypotheses' });
-  let stat, sd, dfT = null;
+  let stat, sd, dfT = null, sample = null;
   if (kind === 'prop') {
     const x = await num(v.a), n = await num(v.b), ph = x / n;
     sd = Math.sqrt((mu0 * (1 - mu0)) / n); stat = (ph - mu0) / sd;
     steps.push({ title: 'The test statistic', note: 'Normal approximation: under H₀, p̂ ~ N(p₀, p₀q₀/n).', blocks: [`${BS}hat{p} = ${BS}frac{${r(x)}}{${r(n)}} = ${r(ph, 5)}`, `z = ${BS}frac{${BS}hat{p} - p_{0}}{${BS}sqrt{p_{0}(1-p_{0})/n}} = ${BS}frac{${r(ph, 5)} - ${r(mu0)}}{${r(sd, 5)}} = ${ans(r(stat, 4))}`], text: `z=${stat}` });
   } else {
     const xbar = await num(v.a), s = await num(v.b), n = await num(v.c);
-    sd = s / Math.sqrt(n); stat = (xbar - mu0) / sd; dfT = kind === 't' ? n - 1 : null;
+    sd = s / Math.sqrt(n); stat = (xbar - mu0) / sd; dfT = kind === 't' ? n - 1 : null; sample = { xbar, s, n };
     steps.push({ title: 'The test statistic', note: kind === 't' ? 'σ unknown: use t = (x̄ − μ₀)/(s/√n) with n − 1 degrees of freedom.' : 'σ known: z = (x̄ − μ₀)/(σ/√n).', blocks: [`${kind === 't' ? 't' : 'z'} = ${BS}frac{${BS}bar{x} - ${BS}mu_{0}}{${kind === 't' ? 's' : BS + 'sigma'}/${BS}sqrt{n}} = ${BS}frac{${r(xbar)} - ${r(mu0)}}{${r(s)}/${BS}sqrt{${r(n)}}} = ${ans(r(stat, 4))}`, dfT ? `${text('degrees of freedom')} = ${dfT}` : ' '].filter((x) => x.trim()), text: `stat=${stat}` });
   }
   const cdf = (x) => (dfT ? S.pt(x, dfT) : S.pnorm(x)), q = (p) => (dfT ? S.qt(p, dfT) : S.qnorm(p));
@@ -248,6 +248,27 @@ async function htest(v) {
   const reject = alt === 'two' ? Math.abs(stat) > crit : alt === 'gt' ? stat > crit : stat < crit;
   steps.push({ title: 'The critical region and the p-value', note: 'Reject H₀ if the statistic is in the critical region, equivalently if the p-value is smaller than α.', blocks: [alt === 'two' ? `${text('critical values')}: ${BS}pm ${r(crit, 4)}` : `${text('critical value')}: ${r(crit, 4)}`, `${text('p-value')} = ${r(pval, 5)}`], text: `crit=${crit}, p=${pval}` });
   steps.push({ title: 'Decision and conclusion', blocks: [`${text(reject ? 'The statistic is in the critical region (p < α): reject H0.' : 'The statistic is not in the critical region (p > α): do not reject H0.')}`, text(reject ? `There is sufficient evidence at the ${r(alpha * 100, 2)} percent level to support the alternative hypothesis.` : `There is insufficient evidence at the ${r(alpha * 100, 2)} percent level to support the alternative hypothesis.`)].map((x) => x), text: reject ? 'reject H0' : 'do not reject H0' });
+  if ((v.n2 || '').trim() && sample) {
+    // the same x-bar and s with another sample size: the standard error changes, so the conclusion can too
+    const n2 = Math.round(await num(v.n2));
+    if (n2 < 2) throw new Error('The second sample size must be at least 2.');
+    const one = (nn) => {
+      const se = sample.s / Math.sqrt(nn), st = (sample.xbar - mu0) / se, df = kind === 't' ? nn - 1 : null;
+      const cd = (x) => (df ? S.pt(x, df) : S.pnorm(x)), qq = (pp) => (df ? S.qt(pp, df) : S.qnorm(pp));
+      const cr = alt === 'two' ? qq(1 - alpha / 2) : alt === 'gt' ? qq(1 - alpha) : qq(alpha);
+      const pv = alt === 'two' ? 2 * (1 - cd(Math.abs(st))) : alt === 'gt' ? 1 - cd(st) : cd(st);
+      const rj = alt === 'two' ? Math.abs(st) > cr : alt === 'gt' ? st > cr : st < cr;
+      return { nn, se, st, cr, pv, rj };
+    };
+    const A = one(sample.n), B = one(n2);
+    const row = (o) => [String(o.nn), r(o.se, 4), r(o.st, 3), alt === 'two' ? `${BS}pm ${r(o.cr, 3)}` : r(o.cr, 3), r(o.pv, 4), text(o.rj ? 'reject H0' : 'do not reject H0')];
+    steps.push({
+      title: 'What if the sample size were different?', link: 'Same x̄ and s, another n: does the conclusion change?',
+      note: 'The standard error s/√n shrinks as n grows. The SAME difference x̄ − μ₀ then counts for more, so a larger sample can reject H₀ where a small one cannot. A small sample is a weak test: failing to reject does not prove H₀ true.',
+      blocks: [table(['n', 'SE', kind === 't' ? 't' : 'z', text('critical'), text('p-value'), text('decision')], [row(A), row(B)])],
+      text: `n=${A.nn}: ${A.rj ? 'reject' : 'keep'} H0; n=${B.nn}: ${B.rj ? 'reject' : 'keep'} H0`,
+    });
+  }
   const lo = Math.min(-4, stat - 1), hi = Math.max(4, stat + 1);
   const pdfn = dfT ? (x) => Math.exp(S.lgamma((dfT + 1) / 2) - S.lgamma(dfT / 2)) / Math.sqrt(dfT * Math.PI) * (1 + (x * x) / dfT) ** (-(dfT + 1) / 2) : S.dnorm;
   const fills = [];
@@ -291,7 +312,7 @@ export const SPECS = {
   normal: { title: 'Normal distribution', intro: 'Standardise and find a probability, or find x from a probability (inverse normal), with a shaded graph.', fields: [num1('mu', 'Mean μ =', '50'), num1('sd', 'Standard deviation σ =', '8'), sel('mode', 'Find', [['between', 'P(a < X < b)'], ['below', 'P(X < b)'], ['above', 'P(X > a)'], ['inv', 'x for a given probability']], 'between'), opt(num1('a', 'a =', '45')), opt(num1('b', 'b =', '60')), opt(num1('p', 'Probability  (inverse only)', '0.9')), opt(sel('side', 'Inverse: the probability is', [['below', 'below x:  P(X < x)'], ['above', 'above x:  P(X > x)']], 'below'))], example: { mu: '50', sd: '8', mode: 'between', a: '45', b: '60' }, build: normalDist },
   pdf: { title: 'Continuous random variable (pdf)', intro: 'Find k, the mean, variance, cumulative distribution and median of a pdf on an interval.', fields: [num1('f', 'f(x) =', 'k x (2 - x)', 'may contain k'), num1('a', 'From x =', '0'), num1('b', 'To x =', '2')], example: { f: 'k*x*(2-x)', a: '0', b: '2' }, build: pdf },
   ci: { title: 'Confidence interval', intro: 'For a mean (σ known, or σ estimated with the t-distribution) or a proportion.', fields: [sel('kind', 'Interval for', [['zmean', 'a mean, σ known (z)'], ['tmean', 'a mean, σ unknown (t)'], ['prop', 'a proportion']], 'zmean'), num1('conf', 'Confidence level', '0.95'), num1('a', 'x̄  (or number of successes)', '52.4'), num1('b', 'σ or s  (or sample size n for a proportion)', '6'), opt(num1('c', 'Sample size n  (means only)', '36'))], example: { kind: 'zmean', conf: '0.95', a: '52.4', b: '6', c: '36' }, build: ci },
-  htest: { title: 'Hypothesis test', intro: 'Hypotheses, test statistic, critical region, p-value and conclusion, with a graph.', fields: [sel('kind', 'Test for', [['z', 'a mean, σ known (z)'], ['t', 'a mean, σ unknown (t)'], ['prop', 'a proportion']], 'z'), num1('mu0', 'H₀ value  (μ₀ or p₀)', '50'), sel('alt', 'H₁', [['two', '≠  (two-tailed)'], ['gt', '>  (upper tail)'], ['lt', '<  (lower tail)']], 'two'), num1('alpha', 'Significance level α', '0.05'), num1('a', 'x̄  (or number of successes)', '52.4'), num1('b', 'σ or s  (or sample size for a proportion)', '6'), opt(num1('c', 'Sample size n  (means only)', '36'))], example: { kind: 'z', mu0: '50', alt: 'two', alpha: '0.05', a: '52.4', b: '6', c: '36' }, build: htest },
+  htest: { title: 'Hypothesis test', intro: 'Hypotheses, test statistic, critical region, p-value and conclusion, with a graph.', fields: [sel('kind', 'Test for', [['z', 'a mean, σ known (z)'], ['t', 'a mean, σ unknown (t)'], ['prop', 'a proportion']], 'z'), num1('mu0', 'H₀ value  (μ₀ or p₀)', '50'), sel('alt', 'H₁', [['two', '≠  (two-tailed)'], ['gt', '>  (upper tail)'], ['lt', '<  (lower tail)']], 'two'), num1('alpha', 'Significance level α', '0.05'), num1('a', 'x̄  (or number of successes)', '52.4'), num1('b', 'σ or s  (or sample size for a proportion)', '6'), opt(num1('c', 'Sample size n  (means only)', '36')), opt(num1('n2', 'Compare with another sample size n', '64', 'Same x̄ and s: see how the conclusion depends on n'))], example: { kind: 'z', mu0: '50', alt: 'two', alpha: '0.05', a: '52.4', b: '6', c: '36', n2: '' }, build: htest },
   regression: { title: 'Correlation and regression', intro: "Working table, r, the line y on x, a prediction, Spearman's rank correlation and a scatter graph.", fields: [num1('xs', 'x values', '1, 2, 3, 4, 5, 6'), num1('ys', 'y values', '2.1, 3.9, 6.2, 7.8, 10.1, 12.2'), opt(num1('x0', 'Predict y at x = (optional)', '3.5'))], example: { xs: '1,2,3,4,5,6', ys: '2.1,3.9,6.2,7.8,10.1,12.2', x0: '3.5' }, build: regression },
 };
 
@@ -302,6 +323,6 @@ export const TESTS = [
   ['normal', { mu: '50', sd: '8', mode: 'between', a: '45', b: '60' }], ['normal', { mu: '50', sd: '8', mode: 'below', b: '60' }], ['normal', { mu: '50', sd: '8', mode: 'above', a: '55' }], ['normal', { mu: '50', sd: '8', mode: 'inv', p: '0.9', side: 'below' }],
   ['pdf', { f: 'k*x*(2-x)', a: '0', b: '2' }], ['pdf', { f: '3/8*x^2', a: '0', b: '2' }],
   ['ci', { kind: 'zmean', conf: '0.95', a: '52.4', b: '6', c: '36' }], ['ci', { kind: 'tmean', conf: '0.95', a: '52.4', b: '6', c: '16' }], ['ci', { kind: 'prop', conf: '0.95', a: '45', b: '120', c: '' }],
-  ['htest', { kind: 'z', mu0: '50', alt: 'two', alpha: '0.05', a: '52.4', b: '6', c: '36' }], ['htest', { kind: 't', mu0: '50', alt: 'gt', alpha: '0.05', a: '52.4', b: '6', c: '16' }], ['htest', { kind: 'prop', mu0: '0.4', alt: 'lt', alpha: '0.05', a: '45', b: '120', c: '' }],
+  ['htest', { kind: 'z', mu0: '50', alt: 'two', alpha: '0.05', a: '52.4', b: '6', c: '36' }], ['htest', { kind: 't', mu0: '500', alt: 'two', alpha: '0.05', a: '498', b: '4', c: '16', n2: '64' }], ['htest', { kind: 't', mu0: '50', alt: 'gt', alpha: '0.05', a: '52.4', b: '6', c: '16' }], ['htest', { kind: 'prop', mu0: '0.4', alt: 'lt', alpha: '0.05', a: '45', b: '120', c: '' }],
   ['regression', { xs: '1,2,3,4,5,6', ys: '2.1,3.9,6.2,7.8,10.1,12.2', x0: '3.5' }], ['regression', { xs: '1,2,3,4,5', ys: '5,3,4,1,2', x0: '' }],
 ];
