@@ -160,10 +160,17 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     };
     return w;
   }
+  // the Example button: a wizard can give `examples: [ {...}, {...} ]`; each tap fills the next one (then starts again)
+  let exIdx = 0;
   function example() {
-    for (const [k, v] of Object.entries(spec.example || {})) {
-      const inp = host.querySelector(`[data-key="${k}"]`);
-      if (!inp) continue;
+    const list = spec.examples || (spec.example ? [spec.example] : []);
+    if (!list.length) return;
+    const ex = list[exIdx++ % list.length];
+    for (const inp of host.querySelectorAll('[data-key]')) {
+      const k = inp.dataset.key;
+      const has = Object.prototype.hasOwnProperty.call(ex, k);
+      if (!has && (inp.tagName === 'SELECT' || !spec.examples)) continue;       // only a list of examples clears the other boxes
+      const v = has ? ex[k] : '';
       if (inp._set) { inp._set(v); continue; }
       if (inp.tagName === 'MATH-FIELD') inp.setValue(v, { format: 'ascii-math' }); else inp.value = v;
     }
@@ -403,7 +410,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     onDone(items);
   }
 
-  function open(s, pre = {}) { box.classList.remove('leaving'); if (dock) dock.classList.remove('leaving'); spec = s; preset = pre; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
+  function open(s, pre = {}) { box.classList.remove('leaving'); if (dock) dock.classList.remove('leaving'); spec = s; exIdx = 0; preset = pre; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
   function close() {
     if (presenting) endPresent();
     const was = stage !== null;

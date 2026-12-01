@@ -18,6 +18,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Differential equations by a given substitution**: for dy/dx = F(x, y) with a substitution such as v = y/x, v = x + y or v = 1/y. It writes y in terms of v, differentiates (product or chain rule), replaces y and dy/dx, solves for dv/dx, changes a given condition into v, then solves the equation in v with the separable or linear working and puts y back, with a check in the original equation.
 
+- **The Example button cycles through several examples** (a wizard can list as many as it likes; each tap fills the next one). The differential equation wizards have six to eight each, with different kinds of functions (powers, exponentials, trigonometric, logarithmic results, with and without a given point).
+
 ### Changed
 
 - **A graphing-calculator look for the whole app**, in light and dark. Light (also for the projector) follows the real calculator: a pale body, black round number and arithmetic keys, white round function keys, red letters for the variables, a blue main action, and a black "bezel" for the top bar and the headers of the working area. Dark keeps the same roles on a charcoal body with a dark screen.

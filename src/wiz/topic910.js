@@ -588,7 +588,7 @@ async function volume(v) {
 }
 
 // ---- differential equations ---------------------------------------------------------------------------------------------------------------------------------------------
-const cx = async (m) => { const t = await texOf(await norm(`(${m})*x`)); return t; };
+const cx = async (m) => (await texOf(await norm(`(${m})*x`))).replace(/([\da-z}])\s*\\cdot\s*(?=[a-z])/g, '$1 ');
 async function de2nd(v) {
   return inRadians(async () => {
     const a = await norm(E(v.a)), b = await norm(E(v.b)), c = await norm(E(v.c));
@@ -606,7 +606,7 @@ async function de2nd(v) {
     else if (sg === '0') { gen = `y = (A + Bx) e^{${await cx(rs[0])}}`; steps.push({ title: 'The repeated root', blocks: [`m = ${await texOf(rs[0])}`], text: `m=${rs[0]}` }); }
     else {
       const al = await norm(`-(${b})/(2*(${a}))`), be = await norm(`sqrt(-(${D}))/(2*abs(${a}))`);
-      gen = `y = e^{${await cx(al)}}(A${BS}cos(${await cx(be)}) + B${BS}sin(${await cx(be)}))`;
+      gen = `y = ${isZ(al) ? '' : `e^{${await cx(al)}}`}(A${BS}cos(${await cx(be)}) + B${BS}sin(${await cx(be)}))`;
       steps.push({ title: 'The complex roots  α ± iβ', blocks: [`m = ${await texOf(al)} ${BS}pm ${await texOf(be)}i,${BS}quad ${BS}alpha = ${await texOf(al)},${BS}quad ${BS}beta = ${await texOf(be)}`], text: `alpha=${al}, beta=${be}` });
     }
     steps.push({ title: 'The general solution', note: sg === '1' ? 'y = A e^{m₁x} + B e^{m₂x}' : sg === '0' ? 'y = (A + Bx) e^{mx}' : 'y = e^{αx}(A cos βx + B sin βx)', blocks: [color(GREEN, gen)], text: gen });
@@ -878,28 +878,37 @@ export const SPECS = {
     title: 'Differential equation  (separable)',
     intro: 'Separates the variables in dy/dx = f(x)g(y), integrates both sides, and uses a given point to find the constant.',
     fields: [expr('rhs', 'dy/dx =', 'x y', 'a product of a function of x and a function of y'), opt(expr('x0', 'x of a condition (optional)', '0')), opt(expr('y0', 'y of the condition (optional)', '2'))],
-    example: { rhs: 'x*y', x0: '0', y0: '2' },
+    examples: [
+      { rhs: 'x*y', x0: '0', y0: '2' }, { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }, { rhs: 'x/y', x0: '1', y0: '2' }, { rhs: 'y*(1-y)', x0: '0', y0: '1/2' },
+      { rhs: 'exp(x-y)', x0: '0', y0: '0' }, { rhs: 'cos(x)*y^2', x0: '0', y0: '1' }, { rhs: '(y+1)/(x^2)', x0: '1', y0: '1' }, { rhs: 'y*sin(x)', x0: '', y0: '' },
+    ],
     build: deSep,
   },
   delin: {
     title: 'Differential equation  (first-order linear)',
     intro: 'dy/dx + f(x) y = g(x) with the integrating factor, and the particular solution when a point is given.',
     fields: [expr('p', 'f(x) =', '2/x'), expr('q', 'g(x) =', 'x'), opt(expr('x0', 'x of a condition (optional)', '1')), opt(expr('y0', 'y of the condition (optional)', '2'))],
-    example: { p: '2/x', q: 'x', x0: '1', y0: '2' },
+    examples: [
+      { p: '2/x', q: 'x', x0: '1', y0: '2' }, { p: '1', q: 'exp(-x)', x0: '', y0: '' }, { p: '2', q: '4*x', x0: '0', y0: '1' }, { p: '1/x', q: 'exp(x)', x0: '1', y0: '0' },
+      { p: '2*x', q: 'x', x0: '', y0: '' }, { p: '-2*x', q: 'x', x0: '0', y0: '1' },
+    ],
     build: deLin,
   },
   desub: {
     title: 'Differential equation  (by a substitution)',
     intro: 'Rewrites dy/dx = F(x, y) with a given substitution such as v = y/x or v = x + y, solves the new equation in v (separable or linear), then puts y back.',
     fields: [expr('rhs', 'dy/dx =', '(x+y)/x', 'the right-hand side, in x and y'), expr('sub', 'Substitution  v =', 'y/x', 'a function of x and y, for example y/x, x + y, 1/y or y²'), opt(expr('x0', 'x of a condition (optional)', '1')), opt(expr('y0', 'y of the condition (optional)', '2'))],
-    example: { rhs: '(x+y)/x', sub: 'y/x', x0: '1', y0: '2' },
+    examples: [
+      { rhs: '(x+y)/x', sub: 'y/x', x0: '1', y0: '2' }, { rhs: '(x+y)^2', sub: 'x+y', x0: '0', y0: '0' }, { rhs: 'x*y^2-y', sub: '1/y', x0: '', y0: '' },
+      { rhs: '(x^2+y^2)/(x*y)', sub: 'y/x', x0: '', y0: '' }, { rhs: '(y^2-2*x*y)/(x^2)', sub: 'y/x', x0: '', y0: '' }, { rhs: '(x+y+1)^2', sub: 'x+y+1', x0: '0', y0: '0' },
+    ],
     build: deSub,
   },
   de2: {
     title: 'Second-order equation  (a y″ + b y′ + c y = 0)',
     intro: 'The auxiliary equation, the type of roots and the general solution.',
     fields: [expr('a', 'a =', '1'), expr('b', 'b =', '-3'), expr('c', 'c =', '2')],
-    example: { a: '1', b: '-3', c: '2' },
+    examples: [{ a: '1', b: '-3', c: '2' }, { a: '1', b: '-2', c: '1' }, { a: '1', b: '2', c: '5' }, { a: '4', b: '0', c: '9' }, { a: '2', b: '3', c: '-2' }, { a: '1', b: '0', c: '-4' }],
     build: de2nd,
   },
 };
