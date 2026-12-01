@@ -29,13 +29,13 @@ const stpmCalc = [
   M('Term 1  Algebra & Geometry', [
     M('1  Functions & Equations', [
       H('Equations & inequalities'), W('Solve any equation', 'solveeq'), W('Quadratic equation', 'quadratic'), W('Inequality  (sign analysis)', 'ineq'), W('Modulus  |A|', 'modulus'), W('Exponential & logarithmic', 'explog'),
-      H('Polynomials & fractions'), W('Remainder & factor theorem', 'remainder'), W('Partial fractions', 'partial'),
+      H('Polynomials & fractions'), W('Remainder & factor theorem', 'remainder'), W('Unknown constants (remainder / factor theorem)', 'remunknown'), W('Partial fractions', 'partial'),
       H('Functions'), W('Composite functions  f∘g', 'composite'), W('Inverse function  f⁻¹', 'inverse'),
     ]),
     M('2  Sequences & Series', [
       H('Progressions'), W('Arithmetic progression', 'ap'), W('Geometric progression', 'gp'), W('Find a and d (or r) from two terms', 'twoterms'),
-      H('Series'), W('Sigma notation  Σ', 'sigma'),
-      H('Binomial expansion'), W('(a + b)ⁿ  for whole n', 'binomialint'), W('Binomial series  (a + bx)ⁿ', 'binomialseries'),
+      H('Series'), W('Sigma notation  Σ', 'sigma'), W('Proof by mathematical induction', 'induction'),
+      H('Binomial expansion'), W('(a + b)ⁿ  for whole n', 'binomialint'), W('Binomial series  (a + bx)ⁿ', 'binomialseries'), W('Series of a quotient or product  (binomial)', 'autoseries'),
     ]),
     M('3  Matrices', [
       H('Determinant & inverse'),
@@ -57,7 +57,7 @@ const stpmCalc = [
     M('6  Vectors', [
       H('Vectors'), W('Products and projection  (a·b, a×b, ...)', 'vecops'),
       H('Lines and planes'), W('Vector equation of a line  (3D graph)', 'vecline'), W('Vector equation of a plane  (3D graph)', 'vecplane'),
-      W('Position of two lines', 'linerel'), W('A line and a plane', 'lineplane'), W('Two planes', 'planeplane'), W('Distances', 'vecdist'),
+      W('Position of two lines', 'linerel'), W('Dividing a line in a ratio', 'vecratio'), W('A line and a plane', 'lineplane'), W('Two planes', 'planeplane'), W('Distances', 'vecdist'),
       A('Explore lines and planes in 3D', 'explore3d'),
     ]),
   ]),

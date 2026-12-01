@@ -13,7 +13,8 @@ const plot = (scene) => (box) => { createPlot2D(box).setScene(scene); };
 async function conicCoeffs(src) {
   const i = src.indexOf('=');
   const l = i < 0 ? src : src.slice(0, i), r = i < 0 ? '0' : src.slice(i + 1);
-  const e = await norm(`expand((${l})-(${r || '0'}))`);
+  // clear any denominators first (x^2/9 + y^2/4 = 1 becomes 4x^2 + 9y^2 - 36 = 0): coeff() cannot read a fraction
+  const e = await norm(`expand(numer(normal(expand((${l})-(${r || '0'})))))`);
   const cf = async (px, py) => norm(`coeff(coeff(${e},x,${px}),y,${py})`);
   const [A, B, C, D, F, XY] = await Promise.all([cf(2, 0), cf(0, 2), cf(1, 0), cf(0, 1), cf(0, 0), cf(1, 1)]);
   const rebuilt = `(${A})*x^2+(${B})*y^2+(${XY})*x*y+(${C})*x+(${D})*y+(${F})`;
@@ -179,6 +180,38 @@ async function parametric(v) {
       blocks: [`${await texOf(cart)} = 0`], text: `cartesian: ${cart} = 0`,
     });
   } else steps.push({ title: 'Eliminate the parameter t', note: 'The parameter could not be eliminated automatically for this pair.', blocks: [text('no simple Cartesian equation found')], text: 'no cartesian form' });
+  if (cart) {
+    let conicEq = cart;
+    try {
+      // a square root in the relation (y = 2 sqrt(9 - (x-3)^2)): square both sides to get a conic, and keep the sign condition
+      const sm = cart.match(/sqrt\(((?:[^()]|\([^()]*\))*)\)/);
+      if (sm) {
+        const B = sm[1];
+        const rr = await norm(`subst(${cart},sqrt(${B})=qq)`);
+        const P = await norm(`subst(${rr},qq=0)`), Q = await norm(`coeff(${rr},qq,1)`);
+        if (!isZ(Q) && (await norm(`normal((${rr})-(${P})-(${Q})*qq)`)) === '0') {
+          const sq = await norm(`expand(numer(normal((${P})^2-(${Q})^2*(${B}))))`);
+          const Qn = await numOf(Q);
+          const side = Qn < 0 ? BS + 'ge' : BS + 'le';
+          steps.push({
+            title: 'Remove the square root by squaring', link: 'A conic equation has no square root: square both sides',
+            note: 'Squaring can bring in a second half of the curve (the other sign of the square root). The original relation only has the half where the left side has the sign of the square root, so keep that condition.',
+            blocks: [`${await texOf(P)} = ${await texOf(await norm(`-(${Q})`))}${BS}sqrt{${await texOf(B)}}`, `\left(${await texOf(P)}\right)^{2} = ${await texOf(await norm(`(${Q})^2*(${B})`))}`.split('\left').join(BS + 'left').split('\right').join(BS + 'right'), `${await texOf(sq)} = 0${BS}quad ${text('with')}${BS}; ${await texOf(P)} ${side} 0`], text: `squared: ${sq} = 0`,
+          });
+          conicEq = sq;
+        }
+      }
+    } catch { /* leave the relation as it is */ }
+    try {
+      // is it a conic? reuse the conic wizard: identify, complete the square, standard form, properties (not its first and last steps)
+      const cs = await conic({ eq: `${conicEq}=0` });
+      const keep = cs.slice(1, -1);
+      if (keep.length) {
+        steps.push({ title: 'Which curve is it?', link: 'The Cartesian equation is of second degree: it is a conic section', note: 'Identify the conic, complete the square, and read off the vertex (or centre) and the focus.', blocks: [`${await texOf(conicEq)} = 0`], text: 'identify the curve' });
+        steps.push(...keep);
+      }
+    } catch { /* not a conic (a line, or a higher-degree curve): nothing to add */ }
+  }
   const dxdt = await norm(`diff(${X},t)`), dydt = await norm(`diff(${Y},t)`);
   const dydx = await norm(`simplify((${dydt})/(${dxdt}))`);
   steps.push({
@@ -187,20 +220,40 @@ async function parametric(v) {
   });
   const d2 = await norm(`simplify(diff(${dydx},t)/(${dxdt}))`);
   steps.push({ title: 'The second derivative', note: 'd²y/dx² = d/dt(dy/dx) ÷ (dx/dt).', blocks: [`${BS}frac{d^{2}y}{dx^{2}} = ${BS}frac{d}{dt}${BS}left(${BS}frac{dy}{dx}${BS}right) ${BS}div ${BS}frac{dx}{dt} = ${color(GREEN, await texOf(d2))}`], text: `d2y/dx2 = ${d2}` });
-  // graph
-  const lo = t0 ? await numOf(t0) : -3, hi = t1 ? await numOf(t1) : 3;
+  // the picture first (the exam asks to sketch from the parametric form): a table of points, then the curve with its direction
+  const loS = (t0 || '').trim() || '-3', hiS = (t1 || '').trim() || '3';
+  const lo = await numOf(loS), hi = await numOf(hiS);
   const fxf = toFunction(X, 't'), fyf = toFunction(Y, 't');
-  const pts = [];
-  for (let i = 0; i <= 200; i++) { const t = lo + ((hi - lo) * i) / 200; const x = fxf(t), y = fyf(t); if (Number.isFinite(x) && Number.isFinite(y)) pts.push([x, y]); }
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  if (xs.length) {
-    const hw = Math.max((Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2, 1) * 1.3, cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
-    const t = t0 && !t1 ? lo : (lo + hi) / 2;
-    steps.push({
-      title: 'Graph of the curve', note: `t from ${fx(lo)} to ${fx(hi)}. The marked point is at t = ${fx(t)}.`, blocks: [`x = ${XT},${BS}quad y = ${YT}`],
-      widget: plot({ param: [{ x: fxf, y: fyf, t0: lo, t1: hi, color: '#1769c9' }], points: [{ p: [fxf(t), fyf(t)], label: `t = ${fx(t)}`, color: '#e8590c' }], view: { xmin: cx - hw * 1.5, xmax: cx + hw * 1.5, ymin: cy - hw, ymax: cy + hw } }), text: 'graph',
+  const visual = [];
+  const samp = [], rowsT = [];
+  for (let i = 0; i <= 5; i++) {
+    const ti = await norm(`(${loS})+((${hiS})-(${loS}))*${i}/5`);
+    const xi = await norm(`subst(${X},t=${ti})`), yi = await norm(`subst(${Y},t=${ti})`);
+    const tn = lo + ((hi - lo) * i) / 5;
+    rowsT.push(`${await texOf(ti)} & ${await texOf(xi)} & ${await texOf(yi)}`);
+    samp.push({ t: tn, p: [fxf(tn), fyf(tn)] });
+  }
+  if (samp.every((q) => q.p.every(Number.isFinite))) {
+    visual.push({
+      title: 'Table of points', link: 'To sketch a curve from its parametric equations, choose values of t and plot the points',
+      note: 'Choose several values of t, work out x and y for each, and plot the points in the order of increasing t. At least five points make a good sketch.',
+      blocks: [`${BS}begin{array}{c|cc} t & x & y ${BS}${BS} ${BS}hline ${rowsT.join(` ${BS}${BS} `)} ${BS}end{array}`], text: 'table of points',
     });
   }
+  const pts = [];
+  for (let i = 0; i <= 200; i++) { const tt = lo + ((hi - lo) * i) / 200; const x = fxf(tt), y = fyf(tt); if (Number.isFinite(x) && Number.isFinite(y)) pts.push([x, y]); }
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  if (xs.length) {
+    const hw = Math.max((Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2, 1) * 1.3, cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    const dt = (hi - lo) / 14;   // long enough for the arrowhead to show the direction
+    const arrows = samp.slice(0, 5).filter((q) => q.p.every(Number.isFinite)).map((q) => ({ a: q.p, b: [fxf(q.t + dt), fyf(q.t + dt)], color: '#e8590c', arrow: true })).filter((s) => s.b.every(Number.isFinite));
+    visual.push({
+      title: 'Sketch the curve and show the direction', link: 'Join the points in order of increasing t: the arrows show which way the point moves',
+      note: `t runs from ${fx(lo)} to ${fx(hi)}. The orange arrows show the direction in which the point moves as t increases (the orientation of the curve).`, blocks: [`x = ${XT},${BS}quad y = ${YT},${BS}quad ${fx(lo)} ${BS}le t ${BS}le ${fx(hi)}`],
+      widget: plot({ param: [{ x: fxf, y: fyf, t0: lo, t1: hi, color: '#1769c9' }], points: samp.filter((q) => q.p.every(Number.isFinite)).map((q, k) => ({ p: q.p, label: `t = ${fx(q.t)}`, color: k === 0 ? '#1e8e3e' : '#e8590c' })), segments: arrows, view: { xmin: cx - hw * 1.5, xmax: cx + hw * 1.5, ymin: cy - hw, ymax: cy + hw } }), text: 'graph',
+    });
+  }
+  steps.splice(1, 0, ...visual);
   return steps;
 }
 

@@ -169,3 +169,8 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 
 ## Lessons: tried and dropped (2026-12-01)
 - An interactive-lessons layer on top of the wizards (lesson text, worked examples opening the wizard, CAS-checked exercises) was piloted with integration by parts, then dropped by the user: it did not add enough over the wizards and existing textbooks. Do not propose it again unless asked. The code is in git history (commit e4e7026, reverted).
+
+## Term 1 concept pass (2026-12-01, new syllabus only)
+- Source: new-syllabus Sem 1 trial papers (Muar, Seremban) in Dropbox/Maths T Trial Papers/Sem 1 New Syllabus/2026. New module `src/wiz/topic1c.js`: `inverse` (overrides the old one: domain, one-to-one, range, f-inverse domain/range, axis points, mirror graph), `induction` (sums and divisibility), `remunknown`, `vecratio`. `parametric` (topic5.js) now: table of points, sketch with direction arrows, squaring step for a sqrt relation, then the conic wizard's identify/standard form/properties steps. `conicCoeffs` clears denominators first.
+- Gotchas: `norm()` re-expands factored results, so use `factorG` (raw `factor`) to show a factorisation; Giac prints big integers as `n=n`, so split on `=` and use BigInt for exact divisibility tests; plot2d `curves[].dash` must be an array (a boolean aborts the whole draw).
+- Not done in Term 1 (exam items seen but left): vector figure questions where the student builds position vectors from a picture (only the section formula and perpendicular condition are automated), three planes with a common line, matrices (adjoint, inverse and solve exist), and a concept pass on the older wizards quadratic, ineq, modulus, explog, composite, ap, gp, sigma, matops, cx*.
