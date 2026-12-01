@@ -9,6 +9,7 @@ import { toFunction } from '../tofn.js';
 import { realRoots } from './topic1b.js';
 import { hooks } from './hooks.js';
 import { withLinks } from './links.js';
+import { deSep, deLin } from './de.js';
 import katex from 'katex';
 
 // the same object always has the same colour, from the first step to the last:  u blue, dv orange, du purple, v teal
@@ -587,68 +588,6 @@ async function volume(v) {
 }
 
 // ---- differential equations ---------------------------------------------------------------------------------------------------------------------------------------------
-async function deSep(v) {
-  return inRadians(async () => {
-    const h = await norm(E(v.rhs));
-    const hT = await texOf(h);
-    const steps = [];
-    steps.push({ title: 'The differential equation', blocks: [`${BS}frac{dy}{dx} = ${hT}`], text: `dy/dx = ${h}` });
-    // find f(x) g(y) = h
-    let fx0 = null, gy = null;
-    for (const y0 of ['1', '2', '3']) {
-      const fxx = await norm(`subst(${h},y=${y0})`);
-      if (isZ(fxx)) continue;
-      const gyy = await norm(`simplify((${h})/(${fxx}))`);
-      if (isZ(await norm(`simplify((${h})-(${fxx})*(${gyy}))`)) && !/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(gyy)) { fx0 = await norm(`simplify(${fxx}/(${await norm(`subst(${gyy},y=${y0})`)}))`); gy = gyy; break; }
-    }
-    if (fx0 === null) throw new Error('This equation is not separable as f(x)·g(y). Try the first-order linear wizard.');
-    const g = await norm(`simplify(${h}/(${fx0}))`);
-    steps.push({ title: 'Separate the variables', note: 'Write dy/dx = f(x) g(y), then collect the y terms with dy and the x terms with dx.', blocks: [`${BS}frac{dy}{dx} = ${wrap(await texOf(fx0))}${BS}cdot ${wrap(await texOf(g))} ${BS}Rightarrow ${BS}frac{1}{${await texOf(g)}}${BS},dy = ${await texOf(fx0)}${BS},dx`], text: `1/(${g}) dy = ${fx0} dx` });
-    const L = await norm(`integrate(1/(${g}),y)`), R = await norm(`integrate(${fx0},x)`);
-    steps.push({ title: 'Integrate both sides', note: 'Put one constant C on the right-hand side.', blocks: [`${BS}int ${BS}frac{1}{${await texOf(g)}}${BS},dy = ${BS}int ${await texOf(fx0)}${BS},dx`, `${await texOf(L)} = ${await texOf(R)} + C`], text: `${L} = ${R} + C` });
-    const hasPt = (v.x0 || '').trim() && (v.y0 || '').trim();
-    let x0 = '', y0 = '';
-    if (hasPt) {
-      x0 = await norm(E(v.x0)); y0 = await norm(E(v.y0));
-      const C = await norm(`subst((${L})-(${R}),[x,y]=[${x0},${y0}])`);
-      steps.push({ title: `Use the condition  y = ${y0} when x = ${x0}`, note: 'Substitute the given point to find C.', blocks: [`C = ${await texOf(C)}`], text: `C=${C}` });
-      const sol = listItems((await giac(`solve((${L})=(${R})+(${C}),y)`)).trim()).filter((q) => q && !/error/i.test(q));
-      const ys = [];
-      for (const s of sol) ys.push(await norm(s.replace(/^y=/, '')));
-      steps.push({ title: 'Solve for y', blocks: [ys.length ? lines(await Promise.all(ys.map(async (q) => `y &= ${color(GREEN, await texOf(q))}`))) : `${await texOf(L)} = ${await texOf(R)} + ${await texOf(C)}`], text: ys.map((q) => `y=${q}`).join(' or ') || 'implicit solution' });
-      return steps;
-    }
-    const sol = listItems((await giac(`solve((${L})=(${R})+c,y)`)).trim()).filter((q) => q && !/error/i.test(q));
-    steps.push({ title: 'The general solution', note: 'Solve for y if possible (the constant may be renamed).', blocks: [sol.length ? lines(await Promise.all(sol.slice(0, 2).map(async (q) => `y &= ${color(GREEN, await texOf(await norm(q.replace(/^y=/, ''))))}`))) : `${await texOf(L)} = ${await texOf(R)} + C`], text: sol.length ? sol.map((q) => q).join(' or ') : 'implicit solution' });
-    return steps;
-  });
-}
-
-async function deLin(v) {
-  return inRadians(async () => {
-    const P = await norm(E(v.p)), Q = await norm(E(v.q));
-    const [PT, QT] = await Promise.all([P, Q].map(texOf));
-    const steps = [];
-    steps.push({ title: 'The first-order linear equation', note: 'Written in the standard form dy/dx + P(x) y = Q(x).', blocks: [`${BS}frac{dy}{dx} + ${wrap(PT)}y = ${QT}`], text: `y' + (${P}) y = ${Q}` });
-    const ip = await norm(`integrate(${P},x)`);
-    const mu = await norm(`simplify(exp(${ip}))`);
-    steps.push({ title: 'The integrating factor', note: 'μ = e^{∫P dx}. Multiplying the equation by μ makes the left side the derivative of μy.', blocks: [`${BS}int P${BS},dx = ${await texOf(ip)}`, `${BS}mu = e^{${BS}int P ${BS}, dx} = ${color(GREEN, await texOf(mu))}`], text: `mu=${mu}` });
-    const muQ = await norm(`simplify((${mu})*(${Q}))`);
-    steps.push({ title: 'Multiply through', blocks: [`${BS}frac{d}{dx}${BS}left(${wrap(await texOf(mu))}y${BS}right) = ${await texOf(muQ)}`], text: `d/dx(mu y) = ${muQ}` });
-    const I = await norm(`integrate(${muQ},x)`);
-    steps.push({ title: 'Integrate both sides', blocks: [`${await texOf(mu)}y = ${await texOf(I)} + C`], text: `mu y = ${I} + C` });
-    const y = await norm(`simplify(((${I})+c)/(${mu}))`);
-    const hasPt = (v.x0 || '').trim() && (v.y0 || '').trim();
-    if (!hasPt) { steps.push({ title: 'The general solution', blocks: [`y = ${color(GREEN, await texOf(y))}`], text: `y = ${y}` }); return steps; }
-    const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
-    const cs = listItems((await giac(`solve(subst(${y},[x,y]=[${x0},0])=${y0},c)`)).trim());
-    const cval = await norm((cs[0] || '0').replace(/^c=/, ''));
-    steps.push({ title: `Use the condition  y = ${y0} when x = ${x0}`, blocks: [`C = ${await texOf(cval)}`], text: `C=${cval}` });
-    steps.push({ title: 'The particular solution', blocks: [`y = ${color(GREEN, await texOf(await norm(`simplify(subst(${y},c=${cval}))`)))}`], text: `y = ${await norm(`simplify(subst(${y},c=${cval}))`)}` });
-    return steps;
-  });
-}
-
 const cx = async (m) => { const t = await texOf(await norm(`(${m})*x`)); return t; };
 async function de2nd(v) {
   return inRadians(async () => {
@@ -966,6 +905,7 @@ export const TESTS = [
   ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
   ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }],
   ['desep', { rhs: 'x*y', x0: '0', y0: '2' }], ['desep', { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }],
-  ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }],
+  ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }], ['delin', { p: '2', q: '4*x', x0: '0', y0: '1' }], ['delin', { p: '1/x', q: '3*x', x0: '', y0: '' }], ['delin', { p: '-2*x', q: 'x', x0: '0', y0: '1' }],
+  ['desep', { rhs: 'y*(1-y)', x0: '0', y0: '1/2' }], ['desep', { rhs: 'y/x', x0: '1', y0: '3' }], ['desep', { rhs: 'cos(x)*y', x0: '', y0: '' }], ['desep', { rhs: '2*x*(1+y^2)', x0: '', y0: '' }], ['desep', { rhs: 'x/y', x0: '1', y0: '2' }], ['desep', { rhs: '3*y', x0: '', y0: '' }],
   ['de2', { a: '1', b: '-3', c: '2' }], ['de2', { a: '1', b: '-2', c: '1' }], ['de2', { a: '1', b: '2', c: '5' }],
 ];

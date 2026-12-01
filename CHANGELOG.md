@@ -14,6 +14,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 - **Optional key sounds**: the **Sound** chip in the top bar switches them on or off; off by default, remembered. Each kind of key sounds different: every digit is its own soft note of a gentle scale, arithmetic keys are lower, delete falls, Enter / Start / Next rise in two tones, functions are a bright tick, tiles and tabs a soft blip. The sounds are made in the browser (no audio files, works offline).
 - Wizards and dialogs fade and slide away when they are closed instead of vanishing.
 
+- **Differential equations (topic 10) are in the menu**, and the two first-order wizards are rewritten in the same connected style as integration. **Separable**: splits dy/dx into f(x) and g(y), separates, integrates both sides, joins them with C, removes the logarithm (also when there are several logarithms, as in dy/dx = y(1 − y)), finds the constant from a given point, and checks the answer in the equation. **Linear**: reads off P and Q, finds the integrating factor μ, shows why μ works with the product rule, integrates, divides by μ, uses the condition and checks the answer. Colours and a connector sentence between the steps.
+
 ### Changed
 
 - **A graphing-calculator look for the whole app**, in light and dark. Light (also for the projector) follows the real calculator: a pale body, black round number and arithmetic keys, white round function keys, red letters for the variables, a blue main action, and a black "bezel" for the top bar and the headers of the working area. Dark keeps the same roles on a charcoal body with a dark screen.

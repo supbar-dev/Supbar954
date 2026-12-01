@@ -3,6 +3,7 @@
 // paintSteps() colours the symbol wherever it occurs in a step's formulas (not inside \text{...} or already-coloured parts) and,
 // on the first step, the value in a given such as  a = 3 .  The legend (only the symbols that really occur) is kept on `steps.legend`.
 import { color, ORANGE } from './common.js';
+import { DE_PAINT } from './de.js';
 
 const BLUE = '#1769c9', TEAL = '#0e8f8f', PURPLE = '#7b3fc4', AMBER = '#d9731a';
 
@@ -22,6 +23,7 @@ export const PAINT = {
   poisson: { '\\lambda': [BLUE, 'mean rate'] },
   cxdemoivre: { r: [BLUE, 'modulus'], '\\theta': [AMBER, 'argument'], n: [PURPLE, 'power'] },
   polarconv: { r: [BLUE, 'distance from the origin'], '\\theta': [AMBER, 'angle'] },
+  ...DE_PAINT,
 };
 
 const skipGroup = (t, j) => {                     // t[j] is "{": the index just after its closing "}", or -1
