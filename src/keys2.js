@@ -13,6 +13,13 @@ const EXTRA = [
   ['log', 'log10(|)'], ['logₐ', 'logb(|,)'], ['nCr', 'nCr(|,)'], ['nPr', 'nPr(|,)'],
   ['2×2', '[[|,],[,]]'], ['3×3', '[[|,,],[,,],[,,]]'], ['csolve', 'csolve(|,x)'], ['|x|', 'abs(|)'],
 ];
+// the keys an STPM 954 student reaches for most (syllabus: trigonometry and inverses, logarithms, matrices, sums, counting)
+const STPM_COMMON = [
+  ['sin', 'sin(|)'], ['cos', 'cos(|)'], ['tan', 'tan(|)'], ['ln', 'ln(|)'],
+  ['sin⁻¹', 'asin(|)'], ['cos⁻¹', 'acos(|)'], ['tan⁻¹', 'atan(|)'], ['log', 'log10(|)'],
+  ['eˣ', 'exp(|)'], ['logₐ', 'logb(|,)'], ['n!', '!'], ['Σ', 'sum(|,k,1,n)'],
+  ['2×2', '[[|,],[,]]'], ['3×3', '[[|,,],[,,],[,,]]'], ['nCr', 'nCr(|,)'], ['nPr', 'nPr(|,)'],
+];
 const GREEK = ['θ', 'α', 'β', 'γ', 'λ', 'μ', 'σ', 'φ'];
 
 /** every second function of the key layout, de-duplicated */
@@ -40,6 +47,8 @@ export function buildBlock2(box, { profile, layout, syllabus, onKey, onTopic }) 
   };
 
   if (profile === 'stpm') {
+    head('Trig, logs, matrices  ·  most used');
+    for (const [l, i] of STPM_COMMON) key(l, () => onKey(i), 'fn');
     head('Topics  ·  step-by-step wizards');
     let n = 0;
     syllabus().forEach((term, ti) => term.items.forEach((topic, k) => {

@@ -9,8 +9,10 @@ const BS = String.fromCharCode(92);
 export const SHORT = ['Func', 'Seq', 'Mtrx', 'Cplx', 'Geom', 'Vect', 'Lmt', 'Diff', 'Intg', 'DE', 'Mac', 'Num', 'Prob', 'Disc', 'Cont', 'Samp', 'Hyp', 'Reg'];
 const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 
-// STPM954 shows this row permanently in the free space above the keys (the Greek letters live here too)
-const STPM_SYMBOLS = ['π', 'θ', 'i', 'e', '∞', '√', '|x|', '≤', '≥', 'α', 'β', 'γ', 'λ', 'μ', 'σ', 'φ'];
+// STPM954 shows these two rows permanently in the free space above the keys:
+// the operations used most (power, root, modulus, inequality signs) and the usual variables and constants
+const STPM_OPS = [['xⁿ', '^'], ['x²', '^2'], ['√', 'sqrt(|)'], ['|x|', 'abs(|)'], ['<', '<'], ['>', '>'], ['≤', '≤'], ['≥', '≥']];
+const STPM_VARS = ['x', 'y', 'z', 'π', 'e', 'i'];
 const SYMBOLS = ['θ', 'α', 'β', 'γ', 'λ', 'μ', 'σ', 'φ', 'ω', 'π', '∞', '≤', '≥', 'i', '√', '|x|'];
 const SYM_INS = { '|x|': 'abs(|)', '√': 'sqrt(|)' };
 
@@ -54,8 +56,10 @@ export function buildPanels(box, api) {
       const row = rowOf('wrap');
       for (const s of SYMBOLS) row.append(btn(s, () => api.press(SYM_INS[s] || s)));
       const big = rowOf('wrap bigsym');
-      for (const s of STPM_SYMBOLS) big.append(btn(s, () => api.press(SYM_INS[s] || s)));
-      el.append(big);
+      for (const [l, i] of STPM_OPS) big.append(btn(l, () => api.press(i)));
+      const vr = rowOf('wrap bigsym vars6');
+      for (const v of STPM_VARS) vr.append(btn(v, () => api.press(v)));
+      el.append(big, vr);
       el.append(row);
     } },
     { id: 'copy', name: 'Copy', build(el) {
