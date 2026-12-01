@@ -1067,7 +1067,7 @@ async function vecLine(v) {
   const unit = await Promise.all(b.map((c) => norm(`(${c})/(${len})`)));
   const angles = [];
   for (let i = 0; i < 3; i++) {
-    const ang = await giac(`round(evalf(acos(abs(${b[i]})/(${len}))*180/pi)*10)/10`);
+    const ang = await inRadians(() => giac(`round(evalf(acos(abs(${b[i]})/(${len}))*180/pi)*10)/10`));
     angles.push(`${BS}text{${['x', 'y', 'z'][i]}-axis: }${BS}arccos${BS}frac{|${bT[i]}|}{${wrap(lenT)}} = ${String(ang).split('=').pop().trim()}^{${BS}circ}`);
   }
   steps.push({

@@ -10,6 +10,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ### Changed
 
+- **3D graphs follow the school picture**: x runs left/right, y up/down and z forward/backward (toward you); the floor grid is the x-z plane. Planes are drawn as a rectangle lying in the plane, not the cut through the axes box. Buttons: Front (x-y), Top (x-z), Side (y-z).
+- **Fixed**: the Standard integrals and Definite integral wizards now say so when the integrand is not a standard integral (for example x e^x) instead of showing a misleading working; the technique advisor recognises e^x typed with the e^x key (it recommended nothing for x e^x). The wizard tiles are now all one size.
+- **Fixed**: the angles with the axes in the vector-line wizard were converted to degrees twice (2020.5 instead of 35.3).
 - **Faster start-up, smaller install**: the wizard code (about 360 KB) and the 3D explorer now load the first time they are opened instead of at start-up. Removed an unused menu file, the design mock-up page and several unused helpers.
 
 ### Added

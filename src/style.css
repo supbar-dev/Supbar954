@@ -734,3 +734,7 @@ body.present #rowops:not([hidden]){animation:fadeIn .2s ease}
 #clog.leaving{animation:fadeOut .17s ease forwards;pointer-events:none}
 @keyframes dialogOut{from{opacity:1;translate:0 0}to{opacity:0;translate:0 10px}}
 @keyframes fadeOut{from{opacity:1}to{opacity:0}}
+
+/* wizard tiles: one size for every tile, text centred vertically */
+.ttiles{grid-auto-rows:minmax(58px,1fr)}
+.ttile{display:flex;align-items:center;line-height:1.2;min-height:58px}

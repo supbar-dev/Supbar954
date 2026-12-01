@@ -181,6 +181,8 @@ async function termWork(raw, f, fT, limits = null) {
   return out;
 }
 
+const notStandard = (raw) => `${raw} is not a standard integral: it is not a sum of terms like xⁿ, 1/x, e^(kx), sin kx or cos kx. Try 'Which technique?' to choose between substitution, by parts and the other methods.`;
+
 async function integBasic(v) {
   return inRadians(async () => {
     const f = await norm(E(v.f));                       // for the CAS (checks, final answer)
@@ -200,6 +202,7 @@ async function integBasic(v) {
         return steps;
       }
     }
+    if (!w.allStandard) throw new Error(notStandard(raw));
     steps.push(...w.steps);
     steps.push({ title: 'Apply the standard result to each term', note: w.rulesNote, blocks: [lines(w.rows)], text: 'each term integrated' });
     const whole = await dint(f);
@@ -501,6 +504,7 @@ async function defInt(v) {
     const w = await termWork(rawF, f, fT, [aT, bT]);
     let FT = w.sumTex, Fraw = w.sumRaw;
     const ri = !w.allStandard && (await rationalParts(f)) ? await rationalIntegral(f, 'x') : null;
+    if (!w.allStandard && !ri) throw new Error(notStandard(rawF));
     if (ri) {
       if (ri.kind !== 'quad') steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: 'rational function' });
       steps.push(...ri.steps);
@@ -854,7 +858,7 @@ async function trySub(f, cand) {
   }
   return null;
 }
-const kindOf = (s) => (/ln|log/.test(s) ? 'log' : /asin|acos|atan/.test(s) ? 'atrig' : /sin|cos|tan/.test(s) ? 'trig' : /exp|e\^/.test(s) ? 'exp' : /x/.test(s) ? 'poly' : 'const');
+const kindOf = (s) => (/ln|log/.test(s) ? 'log' : /asin|acos|atan/.test(s) ? 'atrig' : /sin|cos|tan/.test(s) ? 'trig' : /exp|(^|[^a-z])\(?e\)?\^/.test(s) ? 'exp' : /x/.test(s) ? 'poly' : 'const');
 const flatten = (n, out = []) => {
   const m = n.t === 'paren' ? n.x : n;
   if (m.t === 'bin' && m.op === '*') { flatten(m.l, out); flatten(m.r, out); } else out.push(m);

@@ -32,11 +32,11 @@ export function createGraph3D(container) {
 
   const presets = {
     reset: () => Object.assign(view, { yaw: -0.9, pitch: 0.45, zoom: 1 }),
-    xy: () => Object.assign(view, { yaw: -Math.PI / 2, pitch: Math.PI / 2 - 0.001, zoom: 1 }),
-    xz: () => Object.assign(view, { yaw: -Math.PI / 2, pitch: 0.001, zoom: 1 }),
-    yz: () => Object.assign(view, { yaw: 0, pitch: 0.001, zoom: 1 }),
+    xy: () => Object.assign(view, { yaw: -Math.PI / 2, pitch: 0.001, zoom: 1 }),               // looking along -z: x right, y up
+    xz: () => Object.assign(view, { yaw: -Math.PI / 2, pitch: Math.PI / 2 - 0.001, zoom: 1 }), // from above: x right, z toward you
+    yz: () => Object.assign(view, { yaw: Math.PI, pitch: 0.001, zoom: 1 }),                    // from the left: z right, y up
   };
-  for (const [key, label] of [['reset', 'Reset view'], ['xy', 'Top  (x–y)'], ['xz', 'Front  (x–z)'], ['yz', 'Side  (y–z)']]) {
+  for (const [key, label] of [['reset', 'Reset view'], ['xy', 'Front  (x–y)'], ['xz', 'Top  (x–z)'], ['yz', 'Side  (y–z)']]) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'g3d-btn'; b.textContent = label;
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); presets[key](); draw(); });
     bar.append(b);
@@ -48,7 +48,10 @@ export function createGraph3D(container) {
     const pos = [cp * cy, cp * sy, sp];                      // direction from the origin to the camera
     return { right: [-sy, cy, 0], up: [-sp * cy, -sp * sy, cp], pos };
   }
-  function project(p, B) {
+  // Screen convention for students: x goes left/right, y up/down, z forward/backward (toward you).
+  // The maths below uses z-up internally, so every point is turned into (x, -z, y) first.
+  function project(w, B) {
+    const p = [w[0], -w[2], w[1]];
     const D = 4.2 * R;
     const depth = D - dot(p, B.pos);
     const k = (Math.min(W, H) / (2 * R)) * 0.92 * view.zoom * (D / Math.max(depth, 0.05 * D)) * 0.92;
@@ -84,12 +87,12 @@ export function createGraph3D(container) {
     const B = basis();
     const step = niceStep(2 * R);
 
-    // floor grid (z = 0)
+    // floor grid (the x-z plane, y = 0)
     for (let t = -Math.floor(R / step) * step; t <= R + 1e-9; t += step) {
-      seg([t, -R, 0], [t, R, 0], B, { color: grid, w: 0.6 });
-      seg([-R, t, 0], [R, t, 0], B, { color: grid, w: 0.6 });
+      seg([t, 0, -R], [t, 0, R], B, { color: grid, w: 0.6 });
+      seg([-R, 0, t], [R, 0, t], B, { color: grid, w: 0.6 });
     }
-    // planes: draw as a translucent square patch clipped to the box
+    // planes: a translucent rectangular patch lying in the plane
     for (const pl of scene.planes) drawPlane(pl, B);
     // axes with ticks
     const axes = [[[1, 0, 0], 'x', '#d6342b'], [[0, 1, 0], 'y', '#1e8e3e'], [[0, 0, 1], 'z', '#1769c9']];
@@ -124,9 +127,9 @@ export function createGraph3D(container) {
       if (!v.noHead) arrowHead(v.from, v.to, B, v.color || '#e8590c');
       if (v.label) label(v.label, [(v.from[0] + v.to[0]) / 2, (v.from[1] + v.to[1]) / 2, (v.from[2] + v.to[2]) / 2], B, v.color || '#e8590c', 6, -6, 14);
     }
-    // points with drop lines to the floor
+    // points with drop lines to the floor (y = 0)
     for (const pt of scene.points) {
-      if (!pt.noDrop) seg(pt.p, [pt.p[0], pt.p[1], 0], B, { color: pt.color || dim, w: 1, dash: [3, 3] });
+      if (!pt.noDrop) seg(pt.p, [pt.p[0], 0, pt.p[2]], B, { color: pt.color || dim, w: 1, dash: [3, 3] });
       const a = project(pt.p, B);
       if (a[2] > 0) { ctx.beginPath(); ctx.arc(a[0], a[1], 4.5, 0, TAU); ctx.fillStyle = pt.color || fg; ctx.fill(); }
       if (pt.label) label(pt.label, pt.p, B, pt.color || fg, 8, -8, 14);
@@ -134,33 +137,23 @@ export function createGraph3D(container) {
   }
 
   function drawPlane(pl, B) {
-    // intersect the plane with the box edges, order the points around their centre and fill the polygon
-    const n = pl.n, d = pl.d, pts = [];
-    const corners = [];
-    for (const x of [-R, R]) for (const y of [-R, R]) for (const z of [-R, R]) corners.push([x, y, z]);
-    const edges = [];
-    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
-      const diff = corners[i].filter((c, k) => c !== corners[j][k]).length;
-      if (diff === 1) edges.push([corners[i], corners[j]]);
-    }
-    for (const [p, q] of edges) {
-      const fp = dot(n, p) - d, fq = dot(n, q) - d;
-      if (fp * fq < 0) { const t = fp / (fp - fq); pts.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]), p[2] + t * (q[2] - p[2])]); }
-      else if (Math.abs(fp) < 1e-9) pts.push(p);
-    }
-    if (pts.length < 3) return;
-    const c = pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length, s[2] + p[2] / pts.length], [0, 0, 0]);
-    // order by angle around the centre in the plane
-    const u = Math.abs(n[2]) < 0.9 ? [-n[1], n[0], 0] : [1, 0, 0];
-    const ul = Math.hypot(...u); const uu = u.map((x) => x / ul);
-    const vv = [n[1] * uu[2] - n[2] * uu[1], n[2] * uu[0] - n[0] * uu[2], n[0] * uu[1] - n[1] * uu[0]];
-    pts.sort((p, q) => Math.atan2(dot([p[0] - c[0], p[1] - c[1], p[2] - c[2]], vv), dot([p[0] - c[0], p[1] - c[1], p[2] - c[2]], uu)) - Math.atan2(dot([q[0] - c[0], q[1] - c[1], q[2] - c[2]], vv), dot([q[0] - c[0], q[1] - c[1], q[2] - c[2]], uu)));
+    // a rectangular patch lying in the plane, centred on the point of the plane nearest the origin;
+    // one side is horizontal (n x y), so the patch looks like the textbook picture of a plane
+    const n = pl.n, d = pl.d, n2 = dot(n, n);
+    if (!n2) return;
+    const c = n.map((q) => (q * d) / n2);
+    const u0 = Math.abs(n[0]) < 1e-9 && Math.abs(n[2]) < 1e-9 ? [1, 0, 0] : [-n[2], 0, n[0]];
+    const ul = Math.hypot(...u0), uu = u0.map((x) => x / ul);
+    const nl = Math.sqrt(n2), nn = n.map((x) => x / nl);
+    const vv = [nn[1] * uu[2] - nn[2] * uu[1], nn[2] * uu[0] - nn[0] * uu[2], nn[0] * uu[1] - nn[1] * uu[0]];
+    const hu = R * 1.2, hv = R * 0.95;
+    const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => c.map((q, k) => q + a * hu * uu[k] + b * hv * vv[k]));
     ctx.beginPath();
     pts.forEach((p, i) => { const a = project(p, B); if (i === 0) ctx.moveTo(a[0], a[1]); else ctx.lineTo(a[0], a[1]); });
     ctx.closePath();
     ctx.globalAlpha = 0.22; ctx.fillStyle = pl.color || '#7b3fc4'; ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = pl.color || '#7b3fc4'; ctx.lineWidth = 1.2; ctx.stroke();
-    if (pl.label) label(pl.label, c, B, pl.color || '#7b3fc4', 0, 0, 14);
+    if (pl.label) label(pl.label, pts[2].map((q, k) => (q + c[k]) / 2), B, pl.color || '#7b3fc4', 0, 0, 14);
   }
 
   // ---- sizing and interaction -----------------------------------------------------------------
