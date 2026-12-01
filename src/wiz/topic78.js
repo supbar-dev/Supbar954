@@ -1,8 +1,9 @@
 // Topics 7 and 8: limits, continuity, differentiation (rules, implicit, first principles, tangent and normal,
 // stationary points with the graph).
 import {
-  BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms,
+  BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms, splitTop,
 } from './common.js';
+import { hooks } from './hooks.js';
 import { parseGiac, printGiac } from '../giactex.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
@@ -254,12 +255,12 @@ const signedG = (g) => {                          // "-1/x^2" -> { neg: true, po
 const atX = (tex, valT) => tex.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${valT})`);   // x -> (value), left unevaluated
 
 /** d/dx of every term of an expression: [{ sign, side, posT, termT, rawT, simpT, simpG, raw, uniq, simple }] */
-async function termParts(termList, { implicit = false, fix = (t) => t } = {}) {
+async function termParts(termList, { implicit = false, fix = (t) => t, v = 'x' } = {}) {
   const T = async (g) => fix(cdotOff(await texOf(g)));
   const parts = [];
   for (const t of termList) {
     const log = [];
-    const raw0 = diffAst(t.n, 'x', log, implicit);
+    const raw0 = diffAst(t.n, v, log, implicit);
     const raw = t.sign < 0 ? `-(${raw0})` : raw0;
     const termG = t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n);
     const uniq = [];
@@ -272,10 +273,11 @@ async function termParts(termList, { implicit = false, fix = (t) => t } = {}) {
 }
 
 /** the simple terms together, then every other term with its rule, u, v, u′, v′ and result */
-async function partsSteps(parts, { many, tag = '', fix = (t) => t } = {}) {
+async function partsSteps(parts, { many, tag = '', fix = (t) => t, v = 'x' } = {}) {
   const T = async (g) => fix(cdotOff(await texOf(g)));
   const steps = [];
-  const dOf = (p) => `${BS}frac{d}{dx}${BS}left[${p.termT}${BS}right]`;
+  const dOf = (p) => `${BS}frac{d}{d${v}}${BS}left[${p.termT}${BS}right]`;
+  const rtex = (rule) => (RULE_TEX[rule] || '').replace(/frac\{d\}\{dx\}/g, `frac{d}{d${v}}`);
   const simples = parts.filter((p) => p.simple);
   if (simples.length) {
     steps.push({
@@ -291,7 +293,7 @@ async function partsSteps(parts, { many, tag = '', fix = (t) => t } = {}) {
     const outer = [...p.uniq].reverse().filter((l) => !SIMPLE_RULES.has(l.rule) || l.parts).slice(0, 4);
     const blocksC = [];
     for (const l of outer) {
-      blocksC.push(`${text(l.rule)}:${BS}quad ${RULE_TEX[l.rule] || ''}`);
+      blocksC.push(`${text(l.rule)}:${BS}quad ${rtex(l.rule)}`);
       if (l.parts) {
         const items = [];
         for (const pt of l.parts) {
@@ -325,19 +327,19 @@ async function collectTex(parts, fix = (t) => t) {
  * The whole working for dy/dx of one typed expression:  split the sum, simple terms, other terms, collect.
  * -> { steps, sumRaw (Giac, unsimplified), sumG (Giac, simplified terms), sumT (LaTeX of the collected answer), parts }
  */
-async function derivWorking(rawF, { tag = '', final = 'The derivative', lhs = `${BS}frac{dy}{dx}` } = {}) {
+async function derivWorking(rawF, { tag = '', final = 'The derivative', lhs = `${BS}frac{dy}{dx}`, v = 'x' } = {}) {
   const ast = parseGiac(rawF);
   if (!ast) throw new Error('Could not read this expression.');
-  const parts = await termParts(sumTerms(ast));
+  const parts = await termParts(sumTerms(ast), { v });
   const many = parts.length > 1;
   const steps = [];
   if (many) {
     steps.push({
       title: `Differentiate term by term${tag}`, note: 'The derivative of a sum is the sum of the derivatives: differentiate each term separately.',
-      blocks: [`${lhs} = ${parts.map((p, i) => `${i === 0 ? (p.sign < 0 ? '-' : '') : p.sign < 0 ? '- ' : '+ '}${BS}frac{d}{dx}${BS}left[${p.posT}${BS}right]`).join(' ')}`], text: 'term by term',
+      blocks: [`${lhs} = ${parts.map((p, i) => `${i === 0 ? (p.sign < 0 ? '-' : '') : p.sign < 0 ? '- ' : '+ '}${BS}frac{d}{d${v}}${BS}left[${p.posT}${BS}right]`).join(' ')}`], text: 'term by term',
     });
   }
-  steps.push(...(await partsSteps(parts, { many, tag })));
+  steps.push(...(await partsSteps(parts, { many, tag, v })));
   const sumRaw = parts.length === 1 ? parts[0].raw : parts.map((p) => `(${p.raw})`).join('+');
   const sumG = parts.length === 1 ? parts[0].simpG : parts.map((p) => `(${p.simpG})`).join('+');
   const sumT = await collectTex(parts);
@@ -449,6 +451,150 @@ async function firstPrinciples(v) {
     steps.push({ title: 'Check', blocks: [isZ(chk) ? `${text('Agrees with the usual rules ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: isZ(chk) ? 'check ok' : 'check failed' });
     return steps;
   });
+}
+
+// ---- parametric differentiation:  dy/dx = (dy/dt) / (dx/dt) --------------------------------------------------
+async function parametricDiff(v) {
+  return inRadians(async () => {
+    const xr = E(v.x).trim(), yr = E(v.y).trim();
+    if (!/(^|[^A-Za-z])t([^A-Za-z]|$)/.test(`${xr} ${yr}`)) throw new Error('Write x and y in terms of t, for example  x = t^2,  y = t^3 − 3t.');
+    const xN = await norm(xr), yN = await norm(yr);
+    const steps = [];
+    steps.push({ title: 'The curve', note: 'x and y are both given in terms of a parameter t.', goal: `x = ${cdotOff(await texOf(xr))},${BS}quad y = ${cdotOff(await texOf(yr))}`, blocks: [`x = ${cdotOff(await texOf(xr))}`, `y = ${cdotOff(await texOf(yr))}`], text: `x=${xN}, y=${yN}` });
+    const wx = await derivWorking(xr, { tag: '  (for dx/dt)', lhs: `${BS}frac{dx}{dt}`, v: 't' });
+    steps.push(...wx.steps);
+    const wy = await derivWorking(yr, { tag: '  (for dy/dt)', lhs: `${BS}frac{dy}{dt}`, v: 't' });
+    steps.push(...wy.steps);
+    // dy/dx
+    const quoG = `(${wy.sumG})/(${wx.sumG})`;
+    const dydx = /sin|cos|tan/.test(quoG) ? await norm(quoG) : String(await giac(`simplify(${quoG})`)).trim();
+    const dydxT = cdotOff(await texOf(dydx));
+    steps.push({
+      title: 'dy/dx = (dy/dt) ÷ (dx/dt)', note: 'The chain rule: dy/dx = dy/dt × dt/dx, and dt/dx = 1 ÷ (dx/dt).',
+      blocks: [`${BS}frac{dy}{dx} = ${BS}frac{${BS}frac{dy}{dt}}{${BS}frac{dx}{dt}} = ${BS}frac{${wy.sumT}}{${wx.sumT}}`, `${BS}frac{dy}{dx} = ${color(GREEN, dydxT)}`], text: `dy/dx = ${dydx}`,
+    });
+    // d2y/dx2:  d/dt (dy/dx) ÷ dx/dt
+    let d2 = null;
+    if (v.second === 'yes') {
+      const wd = await derivWorking(dydx, { tag: '  (for d/dt of dy/dx)', lhs: `${BS}frac{d}{dt}${BS}left(${BS}frac{dy}{dx}${BS}right)`, v: 't' });
+      steps.push(...wd.steps);
+      const q2 = `(${wd.sumG})/(${wx.sumG})`;
+      d2 = /sin|cos|tan/.test(q2) ? await norm(q2) : String(await giac(`simplify(${q2})`)).trim();
+      steps.push({
+        title: 'The second derivative', note: 'd²y/dx² is the derivative of dy/dx with respect to x, so differentiate it with respect to t and divide by dx/dt again.',
+        blocks: [`${BS}frac{d^{2}y}{dx^{2}} = ${BS}frac{${BS}frac{d}{dt}${BS}left(${BS}frac{dy}{dx}${BS}right)}{${BS}frac{dx}{dt}} = ${BS}frac{${wd.sumT}}{${wx.sumT}}`, `${BS}frac{d^{2}y}{dx^{2}} = ${color(GREEN, cdotOff(await texOf(d2)))}`], text: `d2y/dx2 = ${d2}`,
+      });
+    }
+    // a point on the curve: gradient, tangent and normal
+    if ((v.t0 || '').trim()) {
+      const t0 = await norm(E(v.t0)), t0T = await texOf(t0);
+      const x0 = await norm(`subst(${xN},t=${t0})`), y0 = await norm(`subst(${yN},t=${t0})`);
+      const dxt = await norm(`subst(${wx.sumG},t=${t0})`), dyt = await norm(`subst(${wy.sumG},t=${t0})`);
+      const [x0T, y0T] = [await texOf(x0), await texOf(y0)];
+      steps.push({
+        title: `The point and the gradient at t = ${t0}`, note: 'Put the value of t into x, y, dx/dt and dy/dt.',
+        blocks: [`x = ${atVar(cdotOff(await texOf(xr)), 't', t0T)} = ${x0T},${BS}quad y = ${atVar(cdotOff(await texOf(yr)), 't', t0T)} = ${y0T}`, `${BS}frac{dx}{dt} = ${await texOf(dxt)},${BS}quad ${BS}frac{dy}{dt} = ${await texOf(dyt)}`],
+        text: `P=(${x0}, ${y0})`,
+      });
+      if (isZ(dxt)) {
+        steps.push({ title: 'The tangent and the normal', note: isZ(dyt) ? 'Both dx/dt and dy/dt are 0 here, so the gradient is not defined by this method.' : 'dx/dt = 0 and dy/dt ≠ 0: the tangent is vertical and the normal is horizontal.', blocks: isZ(dyt) ? [text('No tangent can be found from dy/dx here.')] : [color(GREEN, `x = ${x0T}`) + `${BS}quad ${text('(tangent)')}`, color(GREEN, `y = ${y0T}`) + `${BS}quad ${text('(normal)')}`], text: 'vertical tangent' });
+      } else {
+        const m = await norm(`(${dyt})/(${dxt})`), mT = await texOf(m);
+        const tang = await norm(`expand((${m})*(x-(${x0}))+(${y0}))`);
+        steps.push({ title: 'The gradient and the tangent', note: 'y − y₁ = m(x − x₁)', blocks: [`m = ${BS}frac{dy/dt}{dx/dt} = ${color(GREEN, mT)}`, `y - ${wrap(y0T)} = ${wrap(mT)}(x - ${wrap(x0T)}) ${BS}Rightarrow ${color(GREEN, `y = ${await texOf(tang)}`)}`], text: `m=${m}, tangent y=${tang}` });
+        if (isZ(m)) steps.push({ title: 'The normal', note: 'The tangent is horizontal, so the normal is vertical.', blocks: [color(GREEN, `x = ${x0T}`)], text: `normal x=${x0}` });
+        else {
+          const nm = await norm(`-1/(${m})`), nT = await texOf(nm);
+          const norml = await norm(`expand((${nm})*(x-(${x0}))+(${y0}))`);
+          steps.push({ title: 'The normal', note: 'The normal is perpendicular to the tangent: its gradient is −1/m.', blocks: [`m_{normal} = -${BS}frac{1}{${wrap(mT)}} = ${nT}`, `y - ${wrap(y0T)} = ${wrap(nT)}(x - ${wrap(x0T)}) ${BS}Rightarrow ${color(GREEN, `y = ${await texOf(norml)}`)}`], text: `normal y=${norml}` });
+        }
+      }
+    }
+    // check against the CAS: d/dt(y) / d/dt(x)
+    const cas = `diff(${yN},t)/diff(${xN},t)`;
+    let ok = true;
+    for (const t of [0.37, 0.71, 1.3, -0.45, 2.2]) {
+      const p = await numOf(`subst(${dydx},t=${t})`), q = await numOf(`subst(${cas},t=${t})`);
+      if (Number.isFinite(p) && Number.isFinite(q) && Math.abs(p - q) > 1e-7 * Math.max(1, Math.abs(q))) ok = false;
+    }
+    steps.push({ title: 'Check', note: 'dy/dx is compared with the CAS value of (dy/dt) ÷ (dx/dt) at several values of t.', blocks: [ok ? `${text('Agrees with the CAS ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: ok ? 'check ok' : 'check failed' });
+    return steps;
+  });
+}
+const atVar = (tex, name, valT) => tex.replace(new RegExp(`(^|[^A-Za-z\\\\])${name}(?![A-Za-z])`, 'g'), (m, pre) => `${pre}(${valT})`);
+
+// ---- "What are you differentiating?": recognise the kind of problem and open the right wizard -------------------------------------------------
+function classifyDiff(raw) {
+  const parts = splitTop(raw);
+  const side = (s, name) => { const m = s.trim().match(new RegExp(`^${name}\\s*=\\s*(.+)$`)); return m ? m[1].trim() : null; };
+  if (parts.length === 2) {
+    const [a, b] = parts;
+    const xs = side(a, 'x') ?? side(b, 'x'), ys = side(a, 'y') ?? side(b, 'y');
+    if (xs && ys && /(^|[^A-Za-z])t([^A-Za-z]|$)/.test(`${xs} ${ys}`)) return { kind: 'parametric', x: xs, y: ys };
+  }
+  const i = raw.indexOf('=');
+  if (i >= 0) {
+    const l = raw.slice(0, i).trim(), r = raw.slice(i + 1).trim();
+    if (l === 'y' && !/(^|[^A-Za-z])y([^A-Za-z]|$)/.test(r)) return { kind: 'explicit', f: r };
+    if (/(^|[^A-Za-z])x([^A-Za-z]|$)/.test(raw) && /(^|[^A-Za-z])y([^A-Za-z]|$)/.test(raw)) return { kind: 'implicit', eq: raw };
+    return { kind: 'unknown' };
+  }
+  if (/(^|[^A-Za-z])x([^A-Za-z]|$)/.test(raw) && !/(^|[^A-Za-z])y([^A-Za-z]|$)/.test(raw)) return { kind: 'explicit', f: raw };
+  return { kind: 'unknown' };
+}
+
+async function diffRouter(v) {
+  const raw = E(v.q).trim();
+  const c = classifyDiff(raw);
+  if (c.kind === 'unknown') throw new Error('Type a function of x, an equation in x and y, or  x = …, y = …  in terms of t.');
+  const steps = [];
+  const shown = c.kind === 'parametric' ? `x = ${cdotOff(await texOf(c.x))},${BS}quad y = ${cdotOff(await texOf(c.y))}` : c.kind === 'implicit' ? cdotOff(await texOf(raw.slice(0, raw.indexOf('=')))) + ' = ' + cdotOff(await texOf(raw.slice(raw.indexOf('=') + 1))) : `y = ${cdotOff(await texOf(c.f))}`;
+  steps.push({ title: 'What you typed', blocks: [shown], text: raw });
+  const kinds = [
+    { id: 'explicit', name: 'Differentiation with the rules', is: c.kind === 'explicit', why: c.kind === 'explicit' ? 'y is given directly as a function of x' : 'y is not given directly as a function of x' },
+    { id: 'implicit', name: 'Implicit differentiation', is: c.kind === 'implicit', why: c.kind === 'implicit' ? 'x and y are mixed in one equation' : 'x and y are not mixed in one equation' },
+    { id: 'parametric', name: 'Parametric differentiation', is: c.kind === 'parametric', why: c.kind === 'parametric' ? 'x and y are both given in terms of a parameter t' : 'there is no parameter t' },
+  ];
+  steps.push({
+    title: 'What kind of problem is it?', note: 'The form of the expression decides the method.', blocks: [],
+    widget: (w) => {
+      w.classList.add('advlist');
+      for (const k of kinds) {
+        const row = document.createElement('div'); row.className = `advrow ${k.is ? 'yes' : 'no'}`;
+        const mark = document.createElement('span'); mark.className = 'advmark'; mark.textContent = k.is ? '✓' : '✗';
+        const body = document.createElement('div'); body.className = 'advbody';
+        const nm = document.createElement('b'); nm.textContent = k.name;
+        const ds = document.createElement('span'); ds.textContent = `  ${k.why}`;
+        body.append(nm, ds); row.append(mark, body); w.append(row);
+      }
+    }, text: 'kind of problem',
+  });
+  const targets = [];
+  if (c.kind === 'explicit') {
+    targets.push({ label: 'Differentiate with the rules', id: 'deriv', preset: { f: c.f }, primary: true });
+    targets.push({ label: 'From first principles', id: 'firstprinciples', preset: { f: c.f } });
+    targets.push({ label: 'Tangent and normal at a point', id: 'tangent', preset: { f: c.f } });
+    targets.push({ label: 'Stationary points and curve sketching', id: 'stationary', preset: { f: c.f } });
+  } else if (c.kind === 'implicit') {
+    targets.push({ label: 'Implicit differentiation', id: 'implicit', preset: { eq: c.eq }, primary: true });
+  } else {
+    targets.push({ label: 'Parametric differentiation', id: 'parametricdiff', preset: { x: c.x, y: c.y }, primary: true });
+  }
+  steps.push({
+    title: 'Recommendation', note: c.kind === 'explicit' ? 'Use the rules for dy/dx. If the question says “from first principles”, or asks for a tangent or stationary points, choose that wizard below.' : c.kind === 'implicit' ? 'Differentiate both sides with respect to x, treating y as a function of x.' : 'Find dx/dt and dy/dt, then dy/dx = (dy/dt) ÷ (dx/dt).',
+    blocks: [text(`Use:  ${targets[0].label}`)],
+    widget: (w) => {
+      w.classList.add('advwrap');
+      for (const t of targets) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'advbtn' + (t.primary ? ' primary' : '');
+        b.textContent = `${t.primary ? 'Open  ' : 'Or try  '}${t.label}  ▸`;
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (hooks.openWizard) hooks.openWizard(t.id, t.preset); });
+        w.append(b);
+      }
+    }, text: `use ${targets[0].label}`,
+  });
+  return steps;
 }
 
 // ---- tangent and normal to y = f(x) -------------------------------------------------------------------------------------------------------------
@@ -572,6 +718,21 @@ export const SPECS = {
     example: { f: '3*x^2*sin(2*x) - 4*x + 1/x' },
     build: deriv,
   },
+  diffrouter: {
+    title: 'Differentiation  (what are you differentiating?)',
+    intro: 'Type the problem as it is written: a function of x, an equation in x and y, or x = …, y = … in terms of t. The wizard recognises the form, says which method fits, and opens that wizard with the values filled in.',
+    fields: [expr('q', 'The problem', 'x = t^2, y = t^3 - 3t', 'e.g. x^2 sin(3x),   x^2 + y^2 = 25,   x = t^2, y = t^3 - 3t')],
+    example: { q: 'x = t^2, y = t^3 - 3*t' },
+    board: false,
+    build: diffRouter,
+  },
+  parametricdiff: {
+    title: 'Parametric differentiation',
+    intro: 'dy/dx = (dy/dt) ÷ (dx/dt), with dx/dt and dy/dt worked out term by term; optionally d²y/dx² and the tangent and normal at a value of t.',
+    fields: [expr('x', 'x =', 't^2', 'in terms of t'), expr('y', 'y =', 't^3 - 3t', 'in terms of t'), opt(expr('t0', 'Value of t for a point (optional)', '2')), sel('second', 'Also find d²y/dx²?', [['no', 'No'], ['yes', 'Yes']], 'no')],
+    example: { x: 't^2', y: 't^3-3*t', t0: '2' },
+    build: parametricDiff,
+  },
   implicit: {
     title: 'Implicit differentiation',
     intro: 'Differentiates both sides of an equation in x and y, solves for dy/dx and (optionally) finds the tangent at a point.',
@@ -606,7 +767,7 @@ export const TESTS = [
   ['limit', { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }], ['limit', { f: '(sqrt(x+1)-1)/x', a: '0', side: 'both' }], ['limit', { f: '(3*x^2+1)/(2*x^2-x)', a: 'inf', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }],
   ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }],
-  ['deriv', { f: 'x^2*sin(3*x)' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
+  ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
   ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
   ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }],
   ['tangent', { f: 'x^3-3*x+1', a: '2' }], ['tangent', { f: 'x^2-4*x+3', a: '2' }],

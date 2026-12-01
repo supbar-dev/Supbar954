@@ -82,7 +82,7 @@ const stpmCalc = [
   M('Term 2  Calculus', [
     M('7  Limits & Continuity', [H('Limits'), W('Limit', 'limit'), W('Continuity  (function in two pieces)', 'continuity')]),
     M('8  Differentiation', [
-      H('Rules'), W('Differentiation  (rules)', 'deriv'), W('Implicit differentiation', 'implicit'), W('From first principles', 'firstprinciples'),
+      H('Rules'), W('What are you differentiating?', 'diffrouter'), W('Differentiation  (rules)', 'deriv'), W('Implicit differentiation', 'implicit'), W('Parametric differentiation', 'parametricdiff'), W('From first principles', 'firstprinciples'),
       H('Applications'), W('Tangent and normal  y = f(x)', 'tangent'), W('Stationary points and sketching', 'stationary'), W('Tangent and normal  F(x, y) = 0', 'ctangent'),
     ]),
     M('9  Integration', [

@@ -96,6 +96,13 @@ export const LINKS = [
   [/^[23]D graph/, 'See it on a graph'],
   [/^Conclusion/, 'Compare the results and conclude'],
   // ---- calculus
+  [/^dy\/dx = \(dy\/dt\)/, 'Now divide dy/dt by dx/dt'],
+  [/^The point and the gradient at t/, 'Put the value of t into everything'],
+  [/^The gradient and the tangent/, 'The tangent through the point with that gradient'],
+  [/^The second derivative/, 'Differentiate dy/dx with respect to t, then divide by dx/dt'],
+  [/^Differentiate  \(for dx/, 'First dx/dt'],
+  [/^Differentiate  \(for dy/, 'Now dy/dt'],
+  [/^The derivative  \(/, 'The result for this derivative'],
   [/^Differentiate term by term/, 'The expression is a sum: differentiate each term'],
   [/^Differentiate the simple terms|^Differentiate$/, 'Terms that are a constant times a power need only the power rule'],
   [/^Term \d/, 'This term needs more than the power rule'],
