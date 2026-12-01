@@ -1,5 +1,6 @@
 // Term 3: probability, discrete and continuous distributions, sampling and estimation, hypothesis tests, correlation and regression.
-import { BS, GREEN, ORANGE, BLUE, color, text, E, norm, texOf, splitTop, expr, sel, opt, lines, numOf } from './common.js';
+import { venn, tree } from './probvis.js';
+import { BS, GREEN, ORANGE, BLUE, PURPLE, color, text, E, norm, texOf, splitTop, expr, sel, opt, lines, numOf } from './common.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
 import * as S from './statlib.js';
@@ -36,20 +37,64 @@ async function permcomb(v) {
 // ---- 13 probability of two events ------------------------------------------------------------------------------------
 async function prob2(v) {
   const pa = await num(v.pa), pb = await num(v.pb), rel = v.rel || 'and';
+  if (pa < 0 || pa > 1 || pb < 0 || pb > 1) throw new Error('A probability must be between 0 and 1.');
   const given = (v.val || '').trim() ? await num(v.val) : NaN;
   const steps = [];
-  steps.push({ title: 'The information', blocks: [`P(A) = ${r(pa)},${BS}quad P(B) = ${r(pb)}`], text: `P(A)=${pa}, P(B)=${pb}` });
+  steps.push({ title: 'The information', note: 'Think of the probabilities as shares of one whole (total 1). A and B are two events that may overlap.', blocks: [`P(A) = ${color(BLUE, r(pa))},${BS}quad P(B) = ${color(ORANGE, r(pb))}`], text: `P(A)=${pa}, P(B)=${pb}` });
   let pab;
-  if (rel === 'ind') { pab = pa * pb; steps.push({ title: 'A and B are independent', note: 'Independent events: P(A ∩ B) = P(A) P(B).', blocks: [`P(A${BS}cap B) = ${r(pa)}${BS}times ${r(pb)} = ${ans(r(pab))}`], text: `P(AnB)=${pab}` }); }
-  else if (rel === 'mut') { pab = 0; steps.push({ title: 'A and B are mutually exclusive', note: 'They cannot both happen, so P(A ∩ B) = 0.', blocks: [`P(A${BS}cap B) = 0`], text: 'P(AnB)=0' }); }
-  else if (rel === 'union') { const u = given; if (!Number.isFinite(u)) throw new Error('Give P(A ∪ B) in the last box.'); pab = pa + pb - u; steps.push({ title: 'Use P(A ∪ B) = P(A) + P(B) − P(A ∩ B)', blocks: [`P(A${BS}cap B) = ${r(pa)} + ${r(pb)} - ${r(u)} = ${ans(r(pab))}`], text: `P(AnB)=${pab}` }); }
-  else { pab = given; if (!Number.isFinite(pab)) throw new Error('Give P(A ∩ B) in the last box.'); steps.push({ title: 'Given', blocks: [`P(A${BS}cap B) = ${r(pab)}`], text: `P(AnB)=${pab}` }); }
+  const need = (what) => { if (!Number.isFinite(given)) throw new Error(`Give ${what} in the last box.`); return given; };
+  if (rel === 'ind') { pab = pa * pb; steps.push({ title: 'A and B are independent', link: 'Independent: knowing A happened does not change the chance of B', note: 'Independent events: P(A ∩ B) = P(A) P(B). (Chance of both = chance of A, times chance of B.)', blocks: [`P(A${BS}cap B) = ${r(pa)}${BS}times ${r(pb)} = ${color(PURPLE, r(pab))}`], text: `P(AnB)=${pab}` }); }
+  else if (rel === 'mut') { pab = 0; steps.push({ title: 'A and B are mutually exclusive', link: 'Mutually exclusive: they can never happen together', note: 'They cannot both happen, so the circles do not overlap and P(A ∩ B) = 0.', blocks: [`P(A${BS}cap B) = ${color(PURPLE, '0')}`], text: 'P(AnB)=0' }); }
+  else if (rel === 'union') { const u = need('P(A ∪ B)'); pab = pa + pb - u; steps.push({ title: 'Use P(A ∪ B) = P(A) + P(B) − P(A ∩ B)', link: 'P(A) + P(B) counts the overlap twice, so the overlap is what is left over', blocks: [`P(A${BS}cap B) = ${r(pa)} + ${r(pb)} - ${r(u)} = ${color(PURPLE, r(pab))}`], text: `P(AnB)=${pab}` }); }
+  else if (rel === 'cA') { const c = need('P(A | B)'); pab = c * pb; steps.push({ title: 'P(A ∩ B) from P(A | B)', link: 'P(A | B) is the share of B that is also in A: multiply back by P(B)', note: 'P(A | B) = P(A ∩ B) ÷ P(B), so P(A ∩ B) = P(A | B) × P(B). (Along a tree: multiply the branches.)', blocks: [`P(A${BS}cap B) = P(A${BS}mid B)P(B) = ${r(c)}${BS}times ${r(pb)} = ${color(PURPLE, r(pab))}`], text: `P(AnB)=${pab}` }); }
+  else if (rel === 'cB') { const c = need('P(B | A)'); pab = c * pa; steps.push({ title: 'P(A ∩ B) from P(B | A)', link: 'P(B | A) is the share of A that is also in B: multiply back by P(A)', note: 'P(B | A) = P(A ∩ B) ÷ P(A), so P(A ∩ B) = P(B | A) × P(A). (Along a tree: multiply the branches.)', blocks: [`P(A${BS}cap B) = P(B${BS}mid A)P(A) = ${r(c)}${BS}times ${r(pa)} = ${color(PURPLE, r(pab))}`], text: `P(AnB)=${pab}` }); }
+  else { pab = need('P(A ∩ B)'); steps.push({ title: 'Given', blocks: [`P(A${BS}cap B) = ${color(PURPLE, r(pab))}`], text: `P(AnB)=${pab}` }); }
   if (pab < -1e-12 || pab > Math.min(pa, pb) + 1e-12) throw new Error('These probabilities are not consistent (P(A ∩ B) must be between 0 and the smaller of P(A), P(B)).');
-  const un = pa + pb - pab;
-  steps.push({ title: 'The union', note: 'Addition rule: P(A ∪ B) = P(A) + P(B) − P(A ∩ B).', blocks: [`P(A${BS}cup B) = ${r(pa)} + ${r(pb)} - ${r(pab)} = ${ans(r(un))}`, `P(A${BS}cup B)' = 1 - ${r(un)} = ${r(1 - un)}`], text: `P(AuB)=${un}` });
-  steps.push({ title: 'Conditional probabilities', note: 'P(A | B) = P(A ∩ B) ÷ P(B).', blocks: [`P(A${BS}mid B) = ${BS}frac{${r(pab)}}{${r(pb)}} = ${ans(r(pab / pb))}`, `P(B${BS}mid A) = ${BS}frac{${r(pab)}}{${r(pa)}} = ${ans(r(pab / pa))}`], text: `P(A|B)=${r(pab / pb)}` });
+  pab = Math.max(0, pab);
+  const un = pa + pb - pab, aOnly = pa - pab, bOnly = pb - pab, none = 1 - un;
+  // 1. Venn diagram
+  steps.push({
+    title: 'The Venn diagram', link: 'A picture: four regions that together make up the whole (total 1)',
+    note: 'The circles are not drawn to scale. P(A) + P(B) adds the overlap twice, so subtract it once: P(A ∪ B) = P(A) + P(B) − P(A ∩ B).',
+    blocks: [`${color(BLUE, `A${BS}; ${text('only')}`)} = P(A) - P(A${BS}cap B) = ${r(pa)} - ${r(pab)} = ${r(aOnly)}`, `${color(ORANGE, `B${BS}; ${text('only')}`)} = ${r(pb)} - ${r(pab)} = ${r(bOnly)}`, `P(A${BS}cup B) = ${r(pa)} + ${r(pb)} - ${r(pab)} = ${color(GREEN, r(un))},${BS}quad ${text('neither')} = 1 - ${r(un)} = ${r(none)}`],
+    widget: venn({ pa, pb, pab }), text: `P(AuB)=${un}, neither=${none}`,
+  });
+  // 2. two-way table
+  const cnt = (x) => r(x * 1000, 1);
+  const grid = (f, tot) => `${BS}begin{array}{c|cc|c} & ${color(ORANGE, 'B')} & ${color(ORANGE, "B'")} & ${text('total')} ${BS}${BS} ${BS}hline ${color(BLUE, 'A')} & ${color(PURPLE, f(pab))} & ${f(aOnly)} & ${f(pa)} ${BS}${BS} ${color(BLUE, "A'")} & ${f(bOnly)} & ${f(none)} & ${f(1 - pa)} ${BS}${BS} ${BS}hline ${text('total')} & ${f(pb)} & ${f(1 - pb)} & ${tot} ${BS}end{array}`;
+  steps.push({
+    title: 'The same numbers in a table', link: 'Rows = A or not A, columns = B or not B: every outcome sits in exactly one box',
+    note: 'The boxes add across and down to the totals. Second table: imagine 1000 trials, so each probability becomes a count (a share of 1000).',
+    blocks: [grid(r, '1'), `${text('Out of 1000 trials:')}`, grid(cnt, '1000')], text: 'two-way table',
+  });
+  // 3. tree
+  const pBgA = pa > 0 ? pab / pa : NaN, pBgNA = pa < 1 ? bOnly / (1 - pa) : NaN;
+  steps.push({
+    title: 'The tree diagram', link: 'The same information, in the order the events happen: first A, then B',
+    note: 'Each branch carries a probability. Along a path MULTIPLY (and); the paths at the ends are separate outcomes, so they ADD up to 1. The second-stage branches are conditional probabilities P(B | A) and P(B | A′). Purple = the path A ∩ B.',
+    blocks: [`P(A${BS}cap B) = P(A)${BS}times P(B${BS}mid A) = ${r(pa)}${BS}times ${Number.isFinite(pBgA) ? r(pBgA) : text('(not defined)')} = ${color(PURPLE, r(pab))}`, `${text('The four ends add up to')}${BS}; ${r(pab + aOnly + bOnly + none)} = 1 ${color(GREEN, BS + 'checkmark')}`],
+    widget: tree({ pa, pBgA, pBgNA }), text: 'tree diagram',
+  });
+  // 4. conditional probability
+  const nB = pb * 1000, nAB = pab * 1000;
+  steps.push({
+    title: 'Conditional probability: shrink the sample space', link: '"Given B" means: forget everything outside B and look inside it',
+    note: 'P(A | B): B is now the whole world. Of the trials in B, what share also has A? That is P(A ∩ B) ÷ P(B). (Ringed circle = the new sample space.)',
+    blocks: [pb > 0 ? `P(A${BS}mid B) = ${BS}frac{P(A${BS}cap B)}{P(B)} = ${BS}frac{${color(PURPLE, r(pab))}}{${color(ORANGE, r(pb))}} = ${color(GREEN, r(pab / pb))}` : text('P(B) = 0, so P(A | B) is not defined.'),
+      pa > 0 ? `P(B${BS}mid A) = ${BS}frac{${color(PURPLE, r(pab))}}{${color(BLUE, r(pa))}} = ${color(GREEN, r(pab / pa))}` : text('P(A) = 0, so P(B | A) is not defined.'),
+      pb > 0 ? `${text(`In 1000 trials: B happens ${r(nB, 1)} times; in ${r(nAB, 1)} of those A also happens:`)} ${BS}frac{${r(nAB, 1)}}{${r(nB, 1)}} = ${r(pab / pb)}` : ' '].filter((x) => x.trim()),
+    widget: venn({ pa, pb, pab, focus: 'B' }), text: `P(A|B)=${pb > 0 ? r(pab / pb) : 'undefined'}, P(B|A)=${pa > 0 ? r(pab / pa) : 'undefined'}`,
+  });
+  // 5. independence
   const ind = Math.abs(pab - pa * pb) < 1e-9;
-  steps.push({ title: 'Independent?', note: 'A and B are independent exactly when P(A ∩ B) = P(A)P(B).', blocks: [`P(A)P(B) = ${r(pa * pb)},${BS}quad P(A${BS}cap B) = ${r(pab)} ${BS}Rightarrow ${text(ind ? 'independent' : 'not independent')}`, pab === 0 ? text('mutually exclusive (and so not independent unless one has probability 0)') : ' '].filter((x) => x.trim()), text: ind ? 'independent' : 'not independent' });
+  steps.push({
+    title: 'Are A and B independent?', link: 'Independent means: A makes no difference to the chance of B',
+    note: 'A and B are independent exactly when P(A ∩ B) = P(A)P(B). On the tree: the second-stage probabilities are the SAME on both branches, and equal to P(B).',
+    blocks: [`P(A)P(B) = ${r(pa * pb)},${BS}quad P(A${BS}cap B) = ${r(pab)} ${BS}Rightarrow ${text(ind ? 'independent' : 'not independent')}`,
+      Number.isFinite(pBgA) && Number.isFinite(pBgNA) ? `P(B${BS}mid A) = ${r(pBgA)},${BS}quad P(B${BS}mid A') = ${r(pBgNA)},${BS}quad P(B) = ${r(pb)}` : ' ',
+      pab === 0 ? text('mutually exclusive: A happening rules B out, so they are not independent (unless one has probability 0)') : ' '].filter((x) => x.trim()),
+    text: ind ? 'independent' : 'not independent',
+  });
   return steps;
 }
 
@@ -304,7 +349,7 @@ async function regression(v) {
 const num1 = (key, label, ph, hint) => expr(key, label, ph, hint);
 export const SPECS = {
   permcomb: { title: 'Permutations and combinations', intro: 'ⁿPᵣ and ⁿCᵣ with the formula written out.', fields: [num1('n', 'n =', '8'), num1('k', 'r =', '3')], example: { n: '8', k: '3' }, build: permcomb },
-  prob2: { title: 'Probability of two events', intro: 'Addition rule, conditional probability and the independence test.', fields: [num1('pa', 'P(A) =', '0.5'), num1('pb', 'P(B) =', '0.4'), sel('rel', 'You know', [['ind', 'A and B are independent'], ['mut', 'A and B are mutually exclusive'], ['and', 'P(A ∩ B)  (give it below)'], ['union', 'P(A ∪ B)  (give it below)']], 'ind'), opt(num1('val', 'P(A ∩ B) or P(A ∪ B)', '0.2'))], example: { pa: '0.5', pb: '0.4', rel: 'ind' }, build: prob2 },
+  prob2: { title: 'Probability of two events', intro: 'Addition rule, conditional probability and the independence test.', fields: [num1('pa', 'P(A) =', '0.5'), num1('pb', 'P(B) =', '0.4'), sel('rel', 'You know', [['ind', 'A and B are independent'], ['mut', 'A and B are mutually exclusive'], ['and', 'P(A ∩ B)  (give it below)'], ['union', 'P(A ∪ B)  (give it below)'], ['cA', 'P(A | B)  (give it below)'], ['cB', 'P(B | A)  (give it below)']], 'ind'), opt(num1('val', 'The probability you know (below)', '0.2'))], examples: [{ pa: '0.5', pb: '0.4', rel: 'ind', val: '' }, { pa: '0.6', pb: '0.5', rel: 'union', val: '0.8' }, { pa: '0.3', pb: '0.4', rel: 'mut', val: '' }, { pa: '0.5', pb: '0.4', rel: 'cA', val: '0.6' }, { pa: '0.7', pb: '0.5', rel: 'and', val: '0.2' }], build: prob2 },
   bayes: { title: "Total probability and Bayes' theorem", intro: 'Prior probabilities P(Bᵢ) and likelihoods P(A | Bᵢ), separated by commas.', fields: [num1('prior', 'P(B₁), P(B₂), … =', '0.6, 0.4'), num1('like', 'P(A | B₁), P(A | B₂), … =', '0.02, 0.05'), num1('which', 'Find P(Bₖ | A) for k =', '1')], example: { prior: '0.6,0.4', like: '0.02,0.05', which: '1' }, build: bayes },
   binomial: { title: 'Binomial distribution B(n, p)', intro: 'A probability, the mean and variance, and a graph of the distribution.', fields: [num1('n', 'n =', '10'), num1('p', 'p =', '0.3'), sel('mode', 'Find', [['eq', 'P(X = k)'], ['le', 'P(X ≤ k)'], ['lt', 'P(X < k)'], ['ge', 'P(X ≥ k)'], ['gt', 'P(X > k)']], 'eq'), num1('k', 'k =', '3')], example: { n: '10', p: '0.3', mode: 'le', k: '3' }, build: binomial },
   poisson: { title: 'Poisson distribution Po(λ)', intro: 'A probability and the graph of the distribution.', fields: [num1('m', 'Mean λ =', '2.5'), sel('mode', 'Find', [['eq', 'P(X = k)'], ['le', 'P(X ≤ k)'], ['ge', 'P(X ≥ k)']], 'eq'), num1('k', 'k =', '3')], example: { m: '2.5', mode: 'le', k: '3' }, build: poisson },
@@ -317,7 +362,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['permcomb', { n: '8', k: '3' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'ind', val: '' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'union', val: '0.7' }], ['bayes', { prior: '0.6,0.4', like: '0.02,0.05', which: '1' }],
+  ['permcomb', { n: '8', k: '3' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'ind', val: '' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'union', val: '0.7' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'cA', val: '0.6' }], ['prob2', { pa: '0.3', pb: '0.4', rel: 'mut', val: '' }], ['prob2', { pa: '0.6', pb: '0.5', rel: 'union', val: '0.8' }], ['bayes', { prior: '0.6,0.4', like: '0.02,0.05', which: '1' }],
   ['binomial', { n: '10', p: '0.3', mode: 'le', k: '3' }], ['binomial', { n: '10', p: '0.3', mode: 'eq', k: '3' }], ['binomial', { n: '12', p: '0.5', mode: 'ge', k: '9' }], ['poisson', { m: '2.5', mode: 'le', k: '3' }], ['poisson', { m: '2.5', mode: 'ge', k: '2' }],
   ['discrete', { xs: '1,2,3,4', ps: '0.1,0.3,k,0.2' }], ['discrete', { xs: '0,1,2', ps: '0.2,0.5,0.3' }],
   ['normal', { mu: '50', sd: '8', mode: 'between', a: '45', b: '60' }], ['normal', { mu: '50', sd: '8', mode: 'below', b: '60' }], ['normal', { mu: '50', sd: '8', mode: 'above', a: '55' }], ['normal', { mu: '50', sd: '8', mode: 'inv', p: '0.9', side: 'below' }],

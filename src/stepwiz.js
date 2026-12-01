@@ -82,7 +82,8 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       } else if (f.type === 'select') {
         inp = el('select', 'rsel');
         for (const [v, l] of f.options) { const o = el('option', '', l); o.value = v; inp.append(o); }
-        inp.value = values[f.key] ?? f.value ?? f.options[0][0];
+        const pre = preset[f.key];   // a calling wizard may preset the choice too
+        inp.value = values[f.key] ?? (f.options.some(([ov]) => ov === pre) ? pre : null) ?? f.value ?? f.options[0][0];
       } else {
         // natural (2D) input, like the entry line: fractions, powers and roots are typed as they look
         inp = document.createElement('math-field');
