@@ -71,3 +71,47 @@ export function tree({ pa, pBgA, pBgNA, highlight = 'AB' }) {
     box.innerHTML = `<svg viewBox="0 0 520 250" style="width:100%;max-width:780px;display:block;margin:6px auto" role="img" aria-label="Tree diagram">${parts.join('')}</svg>`;
   };
 }
+
+// ---- a tree with one cause per branch (Bayes' theorem) ------------------------------------------------------------------
+const CAUSE = ['#1769c9', '#e8590c', '#0d9488', '#c2185b'];
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+/** causes B1..Bn (stage 1) and the observed event A or not A (stage 2).
+ *  hi = null: plain tree; 'A': the paths that end in A are drawn bold (total probability);
+ *  'k': the path of cause k that ends in A is bold and the other A paths are dimmed (Bayes). */
+export function treeN({ names, priors, likes, evt = 'A', hi = null, k = 0 }) {
+  const n = priors.length, rowH = 50, top = 16, H = top * 2 + n * 2 * rowH;
+  const rootY = H / 2, X1 = 215, X2 = 430;
+  const joint = priors.map((p, i) => p * likes[i]);
+  const t = (x, y, s, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.anchor || 'middle'}" font-size="${o.size || 14}" font-weight="${o.bold ? 700 : 400}" fill="${o.fill || 'currentColor'}" fill-opacity="${o.op == null ? 1 : o.op}">${s}</text>`;
+  const ln = (x1, y1, x2, y2, col, w, op) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity="${op}" stroke-width="${w}"/>`;
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    const col = CAUSE[i % CAUSE.length];
+    const yA = top + 2 * i * rowH + rowH / 2, yN = yA + rowH, yc = (yA + yN) / 2;
+    const onCause = hi === 'k' ? i === k : true;
+    const rootOp = hi === 'k' ? (i === k ? 1 : 0.3) : 0.85, rootW = hi === 'k' && i === k ? 4 : 2.2;
+    parts.push(ln(24, rootY, X1, yc, col, rootW, rootOp));
+    parts.push(t((24 + X1) / 2 - 4, (rootY + yc) / 2 + (yc < rootY ? -8 : yc > rootY ? 18 : -8), fmt(priors[i]), { bold: true, fill: col, op: rootOp < 0.5 ? 0.5 : 1 }));
+    parts.push(`<circle cx="${X1}" cy="${yc}" r="5" fill="${col}"/>`, t(X1 - 6, yc - 10, esc(clip(names[i], 12)), { anchor: 'end', fill: col, bold: true, size: 13 }));
+    [[yA, likes[i], true], [yN, 1 - likes[i], false]].forEach(([y, p, isA]) => {
+      let op = 0.55, w = 1.8, c = 'currentColor';
+      if (hi === 'A') { if (isA) { op = 1; w = 3.5; c = CAB; } else { op = 0.3; } }
+      else if (hi === 'k') { if (isA && i === k) { op = 1; w = 3.5; c = CAB; } else if (isA) { op = 0.55; } else { op = 0.25; } }
+      parts.push(ln(X1, yc, X2, y, c, w, op));
+      parts.push(t((X1 + X2) / 2 + 4, (yc + y) / 2 + (isA ? -7 : 17), fmt(p), { bold: c === CAB, fill: c === CAB ? CAB : 'currentColor', op: op < 0.4 ? 0.5 : 1 }));
+      parts.push(`<circle cx="${X2}" cy="${y}" r="4" fill="${isA ? CAB : 'currentColor'}" fill-opacity="${isA ? 1 : 0.5}"/>`);
+      const lab = `${esc(clip(names[i], 9))} ∩ ${isA ? esc(evt) : esc(evt) + '′'}`;
+      const val = (isA ? joint[i] : priors[i] * (1 - likes[i]));
+      const strong = c === CAB;
+      parts.push(t(X2 + 12, y - 2, lab, { anchor: 'start', size: 12, fill: isA ? CAB : 'currentColor', op: op < 0.4 ? 0.5 : 1, bold: strong }));
+      parts.push(t(X2 + 12, y + 14, `= ${fmt(val)}`, { anchor: 'start', size: 13, bold: strong, op: op < 0.4 ? 0.5 : 1 }));
+    });
+    void onCause;
+  }
+  parts.push(t(24, rootY + 18, 'start', { size: 11, op: 0.7 }));
+  return (box) => {
+    box.innerHTML = `<svg viewBox="0 0 590 ${H}" style="width:100%;max-width:820px;display:block;margin:6px auto" role="img" aria-label="Tree diagram for Bayes theorem">${parts.join('')}</svg>`;
+  };
+}

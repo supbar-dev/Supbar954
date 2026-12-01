@@ -1,5 +1,5 @@
 // Term 3: probability, discrete and continuous distributions, sampling and estimation, hypothesis tests, correlation and regression.
-import { venn, tree } from './probvis.js';
+import { venn, tree, treeN } from './probvis.js';
 import { BS, GREEN, ORANGE, BLUE, PURPLE, color, text, E, norm, texOf, splitTop, expr, sel, opt, lines, numOf } from './common.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
@@ -99,17 +99,85 @@ async function prob2(v) {
 }
 
 // ---- 13 Bayes -------------------------------------------------------------------------------------------------------------
+// the situations offered with the wizard: they only supply words for the causes B1..Bn and the observed event A
+const CONTEXTS = {
+  generic: { causes: [], evt: 'A', story: '' },
+  factory: { causes: ['Machine 1', 'Machine 2', 'Machine 3', 'Machine 4'], evt: 'defective', story: 'Several machines make the same item. Each machine makes a share of all the items and has its own rate of defects. An item is picked at random.' },
+  test: { causes: ['Has the condition', 'Does not have it'], evt: 'positive', story: 'A person is tested for a condition. The cause is whether they really have it; the observation is a positive test result.' },
+  draw: { causes: ['Black first', 'White first'], evt: 'white 2nd', story: 'Two items are drawn one after the other without replacement. The cause is what came out first; the observation is the second draw.' },
+};
+
 async function bayes(v) {
-  const priors = await list(v.prior), likes = await list(v.like);
-  if (priors.length !== likes.length || priors.length < 2) throw new Error('Give the same number (at least 2) of prior probabilities and likelihoods.');
-  if (Math.abs(priors.reduce((a, b) => a + b, 0) - 1) > 1e-9) throw new Error('The prior probabilities P(B₁), P(B₂), … must add up to 1.');
-  const which = Math.max(1, Math.min(priors.length, Math.round(await num(v.which || '1'))));
-  const steps = [];
-  steps.push({ title: 'The situation', note: 'Events B₁, B₂, … partition the sample space. A is observed. We want the probability of one cause given A.', blocks: [table(['i', 'P(B_i)', 'P(A|B_i)'], priors.map((p, i) => [i + 1, r(p, 5), r(likes[i], 5)]))], text: 'priors and likelihoods' });
+  const ctx = CONTEXTS[v.ctx] || CONTEXTS.generic, mode = v.mode || 'cond';
+  const priors = await list(v.prior), second = await list(v.like);
+  const n = priors.length;
+  if (n < 2 || n > 4) throw new Error('Give 2 to 4 causes (the probabilities P(B₁), P(B₂), … separated by commas).');
+  if (second.length !== n) throw new Error('Give one second number for each cause: the same count as the P(Bᵢ) list.');
+  if (priors.some((p) => p < 0 || p > 1) || second.some((p) => p < 0 || p > 1)) throw new Error('Every probability must be between 0 and 1.');
+  if (Math.abs(priors.reduce((a, b) => a + b, 0) - 1) > 1e-6) throw new Error('The probabilities P(B₁), P(B₂), … must add up to 1: exactly one cause happens.');
+  let likes;
+  if (mode === 'joint') {
+    likes = second.map((j, i) => (priors[i] > 0 ? j / priors[i] : NaN));
+    if (likes.some((q, i) => !Number.isFinite(q) || q > 1 + 1e-9)) throw new Error('P(Bᵢ ∩ A) cannot be bigger than P(Bᵢ).');
+    likes = likes.map((q) => Math.min(1, q));
+  } else likes = second;
+  const which = Math.max(1, Math.min(n, Math.round(await num(v.which || '1')))), k = which - 1;
+  const names = Array.from({ length: n }, (_, i) => ctx.causes[i] || `B${i + 1}`);
   const joint = priors.map((p, i) => p * likes[i]), pa = joint.reduce((a, b) => a + b, 0);
-  steps.push({ title: 'Total probability  P(A)', note: 'P(A) = Σ P(B_i) P(A | B_i)', blocks: [`P(A) = ${joint.map((j, i) => `${r(priors[i], 5)}${BS}times ${r(likes[i], 5)}`).join(' + ')} = ${ans(r(pa, 6))}`], text: `P(A)=${pa}` });
-  steps.push({ title: "Bayes' theorem", note: 'P(B_k | A) = P(B_k) P(A | B_k) ÷ P(A)', blocks: [`P(B_{${which}}${BS}mid A) = ${BS}frac{${r(priors[which - 1], 5)}${BS}times ${r(likes[which - 1], 5)}}{${r(pa, 6)}} = ${ans(r(joint[which - 1] / pa, 6))}`], text: `P(B${which}|A)=${joint[which - 1] / pa}` });
-  steps.push({ title: 'All the causes', blocks: [table(['i', 'P(B_i)P(A|B_i)', 'P(B_i|A)'], joint.map((j, i) => [i + 1, r(j, 6), r(j / pa, 6)]))], text: 'posterior table' });
+  if (pa <= 0) throw new Error('A never happens (P(A) = 0), so there is nothing to condition on.');
+  const post = joint.map((j) => j / pa);
+  const B = (i) => `B_{${i + 1}}`;
+  const named = v.ctx && v.ctx !== 'generic';
+  const legend = named ? `${names.map((nm, i) => `${B(i)} = ${text(nm)}`).join(',' + BS + 'quad ')},${BS}quad A = ${text(ctx.evt)}` : null;
+  const steps = [];
+  steps.push({
+    title: 'What we know', note: `${ctx.story ? ctx.story + ' ' : ''}Exactly one of the causes B₁, B₂, … happens, so their probabilities add to 1. A is what we observe afterwards. We know how likely each cause is, and how likely A is for each cause. Bayes' theorem answers the reverse question: given that A happened, how likely was each cause?`,
+    blocks: [
+      ...(legend ? [legend] : []),
+      table(['i', `P(B_{i})`, mode === 'joint' ? `P(B_{i}${BS}cap A)` : `P(A${BS}mid B_{i})`], priors.map((p, i) => [i + 1, r(p, 5), r(second[i], 5)])),
+      `${BS}sum P(B_{i}) = ${priors.map((p) => r(p, 5)).join(' + ')} = 1 ${color(GREEN, BS + 'checkmark')}`,
+      ...(mode === 'joint' ? [`P(A${BS}mid B_{i}) = ${BS}frac{P(B_{i}${BS}cap A)}{P(B_{i})}:${BS}quad ${likes.map((q, i) => `${BS}frac{${r(second[i], 5)}}{${r(priors[i], 5)}} = ${r(q, 5)}`).join(',' + BS + 'quad ')}`] : []),
+    ],
+    text: `priors ${priors.join(',')}; P(A|Bi) ${likes.map((q) => r(q, 5)).join(',')}`,
+  });
+  const base = { names, priors, likes, evt: ctx.evt };
+  steps.push({
+    title: 'Draw the tree', link: 'A picture of the information: first the cause, then A or not A',
+    note: 'First stage: which cause happened (probabilities P(Bᵢ)). Second stage: A or not A, with the conditional probabilities P(A | Bᵢ) and 1 − P(A | Bᵢ). Every complete path ends in one outcome, written B ∩ A or B ∩ A′.',
+    blocks: [`${text('Along the first branches the probabilities add to')} ${r(priors.reduce((a, b) => a + b, 0), 4)} = 1,${BS}quad ${text('and at each second-stage fork')}:${BS}; P(A${BS}mid B_{i}) + P(A'${BS}mid B_{i}) = 1`],
+    widget: treeN(base), text: 'tree diagram',
+  });
+  steps.push({
+    title: 'Multiply along each path', link: 'A path means "and": multiply the probabilities along it',
+    note: 'The chance of cause Bᵢ AND then A is P(Bᵢ) × P(A | Bᵢ). That is the multiplication rule P(B ∩ A) = P(B) P(A | B).',
+    blocks: [lines(joint.map((j, i) => `P(${B(i)}${BS}cap A) &= P(${B(i)})P(A${BS}mid ${B(i)}) = ${r(priors[i], 5)}${BS}times ${r(likes[i], 5)} = ${color(PURPLE, r(j, 6))}`))],
+    text: `P(Bi and A) = ${joint.map((j) => r(j, 6)).join(', ')}`,
+  });
+  steps.push({
+    title: 'Total probability  P(A)', link: 'A can happen through any of the causes: add the paths that end in A',
+    note: 'The paths that end in A are separate (only one cause happens), so ADD them. This is the law of total probability: P(A) = Σ P(Bᵢ)P(A | Bᵢ). Bold purple paths = the paths that end in A.',
+    blocks: [`P(A) = ${joint.map((j) => r(j, 6)).join(' + ')} = ${ans(r(pa, 6))}`, `P(A) = ${BS}sum P(B_{i})P(A${BS}mid B_{i})`],
+    widget: treeN({ ...base, hi: 'A' }), text: `P(A)=${r(pa, 6)}`,
+  });
+  const N = 10000;
+  steps.push({
+    title: `Reverse the question: given A, was it ${named ? names[k] : `B${which}`}?`, link: '"Given A" means: forget the paths that do not end in A, and look only among the ones that do',
+    note: `Once we know A happened, only the paths ending in A are possible: they are the new whole (total P(A)). The share that comes from ${named ? names[k] : `B${which}`} is P(B${which} ∩ A) ÷ P(A). This is Bayes' theorem: nothing more than conditional probability, with total probability in the denominator.`,
+    blocks: [
+      `P(${B(k)}${BS}mid A) = ${BS}frac{P(${B(k)}${BS}cap A)}{P(A)} = ${BS}frac{P(${B(k)})P(A${BS}mid ${B(k)})}{${BS}sum P(B_{i})P(A${BS}mid B_{i})}`,
+      `= ${BS}frac{${r(priors[k], 5)}${BS}times ${r(likes[k], 5)}}{${joint.map((j) => r(j, 6)).join(' + ')}} = ${BS}frac{${color(PURPLE, r(joint[k], 6))}}{${r(pa, 6)}} = ${ans(r(post[k], 5))}`,
+      `${text(`In ${N} trials, A happens about ${r(N * pa, 1)} times; about ${r(N * joint[k], 1)} of those come from ${named ? names[k] : 'B' + which}:`)} ${BS}frac{${r(N * joint[k], 1)}}{${r(N * pa, 1)}} = ${r(post[k], 5)}`,
+    ],
+    widget: treeN({ ...base, hi: 'k', k }), text: `P(B${which}|A)=${r(post[k], 5)}`,
+  });
+  steps.push({
+    title: 'All the causes: before and after', link: 'Seeing A changes how likely each cause is',
+    note: 'The probabilities before seeing A are the prior probabilities P(Bᵢ). After seeing A they are the posterior probabilities P(Bᵢ | A). The posteriors add to 1. A cause that makes A more likely than average gets more likely; one that makes A less likely gets less likely.',
+    blocks: [table(['i', `P(B_{i})`, `P(A${BS}mid B_{i})`, `P(B_{i}${BS}cap A)`, `P(B_{i}${BS}mid A)`, text('change')], joint.map((j, i) => [i + 1, r(priors[i], 4), r(likes[i], 4), r(j, 5), color(GREEN, r(post[i], 5)), text(post[i] > priors[i] + 1e-12 ? 'up' : post[i] < priors[i] - 1e-12 ? 'down' : 'same')])),
+      `${BS}sum P(B_{i}${BS}mid A) = ${post.map((q) => r(q, 4)).join(' + ')} = ${r(post.reduce((a, b) => a + b, 0), 4)} ${color(GREEN, BS + 'checkmark')}`,
+      priors[k] > 0 ? text(`P(B${which}) = ${r(priors[k], 4)} before, ${r(post[k], 4)} after seeing A (${r(post[k] / priors[k], 2)} times as likely).`) : ' '].filter((x) => x.trim()),
+    text: `posterior ${post.map((q) => r(q, 5)).join(', ')}`,
+  });
   return steps;
 }
 
@@ -350,7 +418,14 @@ const num1 = (key, label, ph, hint) => expr(key, label, ph, hint);
 export const SPECS = {
   permcomb: { title: 'Permutations and combinations', intro: 'ⁿPᵣ and ⁿCᵣ with the formula written out.', fields: [num1('n', 'n =', '8'), num1('k', 'r =', '3')], example: { n: '8', k: '3' }, build: permcomb },
   prob2: { title: 'Probability of two events', intro: 'Addition rule, conditional probability and the independence test.', fields: [num1('pa', 'P(A) =', '0.5'), num1('pb', 'P(B) =', '0.4'), sel('rel', 'You know', [['ind', 'A and B are independent'], ['mut', 'A and B are mutually exclusive'], ['and', 'P(A ∩ B)  (give it below)'], ['union', 'P(A ∪ B)  (give it below)'], ['cA', 'P(A | B)  (give it below)'], ['cB', 'P(B | A)  (give it below)']], 'ind'), opt(num1('val', 'The probability you know (below)', '0.2'))], examples: [{ pa: '0.5', pb: '0.4', rel: 'ind', val: '' }, { pa: '0.6', pb: '0.5', rel: 'union', val: '0.8' }, { pa: '0.3', pb: '0.4', rel: 'mut', val: '' }, { pa: '0.5', pb: '0.4', rel: 'cA', val: '0.6' }, { pa: '0.7', pb: '0.5', rel: 'and', val: '0.2' }], build: prob2 },
-  bayes: { title: "Total probability and Bayes' theorem", intro: 'Prior probabilities P(Bᵢ) and likelihoods P(A | Bᵢ), separated by commas.', fields: [num1('prior', 'P(B₁), P(B₂), … =', '0.6, 0.4'), num1('like', 'P(A | B₁), P(A | B₂), … =', '0.02, 0.05'), num1('which', 'Find P(Bₖ | A) for k =', '1')], example: { prior: '0.6,0.4', like: '0.02,0.05', which: '1' }, build: bayes },
+  bayes: {
+    title: "Total probability and Bayes' theorem", intro: 'A two-stage tree: first the cause, then what we observe. The wizard multiplies along the paths, adds the paths that end in the observation (total probability), then reverses the question with Bayes\' theorem and compares the probabilities before and after.',
+    fields: [sel('ctx', 'Situation (just supplies the words)', [['factory', 'Machines and defective items'], ['test', 'A test for a condition'], ['draw', 'Two draws without replacement'], ['generic', 'Generic: B₁, B₂, … and A']], 'factory'),
+      sel('mode', 'The second number of each cause is', [['cond', 'P(A | Bᵢ): the chance of A for that cause'], ['joint', 'P(Bᵢ ∩ A): the chance of both']], 'cond'),
+      num1('prior', 'P(B₁), P(B₂), … =', '0.6, 0.4', '2 to 4 numbers that add up to 1'), num1('like', 'P(A | B₁), P(A | B₂), …  (or P(Bᵢ ∩ A))', '0.02, 0.05'), num1('which', 'Find P(Bₖ | A) for k =', '1')],
+    examples: [{ ctx: 'factory', mode: 'cond', prior: '0.6,0.4', like: '0.02,0.05', which: '1' }, { ctx: 'test', mode: 'cond', prior: '0.01,0.99', like: '0.9,0.05', which: '1' }, { ctx: 'draw', mode: 'joint', prior: '0.47,0.53', like: '0.34,0.28', which: '1' }, { ctx: 'generic', mode: 'cond', prior: '0.5,0.3,0.2', like: '0.1,0.2,0.4', which: '3' }],
+    board: true, build: bayes,
+  },
   binomial: { title: 'Binomial distribution B(n, p)', intro: 'A probability, the mean and variance, and a graph of the distribution.', fields: [num1('n', 'n =', '10'), num1('p', 'p =', '0.3'), sel('mode', 'Find', [['eq', 'P(X = k)'], ['le', 'P(X ≤ k)'], ['lt', 'P(X < k)'], ['ge', 'P(X ≥ k)'], ['gt', 'P(X > k)']], 'eq'), num1('k', 'k =', '3')], example: { n: '10', p: '0.3', mode: 'le', k: '3' }, build: binomial },
   poisson: { title: 'Poisson distribution Po(λ)', intro: 'A probability and the graph of the distribution.', fields: [num1('m', 'Mean λ =', '2.5'), sel('mode', 'Find', [['eq', 'P(X = k)'], ['le', 'P(X ≤ k)'], ['ge', 'P(X ≥ k)']], 'eq'), num1('k', 'k =', '3')], example: { m: '2.5', mode: 'le', k: '3' }, build: poisson },
   discrete: { title: 'Discrete random variable (table)', intro: 'Mean, variance and cumulative table. Use k in a probability to find it from Σp = 1.', fields: [num1('xs', 'Values of x', '1, 2, 3, 4'), num1('ps', 'Probabilities  (may contain k)', '0.1, 0.3, k, 0.2')], example: { xs: '1,2,3,4', ps: '0.1,0.3,k,0.2' }, build: discrete },
@@ -362,7 +437,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['permcomb', { n: '8', k: '3' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'ind', val: '' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'union', val: '0.7' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'cA', val: '0.6' }], ['prob2', { pa: '0.3', pb: '0.4', rel: 'mut', val: '' }], ['prob2', { pa: '0.6', pb: '0.5', rel: 'union', val: '0.8' }], ['bayes', { prior: '0.6,0.4', like: '0.02,0.05', which: '1' }],
+  ['permcomb', { n: '8', k: '3' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'ind', val: '' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'union', val: '0.7' }], ['prob2', { pa: '0.5', pb: '0.4', rel: 'cA', val: '0.6' }], ['prob2', { pa: '0.3', pb: '0.4', rel: 'mut', val: '' }], ['prob2', { pa: '0.6', pb: '0.5', rel: 'union', val: '0.8' }], ['bayes', { ctx: 'factory', mode: 'cond', prior: '0.6,0.4', like: '0.02,0.05', which: '1' }], ['bayes', { ctx: 'test', mode: 'cond', prior: '0.01,0.99', like: '0.9,0.05', which: '1' }], ['bayes', { ctx: 'draw', mode: 'joint', prior: '0.47,0.53', like: '0.34,0.28', which: '1' }], ['bayes', { ctx: 'generic', mode: 'cond', prior: '0.5,0.3,0.2', like: '0.1,0.2,0.4', which: '3' }],
   ['binomial', { n: '10', p: '0.3', mode: 'le', k: '3' }], ['binomial', { n: '10', p: '0.3', mode: 'eq', k: '3' }], ['binomial', { n: '12', p: '0.5', mode: 'ge', k: '9' }], ['poisson', { m: '2.5', mode: 'le', k: '3' }], ['poisson', { m: '2.5', mode: 'ge', k: '2' }],
   ['discrete', { xs: '1,2,3,4', ps: '0.1,0.3,k,0.2' }], ['discrete', { xs: '0,1,2', ps: '0.2,0.5,0.3' }],
   ['normal', { mu: '50', sd: '8', mode: 'between', a: '45', b: '60' }], ['normal', { mu: '50', sd: '8', mode: 'below', b: '60' }], ['normal', { mu: '50', sd: '8', mode: 'above', a: '55' }], ['normal', { mu: '50', sd: '8', mode: 'inv', p: '0.9', side: 'below' }],
