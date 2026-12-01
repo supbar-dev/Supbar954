@@ -883,8 +883,8 @@ export const SPECS = {
   },
   delin: {
     title: 'Differential equation  (first-order linear)',
-    intro: 'dy/dx + P(x) y = Q(x) with the integrating factor, and the particular solution when a point is given.',
-    fields: [expr('p', 'P(x) =', '2/x'), expr('q', 'Q(x) =', 'x'), opt(expr('x0', 'x of a condition (optional)', '1')), opt(expr('y0', 'y of the condition (optional)', '2'))],
+    intro: 'dy/dx + f(x) y = g(x) with the integrating factor, and the particular solution when a point is given.',
+    fields: [expr('p', 'f(x) =', '2/x'), expr('q', 'g(x) =', 'x'), opt(expr('x0', 'x of a condition (optional)', '1')), opt(expr('y0', 'y of the condition (optional)', '2'))],
     example: { p: '2/x', q: 'x', x0: '1', y0: '2' },
     build: deLin,
   },

@@ -1,14 +1,14 @@
 // Topic 10: first-order differential equations, step by step.
 //   separable  dy/dx = f(x) g(y)            -> split, separate, integrate both sides, remove the logarithm, use the condition, check
-//   linear     dy/dx + P(x) y = Q(x)        -> P and Q, integrating factor, product rule, integrate, divide by mu, use the condition, check
+//   linear     dy/dx + f(x) y = g(x)        -> f and g, integrating factor, product rule, integrate, divide by mu, use the condition, check
 // The same symbol keeps the same colour on every step (see DE_PAINT); the connector sentence (`link`) says why one step follows the other.
 import { BS, GREEN, color, text, wrap, isZ, E, giac, norm, texOf, listItems, lines, inRadians, numOf } from './common.js';
 
 const CF = '#1769c9', CG = '#d9731a', CC = '#7b3fc4', CM = '#0e8f8f';
 export const DE_PAINT = {
   desep: { f: [CF, 'the part with x only, f(x)'], g: [CG, 'the part with y only, g(y)'], C: [CC, 'constant of integration'], A: [CC, 'constant A'] },
-  desub: { f: [CF, 'the part with x only, f(x)'], g: [CG, 'the part with v only, g(v)'], P: [CF, 'P(x)'], Q: [CG, 'Q(x)'], I: [CM, 'integrating factor I(x)'], C: [CC, 'constant of integration'], A: [CC, 'constant A'] },
-  delin: { P: [CF, 'P(x)'], Q: [CG, 'Q(x)'], I: [CM, 'integrating factor I(x)'], C: [CC, 'constant of integration'] },
+  desub: { f: [CF, 'f(x): the part with x only'], g: [CG, 'g(x) or g(v)'], I: [CM, 'integrating factor I(x)'], C: [CC, 'constant of integration'], A: [CC, 'constant A'] },
+  delin: { f: [CF, 'f(x)'], g: [CG, 'g(x)'], I: [CM, 'integrating factor I(x)'], C: [CC, 'constant of integration'] },
 };
 
 const bad = (t) => /undef|infinity|error|\?/i.test(t);
@@ -104,7 +104,7 @@ export async function deSep(v) {
     const h = await norm(E(v.rhs));
     const hT = await T(E(v.rhs));                 // as typed, not recombined
     const sp = await splitSep(h);
-    if (!sp) throw new Error('This equation is not separable: dy/dx cannot be written as f(x) × g(y). Try the linear wizard (dy/dx + P y = Q).');
+    if (!sp) throw new Error('This equation is not separable: dy/dx cannot be written as f(x) × g(y). Try the linear wizard (dy/dx + f(x) y = g(x)).');
     const { f, g } = sp;
     const [fT, gT] = [await T(f), await T(g)];
     const hasPt = (v.x0 || '').trim() && (v.y0 || '').trim();
@@ -221,10 +221,10 @@ export async function deLin(v) {
     const steps = [];
     const eq = `${BS}frac{dy}{dx} + ${isZ(P) ? '0' : wrap(PT)}${isZ(P) ? '' : `${BS},`}y = ${QT}`;
     steps.push({ title: 'The first-order linear equation', goal: eq, note: 'It must have dy/dx on its own with coefficient 1. If it does not, divide every term by the coefficient of dy/dx first.', blocks: [eq], text: `y' + (${P}) y = ${Q}` });
-    steps.push({ title: 'Read off P(x) and Q(x)', link: 'Compare with the standard form  dy/dx + P(x) y = Q(x).', blocks: [`${BS}frac{dy}{dx} + P(x)${BS},y = Q(x)`, `P(x) = ${color(CF, PT)}${BS}qquad Q(x) = ${color(CG, QT)}`], text: `P=${P}, Q=${Q}` });
+    steps.push({ title: 'Read off f(x) and g(x)', link: 'Compare with the standard form  dy/dx + f(x) y = g(x).', blocks: [`${BS}frac{dy}{dx} + f(x)${BS},y = g(x)`, `f(x) = ${color(CF, PT)}${BS}qquad g(x) = ${color(CG, QT)}`], text: `f=${P}, g=${Q}` });
 
     const Ip = await dint(P, 'x');
-    if (NONEL.test(Ip)) throw new Error('∫P(x) dx has no elementary answer, so the integrating factor cannot be found in closed form.');
+    if (NONEL.test(Ip)) throw new Error('∫f(x) dx has no elementary answer, so the integrating factor cannot be found in closed form.');
     let mu = await norm(`simplify(exp(${Ip}))`);
     const posX = /abs\(/.test(mu);
     mu = mu.replace(/abs\(([^()]*)\)/g, '$1');
@@ -237,9 +237,9 @@ export async function deLin(v) {
 
     steps.push({
       title: 'Find the integrating factor  I(x)',
-      link: 'The left side is not yet the derivative of one product. The factor I(x) = e^(∫P(x) dx) makes it one, so find it first.',
+      link: 'The left side is not yet the derivative of one product. The factor I(x) = e^(∫f(x) dx) makes it one, so find it first.',
       note: `No constant is needed: any one integrating factor will do. Use e^(ln u) = u.${posX ? ' (Taking x > 0, so |x| = x.)' : ''}`,
-      blocks: [`${BS}int P(x)${BS},dx = ${BS}int ${wrap(color(CF, PT))}${BS},dx = ${IpT}`, `I(x) = e^{${BS}int P(x)${BS},dx} = e^{${IpT}} = ${color(CM, muT)}`],
+      blocks: [`${BS}int f(x)${BS},dx = ${BS}int ${wrap(color(CF, PT))}${BS},dx = ${IpT}`, `I(x) = e^{${BS}int f(x)${BS},dx} = e^{${IpT}} = ${color(CM, muT)}`],
       text: `mu=${mu}`,
     });
 
@@ -248,7 +248,7 @@ export async function deLin(v) {
       link: 'Multiply every term of the equation by I(x) = ' + plainText(mu) + ', then simplify the new coefficients.',
       blocks: [
         `${Imu}${BS}frac{dy}{dx} + ${Imu}${BS}cdot ${wrap(color(CF, PT))}${BS},y = ${Imu}${BS}cdot ${wrap(color(CG, QT))}`,
-        lines([`I(x)${BS}cdot P(x) &= ${wrap(muT)}${BS}cdot ${wrap(PT)} = ${muPT}`, `I(x)${BS}cdot Q(x) &= ${wrap(muT)}${BS}cdot ${wrap(QT)} = ${muQT}`]),
+        lines([`I(x)${BS}cdot f(x) &= ${wrap(muT)}${BS}cdot ${wrap(PT)} = ${muPT}`, `I(x)${BS}cdot g(x) &= ${wrap(muT)}${BS}cdot ${wrap(QT)} = ${muQT}`]),
         `${Imu}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y = ${muQT}`,
       ],
       text: `(${mu}) y' + (${muP}) y = ${muQ}`,
@@ -269,7 +269,7 @@ export async function deLin(v) {
     });
 
     const I = await dint(muQ, 'x');
-    if (NONEL.test(I)) throw new Error('∫I(x)·Q(x) dx has no elementary answer, so the solution cannot be written in closed form.');
+    if (NONEL.test(I)) throw new Error('∫I(x)·g(x) dx has no elementary answer, so the solution cannot be written in closed form.');
     const IT = await T(I);
     const parts = /(sin|cos|exp|ln)\(/.test(muQ) && /(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(muQ) && /\*/.test(muQ);
     steps.push({
@@ -301,7 +301,7 @@ export async function deLin(v) {
       steps[steps.length - 1].title = 'Divide by I(x): the general solution';
     }
     const ok = await holds(`diff(${F},x)+(${P})*(${F})-(${Q})`);
-    steps.push({ title: 'Check in the differential equation', link: 'Finally, test the answer: put y and dy/dx into the left side; it must give Q(x).', blocks: [`${BS}frac{dy}{dx} = ${await T(await norm(`diff(${F},x)`))}`, okLine(ok, "dy/dx + P(x) y equals Q(x) ")], text: ok ? 'check ok' : 'check failed' });
+    steps.push({ title: 'Check in the differential equation', link: 'Finally, test the answer: put y and dy/dx into the left side; it must give g(x).', blocks: [`${BS}frac{dy}{dx} = ${await T(await norm(`diff(${F},x)`))}`, okLine(ok, "dy/dx + f(x) y equals g(x) ")], text: ok ? 'check ok' : 'check failed' });
     steps.answer = F;
     return steps;
   });
@@ -368,7 +368,7 @@ export async function deSub(v) {
     if (!inner) throw new Error('After the substitution the equation in v is neither separable nor first-order linear, so these wizards cannot finish it.');
     steps.push({
       title: `The equation in v is ${kind}`, link: 'Now there is an equation in x and v only. Look at its type.',
-      blocks: [kind === 'separable' ? `${BS}frac{dv}{dx} = f(x)${BS},g(v)` : `${BS}frac{dv}{dx} + P(x)${BS},v = Q(x)`],
+      blocks: [kind === 'separable' ? `${BS}frac{dv}{dx} = f(x)${BS},g(v)` : `${BS}frac{dv}{dx} + f(x)${BS},v = g(x)`],
       text: `${kind} equation in v`,
     });
     const rest = (kind === 'separable' ? inner.slice(1) : inner).map(toV);
