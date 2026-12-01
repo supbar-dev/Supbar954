@@ -8,6 +8,7 @@ import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
 import { realRoots } from './topic1b.js';
 import { hooks } from './hooks.js';
+import { withLinks } from './links.js';
 import katex from 'katex';
 
 // the same object always has the same colour, from the first step to the last:  u blue, dv orange, du purple, v teal
@@ -16,47 +17,6 @@ const cu = (t) => color(CU, t), cdv = (t) => color(CDV, t), cdu = (t) => color(C
 /** colour every u and du in a LaTeX string (substitution wizard) */
 const colorUDU = (t) => t.replace(/(?<![A-Za-z\\])du(?![A-Za-z])/g, color(CDU, 'du')).replace(/(?<![A-Za-z\\])u(?![A-Za-z])/g, color(CU, 'u'));
 const paintU = (steps) => steps.map((st, i) => (i === 0 ? st : { ...st, blocks: st.blocks.map(colorUDU) }));
-
-// why one step leads to the next: shown between the steps on the board (and above the step in the one-step view)
-const LINKS = [
-  [/^A fraction of polynomials: use partial fractions/, 'Not a standard integral, but a fraction of polynomials'],
-  [/^Use a trigonometric identity/, 'A product of trig functions is not standard: rewrite it as a sum'],
-  [/^Integrate term by term/, 'The integrand is a sum: one integral for each term'],
-  [/^Apply the standard result to each term/, 'Every term is now a standard integral'],
-  [/^Collect the terms/, 'Add up the results of the terms, with one constant C'],
-  [/^Check by differentiating/, 'The derivative of the answer must give back the integrand'],
-  [/^Differentiate u$/, 'To replace dx we need du/dx'],
-  [/^Substitute for u and dx/, 'Put u and du in place of the x-expressions: the x’s cancel'],
-  [/^Rewrite the integral in terms of u/, 'Put u and du in place of the x-expressions: the x’s cancel'],
-  [/^Change the limits/, 'The limits are values of x, so change them to values of u'],
-  [/^The integral in u is a fraction of polynomials/, 'The integral in u is a fraction of polynomials'],
-  [/^Integrate with respect to u/, 'The integral in u is now a standard one'],
-  [/^Put x back/, 'The question was in x: replace u by its expression'],
-  [/^Choose u and dv \(again\)/, 'The new integral is still a product: use parts again'],
-  [/^Differentiate u and integrate dv/, 'The formula needs du and v'],
-  [/^Apply  ∫u dv/, 'Put u, v and du into the formula'],
-  [/^Integrate the remaining integral/, 'The new integral ∫v du is simpler: finish it'],
-  [/^The answer/, 'Put the pieces together'],
-  [/^The original integral comes back/, 'The original integral has reappeared: solve for it'],
-  [/^Find the antiderivative/, 'First an antiderivative F(x)'],
-  [/^Substitute the limits/, 'Now the limits: F(b) − F(a)'],
-  [/^The value/, 'Simplify to an exact value and a decimal'],
-  [/^The area under the curve/, 'The integral is the signed area under the curve'],
-  [/^Check$/, 'Check against the CAS value'],
-  // partial fractions (inside the standard-integral and substitution wizards)
-  [/^Improper fraction/, 'The top is not of lower degree than the bottom'],
-  [/^Factorise the denominator/, 'Partial fractions need the denominator in factors'],
-  [/^Write the partial fractions with unknown constants/, 'Each factor gets its own fraction'],
-  [/^Multiply both sides by the denominator/, 'Clear the denominators to find the constants'],
-  [/^Let [xu] =/, 'Choose a value that removes the other terms'],
-  [/^The partial fractions/, 'Put the constants back'],
-  [/^Integrate each partial fraction/, 'Each fraction integrates to a logarithm (or tan⁻¹)'],
-];
-const withLinks = (steps) => steps.map((st, i) => {
-  if (i === 0 || st.link) return st;
-  const m = LINKS.find(([re]) => re.test(st.title));
-  return m ? { ...st, link: m[1] } : st;
-});
 
 const fx = (n, d = 3) => String(Math.round(n * 10 ** d) / 10 ** d);
 const plot = (scene) => (box) => { createPlot2D(box).setScene(scene); };
@@ -926,6 +886,7 @@ export const SPECS = {
     intro: 'Type an integral (add the limits for a definite integral). The wizard tests standard integrals, substitution, by parts and partial fractions, tells you which one fits and why, and opens that wizard with the values filled in.',
     fields: [expr('f', 'Integrand f(x) =', 'sin(x) tan(x)', 'Any integrand in x, for example x e^(2x),  sin x cos x,  1/(x^2 - 1)'), opt(expr('a', 'Lower limit (only for a definite integral)', '0')), opt(expr('b', 'Upper limit (only for a definite integral)', '1'))],
     example: { f: 'sin(x)*tan(x)' },
+    board: false,
     build: integAdvice,
   },
   integbasic: {

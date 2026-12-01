@@ -43,7 +43,8 @@ async function quadratic(v) {
   if ((await degreeOf(p)) !== '2') throw new Error('This needs a quadratic equation in x (the highest power must be x²).');
   const [a, b, c] = await Promise.all([2, 1, 0].map((k) => norm(`coeff(${p},x,${k})`)));
   if (![a, b, c].every(isRat)) throw new Error('Use numbers for the coefficients (whole numbers or fractions).');
-  const [aT, bT, cT, pT, lT, rT] = await Promise.all([a, b, c, p, norm(E(l)), norm(E(r || '0'))].map(texOf));
+  const [lN, rN] = await Promise.all([norm(E(l)), norm(E(r || '0'))]);
+  const [aT, bT, cT, pT, lT, rT] = await Promise.all([a, b, c, p, lN, rN].map(texOf));
   const steps = [];
 
   steps.push({

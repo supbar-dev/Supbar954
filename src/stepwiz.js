@@ -9,6 +9,7 @@
 // Restart / Edit / Send to history). It shares the #rowops frame with the matrix wizards.
 //
 //   createStepWiz(box, { onDone(items), onClose() }) -> { open(spec), close(), isOpen(), key(token) }
+import { withLinks } from './wiz/links.js';
 import katex from 'katex';
 import { latexToGiac } from './latex.js';
 import { isUserFunction } from './engine.js';
@@ -26,7 +27,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   let presenting = false, tryFirst = false, revealed = true, lastAt = -1;   // Present mode: full screen, one step per tap
   let boardOn = true;               // the stacked 'board' view of the steps (wizards whose spec says board: true)
   try { boardOn = localStorage.getItem('cas-board') !== '0'; } catch { /* no storage */ }
-  const useBoard = () => !!(spec && spec.board && boardOn);
+  const useBoard = () => !!(spec && spec.board !== false && boardOn);
   let preset = {};                 // values a calling wizard asks to start with (the advisor), ascii-math / Giac text
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -189,7 +190,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     if (spec.fields.some((f) => !values[f.key] && !f.optional)) { note('Please fill in every box.'); host.querySelector('.bad')?.focus(); return; }
     working = true; note('Working out the steps…');
     try {
-      steps = await spec.build(values);
+      steps = withLinks(await spec.build(values));
       at = 0;
       drawSteps();
     } catch (e) { note(String(e.message || e).slice(0, 140)); }
@@ -221,6 +222,15 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     );
     return foot;
   };
+  /** why this step follows the previous one: the explicit `link`, else the first sentence of the note; `rest` = what is left of the note */
+  const connectorOf = (st) => {
+    if (st.link) return { conn: st.link, rest: st.note || '' };
+    const n = (st.note || '').trim();
+    if (!n) return { conn: '', rest: '' };
+    const m = n.match(/^(.+?[.!?:])\s+(?=[A-Z0-9(])(.*)$/s);
+    if (m && m[1].length <= 170) return { conn: m[1].replace(/[.:]$/, ''), rest: m[2] };
+    return n.length <= 170 ? { conn: n.replace(/[.:]$/, ''), rest: '' } : { conn: '', rest: n };
+  };
   const renderBlocks = (st, into) => {
     for (const b of st.blocks) {
       const d = el('div', 'rmat adjblock');
@@ -242,16 +252,17 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     form.append(el('div', 'adjprog', `Step ${at + 1} of ${steps.length}  ·  ${s.title}`));
     // where this step comes from: the result of the previous step, faded, with the reason for the move
     const pv = at > 0 ? steps[at - 1] : null;
+    const cs = pv && pv.blocks.length ? connectorOf(s) : { conn: '', rest: s.note || '' };
     if (pv && pv.blocks.length) {
       const from = el('div', 'adjfrom');
       from.append(el('div', 'adjfromlab', 'From the previous step'));
       const d = el('div', 'rmat adjblock');
       try { katex.render(pv.blocks[pv.blocks.length - 1], d, { throwOnError: true, displayMode: true }); } catch { d.textContent = pv.blocks[pv.blocks.length - 1]; }
       from.append(d);
-      if (s.link) from.append(el('div', 'pconn', `↓  ${s.link}`));
+      if (cs.conn) from.append(el('div', 'pconn', `↓  ${cs.conn}`));
       form.append(from);
     }
-    if (s.note) form.append(el('div', 'adjnote', s.note));
+    if (cs.rest) form.append(el('div', 'adjnote', cs.rest));
     renderBlocks(s, form);
     if (s.widget) { const w = el('div', 'wwidget'); form.append(w); queueMicrotask(() => s.widget(w)); }   // custom content, e.g. a 3D graph
     box.append(form);
@@ -263,7 +274,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   function cardsInto(body, gate) {
     const hidden = gate && tryFirst && !revealed;
     // the goal stays pinned at the top while the working scrolls under it
-    const goal = steps[0] && (steps[0].goal || steps[0].blocks[0]);
+    const goal = steps[0] && (steps[0].goal || (/^The /.test(steps[0].title) ? steps[0].blocks[0] : ''));      // 'The equation', 'The integral' ...: the problem statement
     if (goal && at > 0) {
       const g = el('div', 'pgoal');
       g.append(el('span', 'pgoallab', 'Goal'));
@@ -273,10 +284,12 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     }
     steps.slice(0, at + 1).forEach((st, i) => {
       const cur = i === at;
-      if (i > 0 && st.link) body.append(el('div', 'pconn', `↓  ${st.link}`));
+      const cs = i > 0 ? connectorOf(st) : { conn: '', rest: st.note || '' };
+      if (cs.conn) body.append(el('div', 'pconn', `↓  ${cs.conn}`));
+      else if (i > 0) body.append(el('div', 'pconn arrow', '↓'));
       const card = el('div', 'pstep' + (cur ? ' cur' : ''));
       card.append(el('h3', '', `${i + 1}.  ${st.title}`));
-      if (st.note && cur) card.append(el('div', 'adjnote', st.note));
+      if (cs.rest && cur) card.append(el('div', 'adjnote', cs.rest));
       const work = el('div', 'pwork' + (cur && hidden ? ' hide' : ''));
       renderBlocks(st, work);
       if (st.widget && cur) { const w = el('div', 'wwidget'); work.append(w); queueMicrotask(() => st.widget(w)); }
@@ -392,7 +405,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     if (typeof tok === 'string' && tok.startsWith('SW:')) {
       const a = tok.slice(3);
       if (a === 'start') { if (stage === 'entry' && !working) start(); return true; }
-      if (a === 'board') { if (spec && spec.board) setBoard(!boardOn); return true; }
+      if (a === 'board') { if (spec && spec.board !== false) setBoard(!boardOn); return true; }
       if (a === 'present') { if (stage === 'steps') present(!presenting); else if (stage === 'entry') note('Press Start first, then Present.'); return true; }
       if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; drawSteps(); } } else if (a === 'all') { at = steps.length - 1; drawSteps(); } else if (a === 'restart') { at = 0; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'send') send(); else if (a === 'close') close(); }
       return true;
