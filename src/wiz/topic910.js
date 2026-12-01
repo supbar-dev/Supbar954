@@ -290,6 +290,7 @@ async function integParts(v) {
     const fT = tidy(await texOf(rawF));
     const steps = [];
     const pieces = [];                     // u·v pieces of the answer, with the sign they carry
+    const rounds = [];                     // the integral left over after each round (LaTeX)
     let integrand = f, u = await norm(E(v.u)), uRaw = E(v.u).trim(), sign = 1, round = 0, remainder = null, cyc = null;
     for (;;) {
       round++;
@@ -312,6 +313,7 @@ async function integParts(v) {
       const vduT = tidy(await texOf(vdu));
       const uvT = tidy(await texOf(`(${uRaw})*(${vv})`));
       pieces.push({ s: sign, tex: uvT, expr: `(${u})*(${vv})` });
+      rounds.push({ vduT });
       steps.push({
         title: `Apply  ∫u dv = uv − ∫v du${head}`, blocks: [lines([`${intT} &= uv - ${BS}int v${BS},du`, `&= ${uvT} - ${BS}int ${vduT}${BS},dx`])], text: 'uv - integral of v du',
       });
@@ -320,7 +322,14 @@ async function integParts(v) {
       if (remainder) break;
       // the original integral comes back (e^x sin x, e^x cos x ...): it is solved for at the end
       const ratio = await norm(`simplify((${vdu})/(${f}))`);
-      if (noX(ratio) && !isZ(ratio)) { cyc = ratio; break; }
+      if (noX(ratio) && !isZ(ratio)) {
+        cyc = ratio;
+        const cT = ratio === '1' ? '' : ratio === '-1' ? '-' : wrap(tidy(await texOf(ratio)));
+        const ap = steps[steps.length - 1];
+        ap.note = 'Look at the new integral on the right: it is the ORIGINAL integral again' + (ratio === '1' ? '.' : ` (times ${ratio}).`) + ' That is the signal to stop integrating by parts and solve for it, like an unknown in an equation (next step).';
+        ap.blocks.push(`${color(ORANGE, `${BS}int ${vduT}${BS},dx`)} = ${color(ORANGE, `${cT}${BS}int ${wrap(fT)}${BS},dx`)}`);
+        break;
+      }
       if (round >= 4) break;
       const u2 = await nextU(vdu, uRaw);
       if (!u2) { remainder = null; break; }
@@ -352,8 +361,8 @@ async function integParts(v) {
       const ansT = (await nice(P, k1)) || tidy(await texOf(ans));
       steps.push({
         title: 'The original integral comes back',
-        note: 'Call the original integral I. After the by-parts steps I appears again on the right, so treat it like an unknown: collect the I terms on the left and divide.',
-        blocks: [lines([`I &= ${BS}int ${wrap(fT)}${BS},dx`, `&= ${PT} ${tcTerm}`, `${k1 === '1' ? '' : wrap(k1T)}I &= ${PsT}`, `I &= ${color(GREEN, `${ansT} + C`)}`])],
+        note: 'Call the original integral I. The orange integral on the right is I again (times a number), so replace it by that multiple of I. Then collect the I terms on the left and divide.',
+        blocks: [lines([`I &= ${BS}int ${wrap(fT)}${BS},dx`, `&= ${PT} ${t < 0 ? '-' : '+'} ${color(ORANGE, `${BS}int ${rounds[rounds.length - 1].vduT}${BS},dx`)}`, `&= ${PT} ${tcTerm}`, `${k1 === '1' ? '' : wrap(k1T)}I &= ${PsT}`, `I &= ${color(GREEN, `${ansT} + C`)}`])],
         text: `F(x) = ${ans} + C`,
       });
       const ok = await sameFn(`diff(${ans},x)`, f);
