@@ -52,6 +52,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Continuity of a function in two or three pieces**: starts from what "continuous" means (the left-hand limit, the right-hand limit and f(a) agree), then tests each join in turn. Each one-sided limit is shown (with the factorising or conjugate working when the fraction is 0/0, taken from the limit wizard), then f(a), then either finds the constant k or compares the three values. You say which piece the join point belongs to. Both the specimen-style question (find k) and the Kelantan one (find k, then test the second join) work.
 
+- **Trigonometric limits worked, not only named**: for limits such as sin 3x / x, tan 2x / sin 5x, (1 − cos 2x) / x² and x / sin 2x as x → 0, the wizard lists the standard limits, rewrites the expression so that each angle sits under its trigonometric function (sin 3x / x = 3 · sin 3x / 3x), and lets x → 0 so each standard limit becomes 1.
+
 ### Fixed
 
 - **Powers of trigonometric functions were drawn wrongly** in many wizards: sin²x showed as sin with a hat over the 2 (Giac's LaTeX used an accent instead of a power). They now show as sin²x.

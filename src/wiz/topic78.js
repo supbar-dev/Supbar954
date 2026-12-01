@@ -25,6 +25,80 @@ const aTex = async (a) => (a === 'inf' ? INFTY : a === '-inf' ? `-${INFTY}` : te
 const hasFn = (s, names) => new RegExp(`(^|[^A-Za-z_])(${names.join('|')})\\(`).test(s);
 
 // ---- limits ---------------------------------------------------------------------------------------------------------------------------
+// ---- limits of sin kx, tan kx, 1 - cos kx over powers of x as x -> 0: the standard limits with the angle matched --------------------------------------
+/** one factor of the numerator / denominator:  { c, kind, k, order }  or null.  kinds: sin, tan, 1-cos (order 2), x, x^p */
+async function trigFactor(node) {
+  const m = node.t === 'paren' ? await trigFactor(node.x) : null;
+  if (m) return m;
+  if (node.t === 'neg') { const q = await trigFactor(node.x); return q ? { ...q, c: await norm(`-(${q.c})`) } : null; }
+  if (node.t === 'bin' && node.op === '*') {
+    const [l, r2] = [await trigFactor(node.l), await trigFactor(node.r)];
+    const isK = (n) => !/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(printGiac(n));
+    if (isK(node.l) && r2) return { ...r2, c: await norm(`(${printGiac(node.l)})*(${r2.c})`) };
+    if (isK(node.r) && l) return { ...l, c: await norm(`(${printGiac(node.r)})*(${l.c})`) };
+    return null;
+  }
+  if (node.t === 'id' && node.v === 'x') return { c: '1', kind: 'x', k: '1', order: 1 };
+  if (node.t === 'bin' && node.op === '^' && node.l.t === 'id' && node.l.v === 'x' && node.r.t === 'num') return { c: '1', kind: 'x', k: '1', order: Number(node.r.v) };
+  if (node.t === 'call' && (node.name === 'sin' || node.name === 'tan') && node.args.length === 1) {
+    const k = await norm(`simplify((${printGiac(node.args[0])})/x)`);
+    if (/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(k) || /undef|error/.test(k)) return null;
+    return { c: '1', kind: node.name, k, order: 1 };
+  }
+  if (node.t === 'bin' && node.op === '-' && node.l.t === 'num' && node.l.v === '1' && node.r.t === 'call' && node.r.name === 'cos') {
+    const k = await norm(`simplify((${printGiac(node.r.args[0])})/x)`);
+    if (/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(k) || /undef|error/.test(k)) return null;
+    return { c: '1', kind: '1-cos', k, order: 2 };
+  }
+  return null;
+}
+const trigLimit = async (rawF) => {
+  const ast = parseGiac(rawF);
+  if (!ast) return null;
+  const top = (n) => (n.t === 'paren' ? top(n.x) : n);
+  const q = top(ast);
+  if (!(q.t === 'bin' && q.op === '/')) return null;
+  const [N, D] = [await trigFactor(q.l), await trigFactor(q.r)];
+  if (!N || !D || N.order !== D.order) return null;
+  if (![N, D].some((z) => z.kind !== 'x')) return null;
+  const T2 = async (g) => cdotOff(await texOf(g));
+  // theta: the matching "angle" for each factor, and the standard-limit form
+  const form = async (z) => {
+    const kT = await T2(z.k), kx = z.k === '1' ? 'x' : `${wrap(kT)}x`;
+    if (z.kind === 'sin') return { whole: `${BS}sin ${kx}`, theta: kx, std: `${BS}frac{${BS}sin ${kx}}{${kx}}`, lead: z.k, power: 1 };
+    if (z.kind === 'tan') return { whole: `${BS}tan ${kx}`, theta: kx, std: `${BS}frac{${BS}tan ${kx}}{${kx}}`, lead: z.k, power: 1 };
+    if (z.kind === '1-cos') return { whole: `1 - ${BS}cos ${kx}`, theta: `${BS}frac{(${kx})^{2}}{2}`, std: `${BS}frac{1 - ${BS}cos ${kx}}{(${kx})^{2}/2}`, lead: `(${z.k})^2/2`, power: 2 };
+    return { whole: z.order === 1 ? 'x' : `x^{${z.order}}`, theta: z.order === 1 ? 'x' : `x^{${z.order}}`, std: '1', lead: '1', power: z.order };
+  };
+  const [fN, fD] = [await form(N), await form(D)];
+  const ratio = await norm(`((${N.c})*(${fN.lead}))/((${D.c})*(${fD.lead}))`);
+  const cNcD = await norm(`(${N.c})/(${D.c})`);
+  const lim = ratio;
+  const steps = [];
+  const nonTrivial = (z, fz) => z.kind !== 'x';
+  steps.push({
+    title: 'The standard limits', link: 'Both the top and the bottom tend to 0, so it is a 0/0 form. Match it to the standard limits.',
+    note: 'The standard limits hold when the angle θ → 0, with θ in radians.',
+    blocks: [`${BS}lim_{${BS}theta ${BS}to 0}${BS}frac{${BS}sin ${BS}theta}{${BS}theta} = 1,${BS}qquad ${BS}lim_{${BS}theta ${BS}to 0}${BS}frac{${BS}tan ${BS}theta}{${BS}theta} = 1,${BS}qquad ${BS}lim_{${BS}theta ${BS}to 0}${BS}frac{1 - ${BS}cos ${BS}theta}{${BS}theta^{2}} = ${BS}frac{1}{2}`], text: 'standard trig limits',
+  });
+  const topStd = nonTrivial(N, fN) ? fN.std : '1';
+  const botStd = nonTrivial(D, fD) ? fD.std : '1';
+  const cT = cNcD === '1' ? '' : `${wrap(await T2(cNcD))}${BS}cdot `;
+  steps.push({
+    title: 'Put the angle under each trigonometric function', link: 'Each standard limit needs the same angle on the top and on the bottom. Multiply and divide by what is missing.',
+    note: 'For example  sin 3x / x  =  3 · sin 3x / (3x).',
+    blocks: [
+      `${BS}frac{${fN.whole}}{${fD.whole}} = ${cT}${botStd === '1' ? topStd : topStd === '1' ? `${BS}frac{1}{${botStd}}` : `${BS}frac{${topStd}}{${botStd}}`}${BS}cdot ${BS}frac{${fN.theta}}{${fD.theta}}`,
+      `${BS}frac{${fN.theta}}{${fD.theta}} = ${await T2(await norm(`(${fN.lead})/(${fD.lead})`))}`,
+    ], text: 'match the angles',
+  });
+  steps.push({
+    title: 'Let x → 0', link: 'As x → 0 the angle tends to 0, so every standard limit tends to 1 and what is left is a number.',
+    blocks: [`${BS}lim_{x ${BS}to 0} f(x) = ${cT}${nonTrivial(N, fN) ? '1' : '1'}${BS}cdot ${await T2(await norm(`(${fN.lead})/(${fD.lead})`))} = ${color(GREEN, await T2(lim))}`], text: `limit ${lim}`,
+  });
+  return { steps, lim };
+};
+
 async function limit(v) {
   return inRadians(async () => {
     const f = await norm(E(v.f));
@@ -119,7 +193,7 @@ async function limit(v) {
           }
           technique = 'modulus';
         }
-        if (!technique && form === '0/0' && hasDen) {
+        if (!technique && form === '0/0' && hasDen && !/sin|cos|tan/.test(f)) {
           const nF = await norm(`factor(${num})`), dF = await norm(`factor(${den})`);
           steps.push({ title: 'Factorise the numerator and the denominator', note: 'Both are 0 at x = a, so (x − a) is a factor of each.', blocks: [`${wrap(fT)} = ${BS}frac{${await texOf(nF)}}{${await texOf(dF)}}`], text: `factorised ${nF} / ${dF}` });
           const canc = await norm(`normal(${f})`);
@@ -127,6 +201,10 @@ async function limit(v) {
           const again = (await giac(`subst(${canc},x=${a})`)).trim();
           steps.push({ title: 'Substitute again', blocks: [`${BS}lim_{x ${BS}to ${await texOf(a)}} ${await texOf(canc)} = ${color(GREEN, await limTex(again))}`], text: `value ${again}` });
           technique = 'factor';
+        }
+        if (!technique && /sin|cos|tan/.test(f) && a === '0') {
+          const tl = await trigLimit(E(v.f)).catch(() => null);
+          if (tl) { steps.push(...tl.steps); technique = 'trig'; }
         }
         if (!technique && /sin|cos|tan/.test(f) && a === '0') {
           steps.push({ title: 'Use the standard trigonometric limits', note: 'lim sin x / x = 1,  lim tan x / x = 1,  lim (1 − cos x) / x² = 1/2   (x → 0, x in radians). Rewrite the expression so that these forms appear.', blocks: [`${BS}lim_{x ${BS}to 0}${BS}frac{${BS}sin x}{x} = 1,${BS}quad ${BS}lim_{x ${BS}to 0}${BS}frac{1 - ${BS}cos x}{x^{2}} = ${BS}frac{1}{2}`], text: 'standard trig limits' });
@@ -855,7 +933,7 @@ export const SPECS = {
     fields: [expr('f', 'f(x) =', '(x^2 - 4)/(x - 2)'), expr('a', 'x → ', '2', 'a number, or inf / -inf'), sel('side', 'From', [['both', 'both sides'], ['left', 'the left'], ['right', 'the right']], 'both')],
     examples: [
       { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }, { f: '(x-2)/(sqrt(x+2)-2)', a: '2', side: 'both' }, { f: '(x^2-9)/abs(x-3)', a: '3', side: 'both' }, { f: 'abs(x)/x', a: '0', side: 'both' },
-      { f: '3/(2*x)-3/(2*x*sqrt(1+x))', a: '0', side: 'both' }, { f: '4*(1+x^2)/(9+x^2)', a: 'inf', side: 'both' }, { f: 'sin(3*x)/x', a: '0', side: 'both' }, { f: '(2*x+1)/(x-3)', a: '3', side: 'right' },
+      { f: '3/(2*x)-3/(2*x*sqrt(1+x))', a: '0', side: 'both' }, { f: '4*(1+x^2)/(9+x^2)', a: 'inf', side: 'both' }, { f: 'sin(3*x)/x', a: '0', side: 'both' }, { f: 'tan(2*x)/sin(5*x)', a: '0', side: 'both' }, { f: '(1-cos(2*x))/x^2', a: '0', side: 'both' }, { f: 'sin(4*x)/(3*x)', a: '0', side: 'both' }, { f: '(2*x+1)/(x-3)', a: '3', side: 'right' },
     ],
     build: limit,
   },
@@ -969,7 +1047,7 @@ export const SPECS = {
 
 export const TESTS = [
   ['limit', { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }], ['limit', { f: '(sqrt(x+1)-1)/x', a: '0', side: 'both' }], ['limit', { f: '(3*x^2+1)/(2*x^2-x)', a: 'inf', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }],
-  ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: '(x^2-9)/abs(x-3)', a: '3', side: 'both' }], ['limit', { f: 'abs(x)/x', a: '0', side: 'both' }], ['limit', { f: 'abs(x-2)/(x-2)', a: '2', side: 'right' }], ['limit', { f: '3/(2*x)-3/(2*x*sqrt(1+x))', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
+  ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: '(x^2-9)/abs(x-3)', a: '3', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }], ['limit', { f: 'tan(2*x)/sin(5*x)', a: '0', side: 'both' }], ['limit', { f: '(1-cos(2*x))/x^2', a: '0', side: 'both' }], ['limit', { f: 'sin(4*x)/(3*x)', a: '0', side: 'both' }], ['limit', { f: 'abs(x)/x', a: '0', side: 'both' }], ['limit', { f: 'abs(x-2)/(x-2)', a: '2', side: 'right' }], ['limit', { f: '3/(2*x)-3/(2*x*sqrt(1+x))', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }], ['continuity', { f1: 'x^2+2*x+5', a: '0', f2: '3*exp(x)+k', ina: 'f2', k: 'k' }], ['continuity', { f1: 'exp(-x)+k', a: '0', f2: '(1-sqrt(1+x))/x', ina: 'f1', b: '3', f3: '(x^2-4*x+3)/(x-3)', inb: 'f2', k: 'k' }], ['continuity', { f1: '(x^2-4)/(x-2)', a: '2', f2: '4', ina: 'f2', k: '' }], ['continuity', { f1: 'x+1', a: '1', f2: '3-x', ina: 'f2', k: '' }],
   ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
   ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicit', { eq: 'x^2+x*y+y^2=3', x0: '', y0: '', second: 'yes' }], ['implicitstat', { eq: 'x^2+x*y+y^2=3' }], ['implicitstat', { eq: 'x^2+y^2-4*x+6*y-3=0' }], ['implicitstat', { eq: 'x^2/4+y^2=1' }], ['implicitstat', { eq: 'x^3+y^3=3*x*y' }], ['implicitstat', { eq: 'x^2+2*x*y+3*y^2=6' }], ['implicittn', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['tangent', { f: 'x*exp(x)', a: '0' }], ['tangent', { f: 'ln(x)/x', a: '1' }], ['tangent', { f: 'sin(x)+cos(x)', a: 'pi/4' }], ['stationary', { f: 'x^4-4*x^3' }], ['stationary', { f: 'x+4/x' }], ['stationary', { f: 'x*exp(-x)' }], ['implicittn', { eq: 'x^2+y^2=25', x0: '5', y0: '0' }], ['implicittn', { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' }], ['implicittn', { eq: 'y^2=4*x', x0: '1', y0: '2' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
