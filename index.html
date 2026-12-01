@@ -23,12 +23,14 @@
 
   <div id="screen">
   <section id="calcView">
+    <div id="tbar" hidden></div>
     <main id="history" aria-live="polite">
       <div id="rows"></div>
       <div id="entryrow">
         <math-field id="entry" inputmode="none" math-virtual-keyboard-policy="manual" smart-fence="true" aria-label="Expression"></math-field>
       </div>
     </main>
+    <div id="tactions" hidden></div>
   </section>
 
   <section id="graphView">
@@ -55,7 +57,7 @@
   <div id="keys">
     <section id="extras" hidden></section>
     <section id="wizdock" hidden></section>
-    <div id="blocks"><section id="pad"></section><section id="pad2"></section><section id="wizpad"></section></div>
+    <div id="blocks"><section id="tpad" hidden></section><section id="pad"></section><section id="pad2"></section><section id="wizpad"></section></div>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

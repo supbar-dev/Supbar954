@@ -133,6 +133,7 @@ const HP_ROWS = [
 export const LAYOUTS = {
   inspire: { name: 'Standard', rows: ROWS, first: 2 },
   hp: { name: 'HP Prime', rows: HP_ROWS, first: 0 },
+  teacher: { name: 'Teacher', rows: [], first: 0 },     // built by teacherkeys.js
 };
 
 // alpha characters, assigned in reading order to every letter-capable key of a layout
@@ -235,7 +236,7 @@ export const WIZ_STEP_KEYS = [
   [W('◂ Back', 'SW:back', 'ctl'), W('Next ▸', 'SW:next', 'enterk')],
   [W('Show all', 'SW:all', 'ctl'), W('Restart', 'SW:restart', 'ctl')],
   [W('Edit values', 'SW:edit', 'ctl'), W('To history', 'SW:send', 'enterk')],
-  [W('Close', 'SW:close', 'ctl')],
+  [W('▶ Present', 'SW:present', 'enterk'), W('Close', 'SW:close', 'ctl')],
 ];
 
 /** build the wizard keypad into container; stage 'entry' = the typing keys, 'steps' = the Back/Next actions */

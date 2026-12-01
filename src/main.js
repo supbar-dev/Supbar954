@@ -8,6 +8,7 @@ import { giacToLatex } from './giactex.js';
 import { latexToGiac } from './latex.js';
 import { mathPress, pasteResult } from './mathinput.js';
 import { buildKeys, buildWizKeys, LAYOUTS } from './keys.js';
+import { buildTeacherKeys, buildTeacherBar, buildTeacherActions } from './teacherkeys.js';
 import { buildBlock2 } from './keys2.js';
 import { hooks } from './wiz/hooks.js';
 import { PROFILES } from './menutree.js';
@@ -98,7 +99,7 @@ function onWizStage(stage) {
 const stepwiz = createStepWiz($('rowops'), {
   onDone: (rows) => { items.push(...rows.map((r) => ({ ...r, kind: 'step' }))); lastAns = rows[rows.length - 1].text; render(); },
   onClose: () => { target = entry; },
-  dock: $('wizdock'), docked: () => LANDSCAPE.matches, onStage: onWizStage,
+  dock: $('wizdock'), docked: () => LANDSCAPE.matches, onStage: onWizStage, zoom: (d) => zoomBy(d),
 });
 function openStepWiz(id, preset) { deselect(); wiz.close(); closeDialogs(stepwiz); wizSet = keySetOf(id); wizFull = false; stepwiz.open(STEP_WIZARDS[id], preset); }
 hooks.openWizard = openStepWiz;
@@ -140,17 +141,36 @@ async function clearAll() {
   render();
 }
 
-let keyLayout = 'inspire';
-try { if (localStorage.getItem('cas-keys') === 'hp') keyLayout = 'hp'; } catch {}
+const LAYOUT_ORDER = ['teacher', 'inspire', 'hp'];
+let keyLayout = 'teacher';
+try { const k = localStorage.getItem('cas-keys'); if (LAYOUT_ORDER.includes(k)) keyLayout = k; } catch {}
 function renderPad() {
-  pad.classList.add('keys');
-  buildKeys(pad, press, keyLayout);
-  $('keylayout').textContent = 'Layout: ' + LAYOUTS[keyLayout].name;
+  const teacher = keyLayout === 'teacher';
+  document.body.classList.toggle('kb-teacher', teacher);
   document.body.classList.toggle('kb-hp', keyLayout === 'hp');
+  $('tpad').hidden = !teacher; $('tbar').hidden = !teacher; $('tactions').hidden = !teacher;
+  if (teacher) {
+    pad.innerHTML = ''; pad.classList.remove('keys', 'hp');
+    buildTeacherKeys($('tpad'), press);
+    buildTeacherBar($('tbar'), { terms: termsOf, run: (act) => { deselect(); runAction(act); } });
+    buildTeacherActions($('tactions'), {
+      undo: () => { if (items.length) { items.pop(); render(); } },
+      clear: () => { items = []; render(); entry.setValue(''); },
+      zoom: zoomBy,
+      copy: async () => { const it = items[items.length - 1]; if (!it || it.err) return false; try { await navigator.clipboard.writeText(it.text); return true; } catch { return false; } },
+      present: () => stepwiz.present(),
+    });
+  } else {
+    $('tpad').innerHTML = ''; $('tbar').innerHTML = ''; $('tactions').innerHTML = '';
+    pad.classList.add('keys');
+    buildKeys(pad, press, keyLayout);
+  }
+  $('keylayout').textContent = 'Layout: ' + LAYOUTS[keyLayout].name;
   if (typeof renderPad2 === 'function') renderPad2();
+  if (typeof fitSoon === 'function') fitSoon();
 }
 $('keylayout').onclick = () => {
-  keyLayout = keyLayout === 'hp' ? 'inspire' : 'hp';
+  keyLayout = LAYOUT_ORDER[(LAYOUT_ORDER.indexOf(keyLayout) + 1) % LAYOUT_ORDER.length];
   try { localStorage.setItem('cas-keys', keyLayout); } catch {}
   renderPad();
 };
@@ -381,6 +401,11 @@ $('mode').onclick = () => {
 let zoomLevel = 1;
 try { zoomLevel = Number(localStorage.getItem('cas-zoom')) || 1; } catch {}
 hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel;   // A-/A+ also enlarge the wizard steps (for the projector)
+function zoomBy(d) {
+  zoomLevel = Math.min(2, Math.max(0.7, Math.round((zoomLevel + d) * 10) / 10));
+  hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel;
+  try { localStorage.setItem('cas-zoom', String(zoomLevel)); } catch {}
+}
 const termsOf = () => PROFILES.stpm.calc.items.filter((n) => /^Term/.test(n.l));
 const anyDialog = () => wiz.isOpen() || rowops.isOpen() || rowopsSym.isOpen() || adjoint.isOpen() || determinant.isOpen() || stepwiz.isOpen() || explorer.isOpen();
 // a key of the panels or of the second key block: types into an open wizard box, otherwise into the entry line
@@ -391,6 +416,7 @@ const openTopic = (ti, k) => {
   menu.openPath([PROFILES.stpm.calc, term, term.items[k]]);
 };
 function renderPad2() {
+  if (keyLayout === 'teacher') { pad2.innerHTML = ''; return; }
   buildBlock2(pad2, { syllabus: termsOf, onKey: panelPress, onTopic: openTopic });
   if (typeof fitSoon === 'function') fitSoon();
 }
@@ -398,11 +424,7 @@ buildPanels($('extras'), {
   press: panelPress,
   getItem: () => (sel ? items[sel.idx] : items[items.length - 1]),
   getAll: () => items,
-  zoom: (d) => {
-    zoomLevel = Math.min(2, Math.max(0.7, Math.round((zoomLevel + d) * 10) / 10));
-    hist.style.zoom = zoomLevel; $('rowops').style.zoom = zoomLevel;
-    try { localStorage.setItem('cas-zoom', String(zoomLevel)); } catch {}
-  },
+  zoom: zoomBy,
 });
 $('extras').hidden = false;
 
