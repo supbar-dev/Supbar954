@@ -575,3 +575,15 @@ body.present #rowops .katex{font-size:1.25em}
 #rowops .pfoot{align-items:center;border-top:1px solid var(--line2);background:var(--panel)}
 #rowops .pfoot .pcount{flex:1;text-align:center;color:var(--dim);font-size:16px}
 #rowops .pfoot .xb{padding:14px 24px;font-size:19px}
+
+/* ---- the board: all steps so far on one page, with connectors ---- */
+.pconn{display:flex;align-items:center;gap:8px;color:var(--acc);font-weight:700;font-size:15px;padding:2px 10px 2px 18px}
+.pstep{margin:0}
+#rowops .board{gap:6px;cursor:default}
+#rowops .board .adjblock{margin:6px 0}
+.adjfrom{opacity:.62;border-left:4px dotted var(--line2);padding-left:10px;margin-bottom:8px}
+.adjfromlab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.adjfrom .adjblock{transform:scale(.92);transform-origin:left center}
+.pgoal{position:sticky;top:-12px;z-index:3;display:flex;align-items:center;gap:12px;padding:8px 16px;margin:-12px -4vw 4px;background:var(--bg);border-bottom:2px solid var(--acc);box-shadow:0 6px 10px -8px #0006}
+.pgoallab{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.pgoaltex{font-size:1.05em}

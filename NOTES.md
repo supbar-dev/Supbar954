@@ -114,3 +114,8 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 - Not verified on a real iPad: touch behaviour, portrait, key sizes at projector distance.
 
 - **Only the Teacher layout remains (2026-12-01)**: the Standard and HP Prime layouts, their second key block, the panel rows (keys2.js, panels.js), the layout chip and `cas-keys` were removed. keys.js now only holds the wizard keypads.
+
+## Board view for step-by-step pages (2026-12-01)
+- Specs with `board: true` (integbasic, integsub, integparts, defint) show their steps stacked on one page ("board"): all steps so far, the current one outlined, a connector line between steps (`step.link`, set by `withLinks` in topic910.js from the LINKS table), the goal pinned at the top (`steps[0].goal` or its first block). `Board <-> one step` key / button (`SW:board`, stored as `cas-board`). The one-step view shows the previous step's result faded above (`.adjfrom`) with the connector. Present mode uses the same cards.
+- Colour means the same thing on every step: by parts u blue, dv orange, du purple, v teal; substitution u blue, du purple (`paintU`, `colorUDU`; the part of the integrand that becomes u is blue in the first lines).
+- To extend the board to another wizard: add `board: true` to its spec and wrap its build with a links table (see `withLinks`); colours are per wizard.

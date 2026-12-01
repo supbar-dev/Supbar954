@@ -10,6 +10,54 @@ import { realRoots } from './topic1b.js';
 import { hooks } from './hooks.js';
 import katex from 'katex';
 
+// the same object always has the same colour, from the first step to the last:  u blue, dv orange, du purple, v teal
+const CU = '#1769c9', CDV = '#d9731a', CDU = '#7b3fc4', CV = '#0e8f8f';
+const cu = (t) => color(CU, t), cdv = (t) => color(CDV, t), cdu = (t) => color(CDU, t), cv = (t) => color(CV, t);
+/** colour every u and du in a LaTeX string (substitution wizard) */
+const colorUDU = (t) => t.replace(/(?<![A-Za-z\\])du(?![A-Za-z])/g, color(CDU, 'du')).replace(/(?<![A-Za-z\\])u(?![A-Za-z])/g, color(CU, 'u'));
+const paintU = (steps) => steps.map((st, i) => (i === 0 ? st : { ...st, blocks: st.blocks.map(colorUDU) }));
+
+// why one step leads to the next: shown between the steps on the board (and above the step in the one-step view)
+const LINKS = [
+  [/^A fraction of polynomials: use partial fractions/, 'Not a standard integral, but a fraction of polynomials'],
+  [/^Use a trigonometric identity/, 'A product of trig functions is not standard: rewrite it as a sum'],
+  [/^Integrate term by term/, 'The integrand is a sum: one integral for each term'],
+  [/^Apply the standard result to each term/, 'Every term is now a standard integral'],
+  [/^Collect the terms/, 'Add up the results of the terms, with one constant C'],
+  [/^Check by differentiating/, 'The derivative of the answer must give back the integrand'],
+  [/^Differentiate u$/, 'To replace dx we need du/dx'],
+  [/^Substitute for u and dx/, 'Put u and du in place of the x-expressions: the x’s cancel'],
+  [/^Rewrite the integral in terms of u/, 'Put u and du in place of the x-expressions: the x’s cancel'],
+  [/^Change the limits/, 'The limits are values of x, so change them to values of u'],
+  [/^The integral in u is a fraction of polynomials/, 'The integral in u is a fraction of polynomials'],
+  [/^Integrate with respect to u/, 'The integral in u is now a standard one'],
+  [/^Put x back/, 'The question was in x: replace u by its expression'],
+  [/^Choose u and dv \(again\)/, 'The new integral is still a product: use parts again'],
+  [/^Differentiate u and integrate dv/, 'The formula needs du and v'],
+  [/^Apply  ∫u dv/, 'Put u, v and du into the formula'],
+  [/^Integrate the remaining integral/, 'The new integral ∫v du is simpler: finish it'],
+  [/^The answer/, 'Put the pieces together'],
+  [/^The original integral comes back/, 'The original integral has reappeared: solve for it'],
+  [/^Find the antiderivative/, 'First an antiderivative F(x)'],
+  [/^Substitute the limits/, 'Now the limits: F(b) − F(a)'],
+  [/^The value/, 'Simplify to an exact value and a decimal'],
+  [/^The area under the curve/, 'The integral is the signed area under the curve'],
+  [/^Check$/, 'Check against the CAS value'],
+  // partial fractions (inside the standard-integral and substitution wizards)
+  [/^Improper fraction/, 'The top is not of lower degree than the bottom'],
+  [/^Factorise the denominator/, 'Partial fractions need the denominator in factors'],
+  [/^Write the partial fractions with unknown constants/, 'Each factor gets its own fraction'],
+  [/^Multiply both sides by the denominator/, 'Clear the denominators to find the constants'],
+  [/^Let [xu] =/, 'Choose a value that removes the other terms'],
+  [/^The partial fractions/, 'Put the constants back'],
+  [/^Integrate each partial fraction/, 'Each fraction integrates to a logarithm (or tan⁻¹)'],
+];
+const withLinks = (steps) => steps.map((st, i) => {
+  if (i === 0 || st.link) return st;
+  const m = LINKS.find(([re]) => re.test(st.title));
+  return m ? { ...st, link: m[1] } : st;
+});
+
 const fx = (n, d = 3) => String(Math.round(n * 10 ** d) / 10 ** d);
 const plot = (scene) => (box) => { createPlot2D(box).setScene(scene); };
 const NONELEM = /(^|[^A-Za-z])(Ei|Si|Ci|erf|erfc|Gamma|Li|Psi|integrate)\(/;   // the CAS gave up on a closed form
@@ -231,12 +279,13 @@ async function integSub(v) {
     const lo = (v.a || '').trim() ? await norm(E(v.a)) : '', hi = (v.b || '').trim() ? await norm(E(v.b)) : '';
     const definite = !!(lo && hi);
     const fT = tidy(await texOf(rawF)), gT = tidy(await texOf(rawU));
+    const fTc = fT.includes(gT) ? fT.replace(gT, cu(gT)) : fT;      // the part that becomes u, in blue, inside the integrand
     const [loT, hiT] = definite ? [await texOf(lo), await texOf(hi)] : ['', ''];
     const I = (body, a = loT, b = hiT) => (definite ? `${BS}int_{${a}}^{${b}} ${body}` : `${BS}int ${body}`);
     const steps = [];
     steps.push({
       title: 'The integral and the substitution', note: 'Let u be the inside function (the bracket, the power or the exponent) whose derivative also appears in the integrand.',
-      blocks: [I(`${wrap(fT)}${BS},dx`), `${BS}text{Let } u = ${gT}`], text: `integral of ${f}, u=${g}`,
+      blocks: [I(`${wrap(fTc)}${BS},dx`), cu(`${BS}text{Let } u = ${gT}`)], text: `integral of ${f}, u=${g}`,
     });
     const gp = await norm(`diff(${g},x)`);
     const gpT = tidy(await texOf(gp));
@@ -254,7 +303,7 @@ async function integSub(v) {
     if (fu) {
       steps.push({
         title: 'Substitute for u and dx', note: 'Replace the expression by u and dx by du / u′. Whatever x is left must cancel.',
-        blocks: [lines([I(`${wrap(fT)}${BS},dx`), `&= ${I(`${wrap(tidy(await texOf(fu)))}${BS}cdot ${BS}frac{du}{${wrap(gpT)}}`)}`, `&= ${I(`${hT}${BS},du`)}`])], text: `integral becomes ${h} du`,
+        blocks: [lines([I(`${wrap(fTc)}${BS},dx`), `&= ${I(`${wrap(tidy(await texOf(fu)))}${BS}cdot ${BS}frac{du}{${wrap(gpT)}}`)}`, `&= ${I(`${hT}${BS},du`)}`])], text: `integral becomes ${h} du`,
       });
     } else {
       steps.push({ title: 'Rewrite the integral in terms of u', note: 'Replace u′dx by du and every remaining x by its expression in u. Every x must disappear.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${BS}int ${hT}${BS},du`], text: `integral becomes ${h} du` });
@@ -352,11 +401,12 @@ async function integParts(v) {
       const head = round === 1 ? '' : ' (again)';
       const intT = round === 1 ? `${BS}int ${wrap(fT)}${BS},dx` : `${BS}int ${wrap(tidy(await texOf(integrand)))}${BS},dx`;
       steps.push({
+        goal: round === 1 ? intT : undefined,
         title: `Choose u and dv${head}`, note: round === 1 ? 'Choose u by LIATE: Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential (the first in the list is u). Everything else, with dx, is dv.' : 'The remaining integral is still a product, so use parts again: the polynomial factor is u.',
-        blocks: [lines([intT, `u &= ${uT} ${BS}qquad dv = ${dvT}${BS},dx`])], text: `u=${u}, dv=${dv}`,
+        blocks: [lines([intT, `${cu('u')} &= ${cu(uT)} ${BS}qquad ${cdv('dv')} = ${cdv(`${dvT}${BS},dx`)}`]), ...(round === 1 ? [`${text('Colour key:')}${BS}quad ${cu('u')}${BS}quad ${cdv('dv')}${BS}quad ${cdu('du')}${BS}quad ${cv('v')}`] : [])], text: `u=${u}, dv=${dv}`,
       });
       steps.push({
-        title: `Differentiate u and integrate dv${head}`, blocks: [lines([`du &= ${duT}${BS},dx`, `v &= ${BS}int ${wrap(dvT)}${BS},dx = ${vT}`])], text: `du=${du}, v=${vv}`,
+        title: `Differentiate u and integrate dv${head}`, blocks: [lines([`${cdu('du')} &= ${cdu(`${duT}${BS},dx`)}`, `${cv('v')} &= ${BS}int ${cdv(wrap(dvT))}${BS},dx = ${cv(vT)}`])], text: `du=${du}, v=${vv}`,
       });
       const vdu = await norm(`simplify((${vv})*(${du}))`);
       const vduT = tidy(await texOf(vdu));
@@ -364,7 +414,11 @@ async function integParts(v) {
       pieces.push({ s: sign, tex: uvT, expr: `(${u})*(${vv})` });
       rounds.push({ vduT });
       steps.push({
-        title: `Apply  ∫u dv = uv − ∫v du${head}`, blocks: [lines([`${intT} &= uv - ${BS}int v${BS},du`, `&= ${uvT} - ${BS}int ${vduT}${BS},dx`])], text: 'uv - integral of v du',
+        title: `Apply  ∫u dv = uv − ∫v du${head}`, blocks: [lines([
+          `${intT} &= ${cu('u')}${cv('v')} - ${BS}int ${cv('v')}${BS},${cdu('du')}`,
+          `&= ${cu(wrap(uT))}${BS}cdot ${cv(wrap(vT))} - ${BS}int ${cv(wrap(vT))}${duT === '1' ? '' : `${BS}cdot ${cdu(wrap(duT))}`}${BS},dx`,
+          `&= ${uvT} - ${BS}int ${vduT}${BS},dx`,
+        ])], text: 'uv - integral of v du',
       });
       remainder = await standardTerms(vdu);
       integrand = vdu;
@@ -879,28 +933,32 @@ export const SPECS = {
     intro: 'Splits the integrand into terms, integrates each with the standard results, adds C and checks by differentiating.',
     fields: [expr('f', 'Integrand f(x) =', '3x^2 - 4x + 5 + 2/x', 'e.g. x^3 − 2x, e^(2x) + sin x, (x + 1)^2')],
     example: { f: '3*x^2-4*x+5+2/x' },
-    build: integBasic,
+    board: true,
+    build: async (v) => withLinks(await integBasic(v)),
   },
   integsub: {
     title: 'Integration by substitution',
     intro: 'You choose u; the wizard finds du, rewrites the integral in u, integrates, and puts x back (or changes the limits for a definite integral).',
     fields: [expr('f', 'Integrand f(x) =', '2x (x^2 + 1)^3'), expr('u', 'Substitution  u =', 'x^2 + 1', 'Usually the inside of a bracket, a power or an exponent'), opt(expr('a', 'Lower limit (definite integral)', '0')), opt(expr('b', 'Upper limit (definite integral)', '1'))],
     example: { f: '2*x*(x^2+1)^3', u: 'x^2+1' },
-    build: integSub,
+    board: true,
+    build: async (v) => withLinks(paintU(await integSub(v))),
   },
   integparts: {
     title: 'Integration by parts',
     intro: 'You choose u (use LIATE); the wizard finds dv, du, v, applies ∫u dv = uv − ∫v du and checks the answer.',
     fields: [expr('f', 'Integrand f(x) =', 'x e^(2x)'), expr('u', 'Let u =', 'x', 'The part that gets simpler when differentiated'), opt(expr('a', 'Lower limit (definite integral)', '0')), opt(expr('b', 'Upper limit (definite integral)', '1'))],
     example: { f: 'x*exp(2*x)', u: 'x' },
-    build: integParts,
+    board: true,
+    build: async (v) => withLinks(await integParts(v)),
   },
   defint: {
     title: 'Definite integral',
     intro: 'Antiderivative, F(b) − F(a), the exact and decimal value, and a graph of the area.',
     fields: [expr('f', 'f(x) =', 'x^2 + 1'), expr('a', 'From x =', '0'), expr('b', 'To x =', '3')],
     example: { f: 'x^2+1', a: '0', b: '3' },
-    build: defInt,
+    board: true,
+    build: async (v) => withLinks(await defInt(v)),
   },
   area: {
     title: 'Area between curves',

@@ -19,7 +19,8 @@ export const WIZ_STEP_KEYS = [
   [W('◂ Back', 'SW:back', 'ctl'), W('Next ▸', 'SW:next', 'enterk')],
   [W('Show all', 'SW:all', 'ctl'), W('Restart', 'SW:restart', 'ctl')],
   [W('Edit values', 'SW:edit', 'ctl'), W('To history', 'SW:send', 'enterk')],
-  [W('▶ Present', 'SW:present', 'enterk'), W('Close', 'SW:close', 'ctl')],
+  [W('▶ Present', 'SW:present', 'enterk'), W('Board ⇄ one step', 'SW:board', 'ctl')],
+  [W('Close', 'SW:close', 'ctl')],
 ];
 
 /** build the wizard keypad into container; stage 'entry' = the typing keys, 'steps' = the Back/Next actions */
