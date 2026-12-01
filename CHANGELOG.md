@@ -46,6 +46,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Powers of sin x and cos x** (a new integration wizard, for example the integral of sin²2x cos x): it writes everything in sin x and cos x with the double-angle formula, looks for an odd power (the spare cos x that becomes du), splits it off, turns the even power left into sin x with sin²x + cos²x = 1, and then runs the substitution u = sin x (or u = cos x for an odd power of sin x) with the full substitution working, limits and check. The integration advisor recommends it for these integrals, as the mark schemes do.
 
+- **Numerical methods explained** (topic 12): **Trapezium and Simpson's rule** now says why each rule works (one strip is almost a trapezium, so the ends count once and the inner ordinates twice; a parabola through three ordinates gives (h/3)(y₀ + 4y₁ + y₂)), uses the word ordinates (n strips have n + 1), shows the sums being added, can run both rules and compare them with the exact value. **Bisection** starts from the signs of f(a) and f(b), works the first halving in detail, shows the signs in the table, and gives the root with its error. **Fixed-point iteration** explains x = g(x), works the first step, shows the change at each step, and tests |g′(x)| < 1 at the start and at the root.
+
 ### Fixed
 
 - **Powers of trigonometric functions were drawn wrongly** in many wizards: sin²x showed as sin with a hat over the 2 (Giac's LaTeX used an accent instead of a power). They now show as sin²x.

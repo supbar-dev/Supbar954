@@ -1,5 +1,5 @@
 // Topic 12: numerical methods - Newton-Raphson, bisection, fixed-point iteration, trapezium rule, Simpson's rule.
-import { BS, GREEN, color, text, wrap, E, norm, texOf, expr, sel, opt, inRadians, numOf } from './common.js';
+import { BS, GREEN, color, text, wrap, lines, E, norm, texOf, expr, sel, opt, inRadians, numOf } from './common.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
 
@@ -89,15 +89,44 @@ async function newton(v) {
 async function bisection(v) {
   return inRadians(async () => {
     const f = await norm(E(v.f)); const ff = toFunction(f, 'x');
+    const fT = await texOf(f);
     let a = await numOf(await norm(E(v.a))), b = await numOf(await norm(E(v.b)));
+    const a0 = a, b0 = b;
     const tol = Number(v.tol) || 0.001;
+    const sg = (y) => (y < 0 ? '−' : '+');
     const steps = [];
-    steps.push({ title: 'The method', note: 'If f(a) and f(b) have opposite signs, a root lies between them. Halve the interval and keep the half where the sign still changes.', blocks: [`f(x) = ${await texOf(f)}`, `f(${r(a)}) = ${r(ff(a))},${BS}quad f(${r(b)}) = ${r(ff(b))}`], text: `f=${f}` });
     if (ff(a) * ff(b) > 0) throw new Error('f(a) and f(b) have the same sign: choose an interval that brackets a root.');
+    steps.push({
+      title: 'A root lies between a and b', goal: `f(x) = ${fT} = 0`,
+      note: 'If f is continuous and f(a), f(b) have opposite signs, the graph crosses the x-axis between a and b (the Intermediate Value Theorem).',
+      blocks: [`f(x) = ${fT}`, `f(${r(a)}) = ${r(ff(a), 5)}${BS}quad (${sg(ff(a))}),${BS}qquad f(${r(b)}) = ${r(ff(b), 5)}${BS}quad (${sg(ff(b))})`, text('opposite signs, so there is a root in the interval')], text: `f(a)=${r(ff(a))}, f(b)=${r(ff(b))}`,
+    });
+    // the first halving, worked
+    const m1 = (a + b) / 2;
+    steps.push({
+      title: 'Halve the interval once', link: 'Look at the middle of the interval: the root is in the half where the sign still changes.',
+      blocks: [
+        `m = ${BS}frac{a + b}{2} = ${BS}frac{${r(a)} + ${r(b)}}{2} = ${r(m1)}`,
+        `f(${r(m1)}) = ${r(ff(m1), 5)}${BS}quad (${sg(ff(m1))})`,
+        ff(a) * ff(m1) <= 0 ? text(`f(a) and f(m) have opposite signs: the root is in [${r(a)}, ${r(m1)}]. Keep this half.`) : text(`f(m) and f(b) have opposite signs: the root is in [${r(m1)}, ${r(b)}]. Keep this half.`),
+      ], text: `m=${r(m1)}`,
+    });
     const rows = [];
-    for (let i = 1; i <= 40 && b - a > tol; i++) { const m = (a + b) / 2, fm = ff(m); rows.push([i, r(a, 5), r(b, 5), r(m, 5), r(fm, 5)]); if (ff(a) * fm <= 0) b = m; else a = m; }
-    steps.push({ title: 'Halve the interval repeatedly', blocks: [table(['n', 'a', 'b', 'm', 'f(m)'], rows)], text: `${rows.length} halvings` });
-    steps.push({ title: 'The root', blocks: [`${r(a, 5)} < x < ${r(b, 5)} ${BS}Rightarrow x ${BS}approx ${color(GREEN, r((a + b) / 2, 4))}`], text: `root ${r((a + b) / 2, 4)}` });
+    for (let i = 1; i <= 40 && b - a > tol; i++) {
+      const m = (a + b) / 2, fm = ff(m);
+      rows.push([i, r(a, 5), r(b, 5), r(m, 5), `${sg(ff(a))} ${sg(fm)}`, r(b - a, 5)]);
+      if (ff(a) * fm <= 0) b = m; else a = m;
+    }
+    steps.push({
+      title: 'Repeat: the interval halves every time', link: 'Do the same with the new interval, again and again.',
+      note: 'After n halvings the interval is (b − a) / 2ⁿ long.',
+      blocks: [table(['n', 'a', 'b', 'm', 'signs of f(a), f(m)', 'length'], rows)], text: `${rows.length} halvings`,
+    });
+    const mid = (a + b) / 2, half = (b - a) / 2;
+    steps.push({
+      title: 'Stop and give the root', link: `Stop when the interval is shorter than ${tol}: its middle is the answer, and the error is at most half its length.`,
+      blocks: [`${r(a, 5)} < x < ${r(b, 5)}`, `x ${BS}approx ${color(GREEN, r(mid, 4))} ${BS}pm ${r(half, 5)}`, text(`The interval has length ${r(b - a, 5)}, after ${rows.length} halvings of the original ${r(b0 - a0)}.`)], text: `root ${r(mid, 4)}`,
+    });
     return steps;
   });
 }
@@ -105,16 +134,33 @@ async function bisection(v) {
 async function fixedPoint(v) {
   return inRadians(async () => {
     const g = await norm(E(v.g)); const gg = toFunction(g, 'x');
+    const gT = await texOf(g);
     let x = await numOf(await norm(E(v.x0)));
+    const x0 = x;
     const n = Math.min(15, Math.max(1, Number(v.n) || 8));
     const steps = [];
-    steps.push({ title: 'The iteration', note: 'Rearrange f(x) = 0 into x = g(x), then repeat x_{n+1} = g(x_n). It converges when |g′(x)| < 1 near the root.', blocks: [`x_{n+1} = ${await texOf(g)}`], text: `x_{n+1}=${g}` });
-    const rows = [[0, r(x, 8)]];
-    for (let i = 1; i <= n; i++) { x = gg(x); rows.push([i, r(x, 8)]); }
-    steps.push({ title: 'Iterate', blocks: [table(['n', 'x_n'], rows)], text: rows.map((q) => q[1]).join(', ') });
     const dg = await norm(`diff(${g},x)`);
-    const slope = await numOf(await norm(`subst(${dg},x=${x})`));
-    steps.push({ title: 'Does it converge?', blocks: [`g'(x) = ${await texOf(dg)},${BS}quad |g'(${r(x, 4)})| = ${r(Math.abs(slope), 4)} ${Math.abs(slope) < 1 ? '<' : BS + 'ge'} 1`, Math.abs(slope) < 1 ? `${text('converges to ')}${color(GREEN, r(x, 6))}` : text('does not converge to this root')], text: Math.abs(slope) < 1 ? `converges ${r(x, 6)}` : 'diverges' });
+    const dgf = toFunction(dg, 'x');
+    steps.push({
+      title: 'The iteration', goal: `x_{n+1} = ${gT}`,
+      note: 'To solve f(x) = 0, rearrange it into x = g(x). A root is a point where the curves y = x and y = g(x) meet. Start with a guess, put it into g, and use the result as the next guess.',
+      blocks: [`x = g(x) ${BS}quad ${BS}Rightarrow ${BS}quad x_{n+1} = g(x_n)`, `g(x) = ${gT}`], text: `x_{n+1}=${g}`,
+    });
+    const x1 = gg(x0);
+    steps.push({
+      title: `The first step, from x₀ = ${r(x0)}`, link: 'Put x₀ into g: the result is x₁.',
+      blocks: [`x_1 = g(x_0) = ${(await texOf(g)).replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${r(x0)})`)} = ${color(GREEN, r(x1, 6))}`], text: `x1=${r(x1, 6)}`,
+    });
+    const rows = [[0, r(x, 8), '']];
+    for (let i = 1; i <= n; i++) { const nx = gg(x); rows.push([i, r(nx, 8), r(Math.abs(nx - x), 8)]); x = nx; }
+    steps.push({ title: 'Repeat with each new value', link: 'Use x₁ in the same way to get x₂, and so on.', note: 'The last column is the change from the previous value: it should get smaller.', blocks: [table(['n', 'x_n', 'change'], rows)], text: rows.map((q) => q[1]).join(', ') });
+    const slope = dgf(x), slope0 = dgf(x0);
+    const conv = Math.abs(slope) < 1;
+    steps.push({
+      title: 'Does it settle down?', link: 'The iteration only works when each step brings the guess closer to the root.',
+      note: 'If |g′(x)| < 1 near the root, each step makes the error smaller by about that factor, and the iteration converges. If |g′(x)| > 1 the error grows.',
+      blocks: [`g'(x) = ${await texOf(dg)}`, `|g'(${r(x0, 3)})| = ${r(Math.abs(slope0), 4)},${BS}quad |g'(${r(x, 4)})| = ${r(Math.abs(slope), 4)} ${conv ? '<' : BS + 'ge'} 1`, conv ? `${text('converges to ')}${color(GREEN, r(x, 6))}` : text('does not converge to this root: rearrange f(x) = 0 differently')], text: conv ? `converges ${r(x, 6)}` : 'diverges',
+    });
     return steps;
   });
 }
@@ -124,28 +170,82 @@ async function trapSimp(v) {
     const f = await norm(E(v.f)); const ff = toFunction(f, 'x');
     const a = await numOf(await norm(E(v.a))), b = await numOf(await norm(E(v.b)));
     let n = Math.max(1, Math.round(Number(v.n) || 4));
-    const rule = v.rule || 'trap';
-    if (rule === 'simp' && n % 2) n += 1;
+    const rule = v.rule || 'both';
+    const doTrap = rule === 'trap' || rule === 'both', doSimp = rule === 'simp' || rule === 'both';
+    let evened = false;
+    if (doSimp && n % 2) { n += 1; evened = true; }
     const h = (b - a) / n;
+    const fT = await texOf(f);
     const steps = [];
-    steps.push({ title: 'The integral and the strips', blocks: [`${BS}int_{${r(a)}}^{${r(b)}} ${wrap(await texOf(f))}${BS},dx`, `h = ${BS}frac{b - a}{n} = ${BS}frac{${r(b)} - ${r(a)}}{${n}} = ${r(h)}`], text: `h=${r(h)}, n=${n}` });
     const xs = Array.from({ length: n + 1 }, (_, i) => a + i * h), ys = xs.map(ff);
-    steps.push({ title: 'The table of values', blocks: [table(['i', 'x_i', 'y_i'], xs.map((x, i) => [i, r(x, 5), r(ys[i], 6)]))], text: 'table' });
-    let val;
-    if (rule === 'trap') {
-      const inner = ys.slice(1, -1).reduce((s, y) => s + y, 0);
-      val = (h / 2) * (ys[0] + ys[n] + 2 * inner);
-      steps.push({ title: 'The trapezium rule', note: 'Each strip is a trapezium. End values count once, the middle values twice.', blocks: [`${BS}frac{h}{2}${BS}left[y_0 + y_n + 2(y_1 + ... + y_{n-1})${BS}right]`, `= ${BS}frac{${r(h)}}{2}[${r(ys[0])} + ${r(ys[n])} + 2(${r(inner)})] = ${color(GREEN, r(val, 6))}`], text: `T=${r(val, 6)}` });
-    } else {
-      let odd = 0, even = 0;
-      for (let i = 1; i < n; i++) { if (i % 2) odd += ys[i]; else even += ys[i]; }
-      val = (h / 3) * (ys[0] + ys[n] + 4 * odd + 2 * even);
-      steps.push({ title: "Simpson's rule", note: 'Needs an even number of strips. Odd-position values count 4 times, even-position values 2 times.', blocks: [`${BS}frac{h}{3}${BS}left[y_0 + y_n + 4(y_1 + y_3 + ...) + 2(y_2 + y_4 + ...)${BS}right]`, `= ${BS}frac{${r(h)}}{3}[${r(ys[0])} + ${r(ys[n])} + 4(${r(odd)}) + 2(${r(even)})] = ${color(GREEN, r(val, 6))}`], text: `S=${r(val, 6)}` });
+    steps.push({
+      title: 'The integral, the strips and the ordinates', goal: `${BS}int_{${r(a)}}^{${r(b)}} ${wrap(fT)}${BS},dx`,
+      note: `The area is cut into ${n} strips of equal width h. ${n} strips have ${n + 1} ordinates (the heights y₀, y₁, …, y${n === 1 ? '₁' : String(n).split('').map((c) => '₀₁₂₃₄₅₆₇₈₉'[c]).join('')}).${evened ? " Simpson's rule needs an even number of strips, so n was raised by 1." : ''}`,
+      blocks: [`${BS}int_{${r(a)}}^{${r(b)}} ${wrap(fT)}${BS},dx`, `h = ${BS}frac{b - a}{n} = ${BS}frac{${r(b)} - ${r(a)}}{${n}} = ${r(h)}`], text: `h=${r(h)}, n=${n}`,
+    });
+    steps.push({ title: 'The ordinates', link: 'The heights of the curve at x₀ = a, x₁ = a + h, …, xₙ = b.', blocks: [table(['i', 'x_i', 'y_i'], xs.map((x, i) => [i, r(x, 5), r(ys[i], 6)]))], text: 'table' });
+    const shown = (arr) => (arr.length <= 4 ? arr.map((y) => r(y, 6)).join(' + ') : `${arr.slice(0, 2).map((y) => r(y, 6)).join(' + ')} + ${BS}cdots + ${r(arr[arr.length - 1], 6)}`);
+    let trapVal = null, simpVal = null;
+    if (doTrap) {
+      const innerArr = ys.slice(1, -1);
+      const inner = innerArr.reduce((s2, y) => s2 + y, 0);
+      trapVal = (h / 2) * (ys[0] + ys[n] + 2 * inner);
+      steps.push({
+        title: 'Trapezium rule: why it works', link: 'Each strip is almost a trapezium. Its area is the width times the average of its two parallel sides.',
+        note: 'Every inner ordinate is a side shared by two neighbouring strips, so it is counted twice; the first and the last only once.',
+        blocks: [
+          `${BS}text{one strip: } ${BS}frac{h}{2}(y_{i-1} + y_i)`,
+          `A ${BS}approx ${BS}frac{h}{2}(y_0 + y_1) + ${BS}frac{h}{2}(y_1 + y_2) + ${BS}cdots + ${BS}frac{h}{2}(y_{n-1} + y_n)`,
+          color(GREEN, `A ${BS}approx ${BS}frac{h}{2}${BS}left[y_0 + y_n + 2(y_1 + y_2 + ${BS}cdots + y_{n-1})${BS}right]`),
+        ], text: 'trapezium rule formula',
+      });
+      steps.push({
+        title: 'Trapezium rule with the numbers', link: 'Put in the ordinates: the two ends once, the inner ones twice.',
+        blocks: [
+          `y_0 + y_n = ${r(ys[0], 6)} + ${r(ys[n], 6)} = ${r(ys[0] + ys[n], 6)}`,
+          ...(innerArr.length ? [`y_1 + ${BS}cdots + y_{n-1} = ${shown(innerArr)} = ${r(inner, 6)}`] : []),
+          `A ${BS}approx ${BS}frac{${r(h)}}{2}${BS}left[${r(ys[0] + ys[n], 6)} + 2(${r(inner, 6)})${BS}right] = ${color(GREEN, r(trapVal, 6))}`,
+        ], text: `T=${r(trapVal, 6)}`,
+      });
+    }
+    if (doSimp) {
+      let odd = 0, even = 0; const oddA = [], evenA = [];
+      for (let i = 1; i < n; i++) { if (i % 2) { odd += ys[i]; oddA.push(ys[i]); } else { even += ys[i]; evenA.push(ys[i]); } }
+      simpVal = (h / 3) * (ys[0] + ys[n] + 4 * odd + 2 * even);
+      steps.push({
+        title: "Simpson's rule: why it works", link: 'Instead of a straight top (a trapezium), fit a parabola through three neighbouring ordinates. That follows the curve more closely.',
+        note: 'The area under a parabola through three ordinates a distance h apart is (h/3)(y₀ + 4y₁ + y₂). Take the strips in pairs, so n must be even.',
+        blocks: [
+          `${BS}text{one pair of strips: } ${BS}frac{h}{3}(y_0 + 4y_1 + y_2)`,
+          `A ${BS}approx ${BS}frac{h}{3}(y_0 + 4y_1 + y_2) + ${BS}frac{h}{3}(y_2 + 4y_3 + y_4) + ${BS}cdots`,
+          color(GREEN, `A ${BS}approx ${BS}frac{h}{3}${BS}left[y_0 + y_n + 4(y_1 + y_3 + ${BS}cdots) + 2(y_2 + y_4 + ${BS}cdots)${BS}right]`),
+        ], text: "Simpson's rule formula",
+      });
+      steps.push({
+        title: "Simpson's rule with the numbers", link: 'The ends once, the odd-numbered ordinates four times, the even-numbered inner ones twice.',
+        blocks: [
+          `y_0 + y_n = ${r(ys[0] + ys[n], 6)}`,
+          `4 ${BS}times (y_1 + y_3 + ${BS}cdots) = 4(${shown(oddA)}) = 4(${r(odd, 6)}) = ${r(4 * odd, 6)}`,
+          ...(evenA.length ? [`2 ${BS}times (y_2 + y_4 + ${BS}cdots) = 2(${shown(evenA)}) = 2(${r(even, 6)}) = ${r(2 * even, 6)}`] : []),
+          `A ${BS}approx ${BS}frac{${r(h)}}{3}${BS}left[${r(ys[0] + ys[n], 6)} + ${r(4 * odd, 6)} + ${r(2 * even, 6)}${BS}right] = ${color(GREEN, r(simpVal, 6))}`,
+        ], text: `S=${r(simpVal, 6)}`,
+      });
     }
     const exact = await numOf(await norm(`integrate(${f},x,${a},${b})`));
-    if (Number.isFinite(exact)) steps.push({ title: 'Compare with the exact value', blocks: [`${text('exact')} = ${r(exact, 6)},${BS}quad ${text('error')} = ${r(Math.abs(val - exact), 6)}`], text: `exact ${r(exact, 6)}` });
+    if (Number.isFinite(exact)) {
+      const rows = [];
+      if (doTrap) rows.push(`${text('trapezium')} &= ${r(trapVal, 6)},${BS}quad ${text('error')} = ${r(Math.abs(trapVal - exact), 6)}`);
+      if (doSimp) rows.push(`${text("Simpson")} &= ${r(simpVal, 6)},${BS}quad ${text('error')} = ${r(Math.abs(simpVal - exact), 6)}`);
+      rows.push(`${text('exact (calculator)')} &= ${r(exact, 6)}`);
+      const better = doTrap && doSimp ? (Math.abs(simpVal - exact) < Math.abs(trapVal - exact) ? "Simpson's rule is closer to the exact value: it follows the curve with parabolas, not straight lines." : 'The trapezium rule is closer here.') : '';
+      steps.push({
+        title: 'Compare with the exact value', link: 'A good estimate is close to the value found by the calculator.',
+        note: doTrap && doSimp ? 'Simpson’s rule is usually the better of the two for the same number of strips.' : undefined,
+        blocks: [lines(rows), ...(better ? [text(better)] : [])], text: `exact ${r(exact, 6)}`,
+      });
+    }
     const m = Math.max(...ys.map(Math.abs), 1);
-    steps.push({ title: 'Graph', blocks: [`n = ${n}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], segments: rule === 'trap' ? xs.slice(0, -1).map((x, i) => ({ a: [x, ys[i]], b: [xs[i + 1], ys[i + 1]], color: '#e8590c' })) : [], points: xs.map((x, i) => ({ p: [x, ys[i]], color: '#e8590c' })), fills: [{ f1: ff, f2: () => 0, x0: a, x1: b, color: '#1769c9' }], view: { xmin: a - (b - a) * 0.2, xmax: b + (b - a) * 0.2, ymin: Math.min(0, ...ys) - m * 0.3, ymax: Math.max(0, ...ys) + m * 0.3 } }), text: 'graph' });
+    steps.push({ title: 'Graph', note: doTrap ? 'The orange lines are the tops of the trapezia.' : 'The dots are the ordinates.', blocks: [`n = ${n}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], segments: doTrap ? xs.slice(0, -1).map((x, i) => ({ a: [x, ys[i]], b: [xs[i + 1], ys[i + 1]], color: '#e8590c' })) : [], points: xs.map((x, i) => ({ p: [x, ys[i]], color: '#e8590c' })), fills: [{ f1: ff, f2: () => 0, x0: a, x1: b, color: '#1769c9' }], view: { xmin: a - (b - a) * 0.2, xmax: b + (b - a) * 0.2, ymin: Math.min(0, ...ys) - m * 0.3, ymax: Math.max(0, ...ys) + m * 0.3 } }), text: 'graph' });
     return steps;
   });
 }
@@ -161,11 +261,32 @@ export const SPECS = {
     ],
     build: newton,
   },
-  bisection: { title: 'Bisection', intro: 'Halves an interval that brackets a root until it is small enough.', fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('a', 'a =', '2'), expr('b', 'b =', '3'), expr('tol', 'Stop when interval <', '0.01')], example: { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }, build: bisection },
-  fixedpoint: { title: 'Fixed-point iteration', intro: 'x_{n+1} = g(x_n) with a convergence check.', fields: [expr('g', 'g(x) =', '(2x + 5)^(1/3)'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '6')], example: { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }, build: fixedPoint },
-  trapsimp: { title: "Trapezium and Simpson's rule", intro: 'Numerical estimate of a definite integral with the table of values and the exact value for comparison.', fields: [sel('rule', 'Rule', [['trap', 'Trapezium rule'], ['simp', "Simpson's rule"]], 'trap'), expr('f', 'f(x) =', '1/(1+x^2)'), expr('a', 'From x =', '0'), expr('b', 'To x =', '1'), expr('n', 'Number of strips n', '4')], example: { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }, build: trapSimp },
+  bisection: {
+    title: 'Bisection',
+    intro: 'Shows why a root lies in the interval (the signs of f(a) and f(b)), halves the interval once in detail, repeats, and stops when the interval is short enough.',
+    fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('a', 'a =', '2'), expr('b', 'b =', '3'), expr('tol', 'Stop when interval <', '0.01')],
+    examples: [{ f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }, { f: 'cos(x)-x', a: '0', b: '1', tol: '0.01' }, { f: 'x^2-2', a: '1', b: '2', tol: '0.01' }, { f: 'exp(x)+x-3', a: '0', b: '1', tol: '0.001' }],
+    build: bisection,
+  },
+  fixedpoint: {
+    title: 'Fixed-point iteration',
+    intro: 'x_{n+1} = g(x_n): why the rearrangement x = g(x) works, the first step, the iterations, and the test |g′(x)| < 1 for convergence.',
+    fields: [expr('g', 'g(x) =', '(2x + 5)^(1/3)'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '6')],
+    examples: [{ g: '(2*x+5)^(1/3)', x0: '2', n: '6' }, { g: 'cos(x)', x0: '1', n: '8' }, { g: 'sqrt(x+2)', x0: '1', n: '6' }, { g: '1/(x^2+1)', x0: '1', n: '8' }, { g: 'x^2-2', x0: '1.5', n: '5' }],
+    build: fixedPoint,
+  },
+  trapsimp: {
+    title: "Trapezium and Simpson's rule",
+    intro: 'The ordinates, why the trapezium rule and Simpson’s rule work (the area of one strip, then all the strips), the numbers put in, and a comparison with the exact value.',
+    fields: [sel('rule', 'Rule', [['both', 'Both (compare them)'], ['trap', 'Trapezium rule'], ['simp', "Simpson's rule"]], 'both'), expr('f', 'f(x) =', '1/(1+x^2)'), expr('a', 'From x =', '0'), expr('b', 'To x =', '1'), expr('n', 'Number of strips n  (ordinates = n + 1)', '4')],
+    examples: [
+      { rule: 'both', f: 'ln(x^2+4)', a: '0', b: '3', n: '6' }, { rule: 'both', f: '1/(1+sqrt(x))', a: '0', b: '4', n: '6' }, { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' },
+      { rule: 'simp', f: 'exp(-x^2)', a: '0', b: '1', n: '4' }, { rule: 'both', f: 'sqrt(1+x^3)', a: '0', b: '2', n: '4' }, { rule: 'both', f: '1/x', a: '1', b: '2', n: '4' },
+    ],
+    build: trapSimp,
+  },
 };
 export const TESTS = [
   ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['newton', { f: '4*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }], ['newton', { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }], ['newton', { f: 'x^3+x-1', x0: '1', n: '5', dp: '5' }], ['bisection', { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }], ['fixedpoint', { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }],
-  ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }],
+  ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'both', f: 'ln(x^2+4)', a: '0', b: '3', n: '6' }], ['trapsimp', { rule: 'both', f: '1/(1+sqrt(x))', a: '0', b: '4', n: '6' }], ['trapsimp', { rule: 'both', f: '1/x', a: '1', b: '2', n: '5' }], ['bisection', { f: 'cos(x)-x', a: '0', b: '1', tol: '0.01' }], ['fixedpoint', { g: 'cos(x)', x0: '1', n: '8' }], ['fixedpoint', { g: 'x^2-2', x0: '1.5', n: '5' }],
 ];
