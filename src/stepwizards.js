@@ -1312,7 +1312,7 @@ export const STEP_WIZARDS = {
     title: 'Maclaurin / Taylor series',
     intro: 'Expands f(x) by successive differentiation: derivatives, their values at x = a (a = 0 gives the Maclaurin series), the formula, and the simplified series.',
     fields: [expr('f', 'f(x) =', 'e^x sin x', 'e.g. e^x, sin x, ln(1+x), (1+x)^(1/2), e^x sin x'), { ...expr('a', 'Expand about x =  (leave empty for 0)', '0', 'Empty or 0 gives the Maclaurin series.'), optional: true }, sel('n', 'Number of terms', termsOpts, '4')],
-    example: { f: 'e^x sin x' },
+    examples: [{ f: 'e^x sin x' }, { f: 'ln(1+x)' }, { f: 'cos(x)' }, { f: '(1+x)^(1/2)' }, { f: 'e^(2*x)' }, { f: 'sin(x)*cos(x)' }],
     build: maclaurin,
   },
   stdseries: {
@@ -1331,7 +1331,7 @@ export const STEP_WIZARDS = {
     title: 'Binomial series  (a + bx)ⁿ',
     intro: 'Expands (a + bx)ⁿ for any rational n: take out aⁿ, use the binomial series for (1 + X)ⁿ, substitute X, and state where it is valid.',
     fields: [{ ...expr('a', 'a  (constant term)', '1'), value: '1' }, expr('b', 'b  (coefficient of x)', '2'), expr('n', 'n  (the power)', '1/2', 'e.g. 1/2, −1, −2, 3/2, 5'), sel('k', 'Number of terms', termsOpts, '4')],
-    example: { a: '1', b: '2', n: '1/2' },
+    examples: [{ a: '1', b: '2', n: '1/2', k: '4' }, { a: '1', b: '-3', n: '-1', k: '4' }, { a: '1', b: '1', n: '-2', k: '5' }, { a: '4', b: '2', n: '1/2', k: '4' }, { a: '1', b: '3', n: '5', k: '6' }, { a: '1', b: '-1', n: '-1/2', k: '4' }],
     build: binomialSeries,
   },
   composite: {

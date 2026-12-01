@@ -56,6 +56,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Where the formulas come from**: **Integration by parts** now starts from the product rule (d(uv) = u dv + v du, integrate both sides, rearrange). The **Maclaurin / Taylor series** wizard shows how the coefficients a_k = f⁽ᵏ⁾(0)/k! come out of assuming a power series and differentiating. The **binomial series** wizard ends with a check against repeated differentiation.
 
+- **More examples on the Example button** for the standard integral, substitution, by parts, definite integral, Maclaurin and binomial series wizards (six to eight each, with different kinds of functions), taken partly from the exam papers.
+
 ### Fixed
 
 - **Powers of trigonometric functions were drawn wrongly** in many wizards: sin²x showed as sin with a hat over the 2 (Giac's LaTeX used an accent instead of a power). They now show as sin²x.
