@@ -96,6 +96,11 @@ export const LINKS = [
   [/^[23]D graph/, 'See it on a graph'],
   [/^Conclusion/, 'Compare the results and conclude'],
   // ---- calculus
+  [/^Differentiate term by term/, 'The expression is a sum: differentiate each term'],
+  [/^Differentiate the simple terms|^Differentiate$/, 'Terms that are a constant times a power need only the power rule'],
+  [/^Term \d/, 'This term needs more than the power rule'],
+  [/^Collect the derivatives/, 'Add up the derivatives of the terms'],
+  [/^The derivative$/, 'The answer'],
   [/^The limit$/, 'Evaluate the limit'],
   [/^Compare the degrees/, 'Compare the degrees of top and bottom'],
   [/^Substitute again/, 'Now the substitution works'],

@@ -183,6 +183,9 @@ function diffAst(n, v, log, implicit = false) {
         }
         if (op === '/') {
           if (!dep(r)) { log.push({ rule: 'Constant divisor', node: S(m), note: `Divide by the constant ${S(r)} after differentiating.` }); return `(${D(l)})/(${S(r)})`; }
+          const rr = strip(r);
+          const pw = rr.t === 'id' && rr.v === v ? '1' : (rr.t === 'bin' && rr.op === '^' && strip(rr.l).t === 'id' && strip(rr.l).v === v && !dep(rr.r) ? S(rr.r) : null);
+          if (!dep(l) && pw) { log.push({ rule: 'Power rule', node: S(m), note: 'Write c/xⁿ as c xⁿ⁻ⁿ and use the power rule.' }); return `-(${S(l)})*(${pw})*(${v})^(-(${pw})-1)`; }
           const du = D(l), dv = D(r);
           log.push({ rule: 'Quotient rule', node: S(m), note: `u = ${S(strip(l))},  v = ${S(strip(r))}:  (u/v)′ = (u′v − uv′) / v²`, parts: [`u = ${S(strip(l))}`, `v = ${S(strip(r))}`, `u′ = ${du}`, `v′ = ${dv}`] });
           return `((${du})*(${S(r)})-(${S(l)})*(${dv}))/(${S(r)})^2`;
@@ -221,44 +224,115 @@ function diffAst(n, v, log, implicit = false) {
   return D(n);
 }
 
+// ---- differentiation, term by term (like the integrals): split the sum, simple terms together, every other term with its own working
+const SIMPLE_RULES = new Set(['Constant multiple', 'Power rule', 'Standard derivative', 'Exponential', 'Constant divisor']);
+const cdotOff = (t) => t.replace(/([\da-z}])\s*\\cdot\s*(?=[a-z]|\\left\()/g, '$1 ');          // 3x, not 3·x
+const D_U = '#1769c9', D_V = '#0e8f8f', D_U1 = '#7b3fc4', D_V1 = '#d9731a';                       // u blue, v teal, u′ purple, v′ amber
+const RULE_TEX = {
+  'Product rule': `${BS}frac{d}{dx}(uv) = u'v + uv'`,
+  'Quotient rule': `${BS}frac{d}{dx}${BS}left(${BS}frac{u}{v}${BS}right) = ${BS}frac{u'v - uv'}{v^{2}}`,
+  'Chain rule': `${BS}frac{d}{dx}f(u) = f'(u)${BS}cdot u'`,
+  'Power rule with the chain rule': `${BS}frac{d}{dx}u^{n} = n u^{n-1}${BS}cdot u'`,
+  Exponential: `${BS}frac{d}{dx}e^{u} = e^{u}${BS}cdot u'`,
+  'Logarithmic differentiation': `(u^{v})' = u^{v}${BS}left(v'${BS}ln u + ${BS}frac{v u'}{u}${BS}right)`,
+};
+const sumTerms = (n, sign = 1, out = []) => {
+  const m = n.t === 'paren' ? n.x : n;
+  if (m.t === 'bin' && m.op === '+') { sumTerms(m.l, sign, out); sumTerms(m.r, sign, out); }
+  else if (m.t === 'bin' && m.op === '-') { sumTerms(m.l, sign, out); sumTerms(m.r, -sign, out); }
+  else if (m.t === 'neg') sumTerms(m.x, -sign, out);
+  else out.push({ n: m, sign });
+  return out;
+};
+
 async function deriv(v) {
   return inRadians(async () => {
-    const f = await norm(E(v.f));
-    const ast = parseGiac(f);
+    const rawF = E(v.f).trim();
+    const f = await norm(rawF);
+    const ast = parseGiac(rawF) || parseGiac(f);
     if (!ast) throw new Error('Could not read this expression.');
-    const fT = await texOf(f);
+    const fT = cdotOff(await texOf(rawF));
     const steps = [];
     steps.push({ title: 'The function', blocks: [`y = ${fT}`], text: `y=${f}` });
-    const log = [];
-    const raw = diffAst(ast, 'x', log);
-    const uniq = [];
-    for (const l of log) if (!uniq.some((q) => q.node === l.node && q.rule === l.rule)) uniq.push(l);
-    const ruleLines = [];
-    let idx = 0;
-    for (const l of uniq.slice(0, 7)) {
-      idx++;
-      const nd = await texOf(await norm(l.node));
-      let row = `${idx}.${BS}quad ${text(l.rule)}:${BS}quad ${BS}frac{d}{dx}${BS}left[${nd}${BS}right]`;
-      if (l.parts) {
-        const ps = [];
-        for (const p of l.parts) { const [k, ...rest] = p.split(' = '); ps.push(`${k.replace('′', "'")} = ${await texOf(await norm(rest.join(' = ')))}`); }
-        row += `${BS}quad ${BS}left(${ps.join(`,${BS};`)}${BS}right)`;
-      }
-      ruleLines.push(row);
+
+    // one derivative per term of the typed expression
+    const parts = [];
+    for (const t of sumTerms(ast)) {
+      const log = [];
+      const raw0 = diffAst(t.n, 'x', log);
+      const raw = t.sign < 0 ? `-(${raw0})` : raw0;
+      const termG = t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n);
+      const uniq = [];
+      for (const l of log) if (!uniq.some((q) => q.node === l.node && q.rule === l.rule)) uniq.push(l);
+      const simple = uniq.every((l) => SIMPLE_RULES.has(l.rule)) && !uniq.some((l) => l.parts);
+      const simpG = /sin|cos|tan/.test(raw) ? await norm(raw) : String(await giac(`simplify(${raw})`)).trim();
+      parts.push({ raw, termG, uniq, simple, sign: t.sign, posT: cdotOff(await texOf(printGiac(t.n))), termT: cdotOff(await texOf(termG)), rawT: cdotOff(await texOf(raw)), simpG, simpT: cdotOff(await texOf(simpG)) });
     }
-    steps.push({
-      title: 'Choose the rules', note: 'Work from the outside in: decide the rule for the whole expression, then for each part.',
-      blocks: [lines(ruleLines)], text: uniq.map((l) => l.rule).join(', '),
-    });
-    const resultRaw = await norm(raw);
-    steps.push({ title: 'Apply the rules', blocks: [`${BS}frac{dy}{dx} = ${await texOf(resultRaw)}`], text: `dy/dx = ${resultRaw}` });
+    const many = parts.length > 1;
+    const dOf = (p) => `${BS}frac{d}{dx}${BS}left[${p.termT}${BS}right]`;
+
+    if (many) {
+      steps.push({
+        title: 'Differentiate term by term', note: 'The derivative of a sum is the sum of the derivatives: differentiate each term separately.',
+        blocks: [`${BS}frac{dy}{dx} = ${parts.map((p, i) => `${i === 0 ? (p.sign < 0 ? '-' : '') : p.sign < 0 ? '- ' : '+ '}${BS}frac{d}{dx}${BS}left[${p.posT}${BS}right]`).join(' ')}`], text: 'term by term',
+      });
+    }
+    // the simple terms together: constants come out, d/dx(x^n) = n x^(n-1)
+    const simples = parts.filter((p) => p.simple);
+    if (simples.length) {
+      steps.push({
+        title: many ? 'Differentiate the simple terms' : 'Differentiate',
+        note: 'A constant factor stays; d/dx (xⁿ) = n xⁿ⁻¹; d/dx (constant) = 0; d/dx (eᵏˣ) = k eᵏˣ; d/dx (sin x) = cos x and so on.',
+        blocks: [lines(simples.map((p) => `${dOf(p)} &= ${p.rawT}${p.rawT === p.simpT ? '' : ` = ${p.simpT}`}`))], text: 'simple terms',
+      });
+    }
+    // every other term: its rule(s), the parts u, v, u′, v′, then the result
+    let k = 0;
+    for (const p of parts) {
+      k++;
+      if (p.simple) continue;
+      const outer = [...p.uniq].reverse().filter((l) => !SIMPLE_RULES.has(l.rule) || l.parts).slice(0, 4);
+      const blocksC = [];
+      for (const l of outer) {
+        blocksC.push(`${text(l.rule)}:${BS}quad ${RULE_TEX[l.rule] || ''}`);
+        if (l.parts) {
+          const items = [];
+          for (const pt of l.parts) {
+            const [lab, ...rest] = pt.split(' = ');
+            const key = lab.replace('′', "'");
+            const col = key === 'u' ? D_U : key === 'v' ? D_V : key === "u'" ? D_U1 : D_V1;
+            items.push(`${color(col, key)} = ${color(col, cdotOff(await texOf(await norm(rest.join(' = ')))))}`);
+          }
+          const rowsP = [];
+          for (let i = 0; i < items.length; i += 2) rowsP.push(items.slice(i, i + 2).join(`,${BS}quad `));
+          blocksC.push(`${BS}begin{array}{l}${rowsP.join(`${BS}${BS}[4pt]`)}${BS}end{array}`);
+        }
+      }
+      steps.push({
+        title: `Term ${k}: ${[...new Set([...p.uniq].reverse().map((l) => l.rule.toLowerCase()))].filter((r) => !/constant|standard|sum/.test(r)).slice(0, 2).join(' and ') || 'derivative'}`,
+        note: 'Work from the outside in: name the rule for the whole term, find its parts u and v and their derivatives u′ and v′, then put them into the rule.',
+        blocks: [dOf(p), ...blocksC, lines([`${dOf(p)} &= ${p.rawT}`, ...(p.rawT === p.simpT ? [] : [`&= ${p.simpT}`])])], text: `term ${k}`,
+      });
+    }
+
+    // collect
+    const sumRaw = parts.length === 1 ? parts[0].raw : parts.map((p) => `(${p.raw})`).join('+');
     const dg = await norm(`diff(${f},x)`);
-    const simp = await norm(`factor(${dg})`);
-    steps.push({ title: 'Simplify', blocks: [`${BS}frac{dy}{dx} = ${color(GREEN, await texOf(simp))}`], text: `dy/dx = ${simp}` });
+    const signed = async (g) => {                    // "-1/x^2" -> { neg: true, pos: "1/x^2" }
+      const a = parseGiac(g);
+      if (a && a.t === 'neg') return { neg: true, pos: printGiac(a.x) };
+      if (a && a.t === 'bin' && (a.op === '*' || a.op === '/') && a.l.t === 'neg') return { neg: true, pos: printGiac({ ...a, l: a.l.x }) };
+      return { neg: false, pos: g };
+    };
+    const pieces = [];
+    for (const p of parts) { const sg = await signed(p.simpG); pieces.push({ neg: sg.neg, tex: cdotOff(await texOf(sg.pos)) }); }
+    const sumT = pieces.map((q, i) => `${i === 0 ? (q.neg ? '-' : '') : q.neg ? '- ' : '+ '}${q.neg ? wrap(q.tex) : q.tex}`).join(' ');
+    if (many) steps.push({ title: 'Collect the derivatives', note: 'Add the derivatives of the terms.', blocks: [`${BS}frac{dy}{dx} = ${color(GREEN, sumT)}`], text: `dy/dx = ${sumRaw}` });
+    else steps.push({ title: 'The derivative', blocks: [`${BS}frac{dy}{dx} = ${color(GREEN, parts[0].simpT)}`], text: `dy/dx = ${sumRaw}` });
     // check: the rule-based expression and the CAS derivative must have the same values
     let ok = true;
     for (const x of [0.37, 0.71, 1.3, -0.45, 2.2]) {
-      const p = await numOf(`subst(${resultRaw},x=${x})`), q = await numOf(`subst(${dg},x=${x})`);
+      const p = await numOf(`subst(${sumRaw},x=${x})`), q = await numOf(`subst(${dg},x=${x})`);
       if (Number.isFinite(p) && Number.isFinite(q) && Math.abs(p - q) > 1e-7 * Math.max(1, Math.abs(q))) ok = false;
     }
     steps.push({ title: 'Check', note: 'The answer is compared with the CAS derivative at several values of x.', blocks: [ok ? `${text('Agrees with the CAS ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: ok ? 'check ok' : 'check failed' });
@@ -428,9 +502,9 @@ export const SPECS = {
   },
   deriv: {
     title: 'Differentiation  (rules)',
-    intro: 'Finds dy/dx and says which rule is used for each part: constant multiple, sum, product, quotient, power, chain, exponential, logarithmic, trigonometric.',
+    intro: 'Finds dy/dx term by term: the sum is split, simple terms use the power rule, and every other term gets its own working (product, quotient, chain, exponential, logarithmic, trigonometric rules), then the derivatives are collected.',
     fields: [expr('f', 'y =', 'x^2 sin(3x)', 'e.g. x^3 e^(2x),  (x^2+1)/(x-1),  ln(1 + x^2),  sqrt(1 - x^2)')],
-    example: { f: 'x^2*sin(3*x)' },
+    example: { f: '3*x^2*sin(2*x) - 4*x + 1/x' },
     build: deriv,
   },
   implicit: {
@@ -467,7 +541,7 @@ export const TESTS = [
   ['limit', { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }], ['limit', { f: '(sqrt(x+1)-1)/x', a: '0', side: 'both' }], ['limit', { f: '(3*x^2+1)/(2*x^2-x)', a: 'inf', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }],
   ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }],
-  ['deriv', { f: 'x^2*sin(3*x)' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
+  ['deriv', { f: 'x^2*sin(3*x)' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
   ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
   ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }],
   ['tangent', { f: 'x^3-3*x+1', a: '2' }], ['tangent', { f: 'x^2-4*x+3', a: '2' }],
