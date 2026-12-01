@@ -41,30 +41,122 @@ const ruleName = (g) => {
   return `${I}k${BS},dx = kx`;
 };
 
+const noX = (t) => !/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(t) && !/undef|infinity|error/i.test(t);
+// textbook look for Giac's LaTeX: ln|x| instead of ln(|x|), and no dot between a number and a letter (3x, not 3·x)
+const tidy = (t) => t
+  .replace(/\ln\left\(\left\|x\right\|\right\)/g, `${BS}ln|x|`)
+  .replace(/\ln\left\(x\right\)/g, `${BS}ln|x|`)
+  .replace(/(\d)\s*\cdot\s*(?=[a-z])/g, '$1 ');
+const lnAbs = tidy;
+const coefTex = async (a) => (a === '1' ? '' : a === '-1' ? '-' : (/[+-]/.test(a.slice(1)) ? `(${await texOf(a)})` : await texOf(a)));
+
+/** one term of the integrand as  a * (standard function):  { kind: 'pow'|'exp'|'sin'|'cos', a, n | k } or null */
+async function classify(g) {
+  try {
+    const n = await norm(`simplify(x*diff(${g},x)/(${g}))`);
+    if (noX(n)) { const a = await norm(`simplify((${g})/x^(${n}))`); if (noX(a)) return { kind: 'pow', n, a }; }
+    const k = await norm(`simplify(diff(${g},x)/(${g}))`);
+    if (noX(k) && !isZ(k)) { const a = await norm(`simplify((${g})/exp((${k})*x))`); if (noX(a)) return { kind: 'exp', k, a }; }
+    const m = g.match(/(sin|cos)\(([^()]*)\)/);
+    if (m) {
+      const k2 = await norm(`diff(${m[2]},x)`);
+      if (noX(k2) && isZ(await norm(`simplify((${m[2]})-(${k2})*x)`))) {
+        const a = await norm(`simplify((${g})/${m[1]}(${m[2]}))`);
+        if (noX(a)) return { kind: m[1], k: k2, a };
+      }
+    }
+  } catch { /* fall through to the plain result */ }
+  return null;
+}
+
+/** the working for one term:  ∫ a·f dx = a·(standard result) = simplified answer */
+async function termRow(g, F) {
+  const gT = tidy(await texOf(g)), FT = lnAbs(await texOf(F));
+  const c = await classify(g);
+  const lhs = `${BS}int ${wrap(gT)}${BS},dx`;
+  if (!c) return { row: `${lhs} &= ${FT}`, rule: null };
+  const pre = await coefTex(c.a);
+  const dot = pre && pre !== '-' ? `${pre}${BS}cdot ` : pre;
+  const strip = (q) => q.replace(/\\cdot|\s/g, '');
+  const same = (p, q) => strip(p) === strip(q);
+  const done = (core, rule, rewrite = '') => ({
+    row: `${lhs} &= ${rewrite ? `${rewrite}${BS},dx = ` : ''}${dot}${core}${same(dot + core, FT) ? '' : ` = ${color(GREEN, FT)}`}`,
+    rule,
+  });
+  if (c.kind === 'pow') {
+    if (c.n === '0') return { row: `${lhs} &= ${pre}${pre && pre !== '-' ? ' ' : ''}x${same(pre + 'x', FT) ? '' : ` = ${color(GREEN, FT)}`}`, rule: 'const' };
+    if (c.n === '-1') return done(`${BS}ln|x|`, 'ln');
+    const nT = await texOf(c.n), n1 = await norm(`${c.n}+1`), n1T = await texOf(n1);
+    const awkward = (await numOf(c.n)) < 0 || !/^-?\d+$/.test(c.n);      // 1/x^2, sqrt(x): rewrite as a power of x first
+    const rewrite = awkward ? `${BS}int ${pre}x^{${nT}}` : '';
+    return done(`${BS}frac{x^{${n1T}}}{${n1T}}`, 'pow', rewrite);
+  }
+  const kT = await texOf(c.k), kx = `${c.k === '1' ? '' : c.k === '-1' ? '-' : kT}x`;
+  if (c.kind === 'exp') return done(c.k === '1' ? 'e^{x}' : `${BS}frac{e^{${kx}}}{${kT}}`, 'exp');
+  if (c.kind === 'sin') return done(c.k === '1' ? `-${BS}cos x` : `-${BS}frac{${BS}cos(${kx})}{${kT}}`, 'sin');
+  return done(c.k === '1' ? `${BS}sin x` : `${BS}frac{${BS}sin(${kx})}{${kT}}`, 'cos');
+}
+const RULES = {
+  const: '∫ k dx = kx',
+  pow: '∫ xⁿ dx = xⁿ⁺¹/(n+1)   (n ≠ −1)',
+  ln: '∫ 1/x dx = ln|x|',
+  exp: '∫ e^(kx) dx = e^(kx)/k',
+  sin: '∫ sin(kx) dx = −cos(kx)/k',
+  cos: '∫ cos(kx) dx = sin(kx)/k',
+};
+
 async function integBasic(v) {
   return inRadians(async () => {
-    const f = await norm(E(v.f));
-    const expanded = await norm(`expand(${f})`);
-    const fT = await texOf(f);
+    const f = await norm(E(v.f));                       // for the CAS (checks, final answer)
+    const raw = E(v.f).trim();                          // as typed: the working keeps the student's own form
+    const fT = tidy(await texOf(raw));
     const steps = [];
-    steps.push({ title: 'The integral', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: `integral of ${f}` });
-    const f0 = parseGiac(f);
-    const isSum = f0 && (f0.t === 'bin' && (f0.op === '+' || f0.op === '-'));
-    const ast = parseGiac(isSum ? f : expanded);
-    const ts = ast ? terms(ast) : [{ n: ast, sign: 1 }];
-    if (ts.length > 1 || expanded !== f) steps.push({ title: 'Split into terms', note: 'Expand or split so that each term is a standard integral; constants come out of the integral.', blocks: [`${BS}int ${await texOf(expanded)}${BS},dx = ${(await Promise.all(ts.map(async (t, i) => `${t.sign < 0 ? '-' : i === 0 ? '' : '+'} ${BS}int ${wrap(await texOf(await norm(printGiac(t.n))))}${BS},dx`))).join(' ')}`], text: 'split into terms' });
-    const parts = [], rows = [];
-    for (const t of ts) {
-      const g = await norm(printGiac(t.n));
-      const F = await dint(g);
-      parts.push(t.sign < 0 ? `-(${F})` : `(${F})`);
-      rows.push(`${BS}int ${wrap(await texOf(g))}${BS},dx &= ${await texOf(F)} ${BS}quad ${BS}small ${ruleName(g)}`);
+    steps.push({ title: 'The integral', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: `integral of ${raw}` });
+    // the terms of the integrand, each with its own sign; expand first only if a term is not a standard form
+    const signedTerms = async (ast) => {
+      const out = [];
+      for (const t of terms(ast)) {
+        const g = await norm(t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n));
+        out.push({ g, cls: await classify(g) });
+      }
+      return out;
+    };
+    const rawAst = parseGiac(raw);
+    let list = rawAst ? await signedTerms(rawAst) : [];
+    let expandedUsed = false, expanded = raw;
+    if (!list.length || list.some((t) => !t.cls)) {
+      expanded = String(await giac(`expand(${raw})`)).trim();   // plain expand: normal() would put everything over one denominator again
+      const ea = parseGiac(expanded);
+      if (ea) { const l2 = await signedTerms(ea); if (l2.length && l2.every((t) => t.cls) || !list.length) { list = l2; expandedUsed = expanded !== raw; } }
     }
-    steps.push({ title: 'Integrate each term', blocks: [lines(rows)], text: 'each term integrated' });
-    const total = await norm(`normal(${parts.join('+')})`);
+    if (list.length > 1 || expandedUsed) {
+      const lhs = (await Promise.all(list.map(async (t, i) => {
+        const neg = t.g.startsWith('-');
+        const body = neg ? await norm(`-(${t.g})`) : t.g;
+        return `${i === 0 ? (neg ? '-' : '') : neg ? '-' : '+'} ${BS}int ${wrap(tidy(await texOf(body)))}${BS},dx`;
+      }))).join(' ');
+      steps.push({
+        title: 'Integrate term by term',
+        note: `${expandedUsed ? 'Expand the brackets first.  ' : ''}The integral of a sum is the sum of the integrals, and a constant factor comes outside the integral.`,
+        blocks: [lines(expandedUsed ? [`${BS}int ${wrap(fT)}${BS},dx`, `&= ${BS}int ${wrap(tidy(await texOf(expanded)))}${BS},dx`, `&= ${lhs}`] : [`${BS}int ${wrap(fT)}${BS},dx`, `&= ${lhs}`])], text: 'split into terms',
+      });
+    }
+    const rows = [], used = new Set(), Ftex = [], Fraw = [];
+    for (const t of list) {
+      const F = await dint(t.g);
+      const { row, rule } = await termRow(t.g, F);
+      if (rule) used.add(rule);
+      rows.push(row);
+      Ftex.push(lnAbs(await texOf(F))); Fraw.push(F);
+    }
+    steps.push({
+      title: 'Apply the standard result to each term', note: `Rules used:  ${['const', 'pow', 'ln', 'exp', 'sin', 'cos'].filter((r) => used.has(r)).map((r) => RULES[r]).join('   ·   ')}`,
+      blocks: [lines(rows)], text: 'each term integrated',
+    });
     const whole = await dint(f);
-    steps.push({ title: 'Add the terms and the constant of integration', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${await texOf(whole)} + C`)}`], text: `F(x) = ${whole} + C` });
-    void total;
+    // the answer is the sum of the term results, in the order they were integrated (not recombined by the CAS)
+    const wholeT = Ftex.map((t, i) => (i === 0 ? t : /^-/.test(t) ? t : `+ ${t}`)).join(' ');
+    steps.push({ title: 'Collect the terms and add the constant of integration', note: 'One constant C is enough for the whole answer.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${wholeT} + C`)}`], text: `F(x) = ${Fraw.map((t, i) => (i === 0 || t.startsWith('-') ? t : `+${t}`)).join('')} + C` });
     const ok = await sameFn(`diff(${whole},x)`, f);
     steps.push({ title: 'Check by differentiating', note: 'The derivative of the answer must be the original integrand.', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
     return steps;
@@ -391,7 +483,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }],
+  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
