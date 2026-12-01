@@ -25,8 +25,12 @@ first release that is hosted for users (login, feedback link, privacy notice).
 - **A graphing-calculator look for the whole app**, in light and dark. Light (also for the projector) follows the real calculator: a pale body, black round number and arithmetic keys, white round function keys, red letters for the variables, a blue main action, and a black "bezel" for the top bar and the headers of the working area. Dark keeps the same roles on a charcoal body with a dark screen.
 - Terms are blue, green and orange; the top bar, tiles, steps board, dialogs and the wizard keypad use the same palette.
 
+- **Differentiation applications, polished**: tangent and normal to y = f(x) now shows the point with the numbers put in, the formula y − y₁ = m(x − x₁), the substituted line, the expanded line and the final equation (and the same for the normal, with m × m_normal = −1). Stationary points now has "Solve y′ = 0" (with the factorised form) and "The y-coordinates" as separate steps, and its graph is scaled to the stationary points instead of how high the curve climbs. A constant's derivative 0 no longer appears as "+ 0" in the collected derivative.
+- **Tangent and normal to F(x, y) = 0** (topic 8) now uses implicit differentiation, term by term, as in the syllabus (before it used partial derivatives). It handles a vertical tangent, gives the normal too, and checks dy/dx. The Example button cycles through several examples for tangent, stationary points and implicit differentiation.
+
 ### Fixed
 
+- **Implicit differentiation gave a wrong dy/dx** when the top of the fraction had several terms (for example for x² + y² − 4x + 6y − 3 = 0 it gave −2xy − 6x + 2 over y + 3 instead of (2 − x)/(y + 3)), and so a wrong tangent. Fixed, and the wizard now checks dy/dx against −Fx/Fy.
 - A wizard that uses another wizard (the substitution one) no longer slips back into degrees halfway through.
 - The graph view no longer shows the topic tiles of the Teacher layout on top of the graph.
 

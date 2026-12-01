@@ -83,7 +83,7 @@ const stpmCalc = [
     M('7  Limits & Continuity', [H('Limits'), W('Limit', 'limit'), W('Continuity  (function in two pieces)', 'continuity')]),
     M('8  Differentiation', [
       H('Rules'), W('What are you differentiating?', 'diffrouter'), W('Differentiation  (rules)', 'deriv'), W('Implicit differentiation', 'implicit'), W('Parametric differentiation', 'parametricdiff'), W('From first principles', 'firstprinciples'),
-      H('Applications'), W('Tangent and normal  y = f(x)', 'tangent'), W('Stationary points and sketching', 'stationary'), W('Tangent and normal  F(x, y) = 0', 'ctangent'),
+      H('Applications'), W('Tangent and normal  y = f(x)', 'tangent'), W('Stationary points and sketching', 'stationary'), W('Tangent and normal  F(x, y) = 0', 'implicittn'),
     ]),
     M('9  Integration', [
       H('Techniques'), W('Which technique?  (advisor)', 'integadvice'), W('Standard integrals', 'integbasic'), W('Substitution', 'integsub'), W('By parts', 'integparts'),

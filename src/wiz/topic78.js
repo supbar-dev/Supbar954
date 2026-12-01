@@ -252,6 +252,8 @@ const signedG = (g) => {                          // "-1/x^2" -> { neg: true, po
   if (a && a.t === 'bin' && (a.op === '*' || a.op === '/') && a.l.t === 'neg') return { neg: true, pos: printGiac({ ...a, l: a.l.x }) };
   return { neg: false, pos: g };
 };
+const plainP = (g) => String(g).replace(/\*/g, '');
+const plainA = (g) => String(g).replace(/\*/g, '');
 const atX = (tex, valT) => tex.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${valT})`);   // x -> (value), left unevaluated
 
 /** d/dx of every term of an expression: [{ sign, side, posT, termT, rawT, simpT, simpG, raw, uniq, simple }] */
@@ -340,10 +342,14 @@ async function derivWorking(rawF, { tag = '', final = 'The derivative', lhs = `$
     });
   }
   steps.push(...(await partsSteps(parts, { many, tag, v })));
-  const sumRaw = parts.length === 1 ? parts[0].raw : parts.map((p) => `(${p.raw})`).join('+');
-  const sumG = parts.length === 1 ? parts[0].simpG : parts.map((p) => `(${p.simpG})`).join('+');
-  const sumT = await collectTex(parts);
-  steps.push({ title: many ? `Collect the derivatives${tag}` : `${final}${tag}`, note: many ? 'Add the derivatives of the terms.' : '', blocks: [`${lhs} = ${color(GREEN, sumT)}`], text: `dy/dx = ${sumRaw}` });
+  // a term whose derivative is 0 (a constant) adds nothing: leave it out of the collected sum
+  const kept = parts.filter((p) => p.simpG !== '0');
+  const useP = kept.length ? kept : parts;
+  const dropped = useP.length < parts.length;
+  const sumRaw = useP.length === 1 ? useP[0].raw : useP.map((p) => `(${p.raw})`).join('+');
+  const sumG = useP.length === 1 ? useP[0].simpG : useP.map((p) => `(${p.simpG})`).join('+');
+  const sumT = await collectTex(useP);
+  steps.push({ title: many ? `Collect the derivatives${tag}` : `${final}${tag}`, note: many ? `Add the derivatives of the terms.${dropped ? ' A constant has derivative 0, so it adds nothing.' : ''}` : '', blocks: [`${lhs} = ${color(GREEN, sumT)}`], text: `dy/dx = ${sumRaw}` });
   return { steps, sumRaw, sumG, sumT, parts };
 }
 
@@ -403,15 +409,54 @@ async function implicit(v) {
       title: 'Collect the dy/dx terms', note: 'Move every term that has no dy/dx to the right-hand side.',
       blocks: [`${wrap(await T(A))}${BS},${BS}frac{dy}{dx} = ${await T(negB)}`], text: `${A}*dy/dx = ${negB}`,
     });
-    const dydx = await norm(`factor(${negB}/(${A}))`);
+    const dydx = await norm(`factor((${negB})/(${A}))`);
     steps.push({ title: 'Divide to solve for dy/dx', blocks: [`${BS}frac{dy}{dx} = ${BS}frac{${await T(negB)}}{${await T(A)}} = ${color(GREEN, await T(dydx))}`], text: `dy/dx = ${dydx}` });
+    // check against the partial-derivative formula  dy/dx = −F_x / F_y  at a few points
+    {
+      const Fg = `(${L})-(${R})`;
+      let agree = true, seen = 0;
+      for (const [px, py] of [[0.7, 1.3], [1.9, 0.4], [-0.8, 2.1]]) {
+        const p = await numOf(`subst(${dydx},[x,y]=[${px},${py}])`), q = await numOf(`subst(-diff(${Fg},x)/diff(${Fg},y),[x,y]=[${px},${py}])`);
+        if (Number.isFinite(p) && Number.isFinite(q)) { seen++; if (Math.abs(p - q) > 1e-7 * Math.max(1, Math.abs(q))) agree = false; }
+      }
+      if (seen) steps.push({ title: 'Check', link: 'A quick check of dy/dx at a few values of x and y.', note: 'The result is compared with −Fx/Fy, the formula with partial derivatives.', blocks: [agree ? `${text('Agrees with the CAS ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: agree ? 'check ok' : 'check failed' });
+    }
     if ((v.x0 || '').trim() && (v.y0 || '').trim()) {
       const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
       const onC = await norm(`simplify(subst((${L})-(${R}),[x,y]=[${x0},${y0}]))`);
       if (onC !== '0') throw new Error('The point is not on the curve.');
+      const [x0T, y0T] = [await T(x0), await T(y0)];
       const m = await norm(`subst(${dydx},[x,y]=[${x0},${y0}])`);
-      steps.push({ title: `The gradient at (${x0}, ${y0})`, blocks: [`${BS}left.${BS}frac{dy}{dx}${BS}right|_{(${await texOf(x0)},${await texOf(y0)})} = ${color(GREEN, await texOf(m))}`], text: `m=${m}` });
-      if (!/undef|inf/.test(m)) steps.push({ title: 'The tangent', blocks: [`y - ${wrap(await texOf(y0))} = ${wrap(await texOf(m))}(x - ${wrap(await texOf(x0))}) ${BS}Rightarrow y = ${color(GREEN, await texOf(await norm(`expand((${m})*(x-(${x0}))+(${y0}))`)))}`], text: 'tangent' });
+      const dydxT = await T(dydx);
+      const atXY = (tex) => tex.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (mm, pre) => `${pre}(${x0T})`).replace(/(^|[^A-Za-z\\])y(?![A-Za-z])/g, (mm, pre) => `${pre}(${y0T})`);
+      const vertical = /undef|inf/.test(m);
+      steps.push({
+        title: `The gradient at (${plainP(x0)}, ${plainP(y0)})`, link: `The gradient of the tangent at the point is dy/dx there: put x = ${plainP(x0)} and y = ${plainP(y0)} into dy/dx.`,
+        blocks: vertical
+          ? [`${BS}frac{dy}{dx} = ${dydxT}`, text('The denominator is 0 at this point, so the gradient is not defined: the tangent is vertical.')]
+          : [`${BS}frac{dy}{dx} = ${dydxT}`, `m = ${BS}left.${BS}frac{dy}{dx}${BS}right|_{(${x0T},${y0T})} = ${atXY(dydxT)} = ${color(GREEN, await T(m))}`],
+        text: `m=${m}`,
+      });
+      if (vertical) {
+        steps.push({ title: 'The tangent', link: 'A vertical line through the point has the equation x = constant.', blocks: [color(GREEN, `x = ${x0T}`)], text: 'tangent vertical' });
+        steps.push({ title: 'The normal', link: 'The normal is perpendicular to a vertical tangent, so it is horizontal.', blocks: [color(GREEN, `y = ${y0T}`)], text: 'normal horizontal' });
+      } else {
+        const mT = await T(m);
+        const mx = await norm(`expand((${m})*(x-(${x0})))`), tang = await norm(`expand((${m})*(x-(${x0}))+(${y0}))`);
+        steps.push({
+          title: 'The tangent', link: `A line through (${plainP(x0)}, ${plainP(y0)}) with gradient m has the equation y − y₁ = m(x − x₁).`,
+          blocks: [`y - y_{1} = m(x - x_{1})`, `y - ${wrap(y0T)} = ${wrap(mT)}(x - ${wrap(x0T)})`, `y - ${wrap(y0T)} = ${await T(mx)}`, color(GREEN, `y = ${await T(tang)}`)], text: `tangent y=${tang}`,
+        });
+        if (isZ(m)) steps.push({ title: 'The normal', link: 'The gradient is 0, so the tangent is horizontal and the normal is vertical.', blocks: [color(GREEN, `x = ${x0T}`)], text: `normal x=${x0}` });
+        else {
+          const nm = await norm(`-1/(${m})`), nmT = await T(nm);
+          const nx = await norm(`expand((${nm})*(x-(${x0})))`), norml = await norm(`expand((${nm})*(x-(${x0}))+(${y0}))`);
+          steps.push({
+            title: 'The normal', link: 'The normal is perpendicular to the tangent, so the two gradients multiply to −1: m × m_normal = −1.',
+            blocks: [`m_{normal} = -${BS}frac{1}{m} = -${BS}frac{1}{${wrap(mT)}} = ${nmT}`, `y - ${wrap(y0T)} = ${wrap(nmT)}(x - ${wrap(x0T)})`, `y - ${wrap(y0T)} = ${await T(nx)}`, color(GREEN, `y = ${await T(norml)}`)], text: `normal y=${norml}`,
+          });
+        }
+      }
     }
     return steps;
   });
@@ -602,22 +647,41 @@ async function tangentNormal(v) {
   return inRadians(async () => {
     const rawF = E(v.f).trim();
     const f = await norm(rawF), a = await norm(E(v.a));
-    const fT = await texOf(f), aT = await texOf(a);
+    const T = async (g) => cdotOff(await texOf(g));
+    const fT = await T(f), aT = await T(a);
     const steps = [];
     const y0 = await norm(`subst(${f},x=${a})`);
-    steps.push({ title: 'The point on the curve', blocks: [`y = ${fT},${BS}quad x = ${aT} ${BS}Rightarrow y = ${await texOf(y0)}`, `P(${aT}, ${await texOf(y0)})`], text: `P=(${a}, ${y0})` });
+    const [y0T] = [await T(y0)];
+    steps.push({
+      title: 'The point on the curve', goal: `y = ${fT}${BS},${BS}quad x = ${aT}`,
+      note: 'The tangent touches the curve at x = a. Its y-coordinate comes from the curve.',
+      blocks: [`y = ${atX(cdotOff(await texOf(rawF)), aT)} = ${y0T}`, `P(${aT}, ${y0T})`], text: `P=(${a}, ${y0})`,
+    });
     const d = await norm(`diff(${f},x)`), m = await norm(`subst(${d},x=${a})`);
+    const [dT, mT] = [await T(d), await T(m)];
     const w = await derivWorking(rawF);
     steps.push(...w.steps);
-    steps.push({ title: 'The gradient of the tangent', note: 'The gradient of the tangent is dy/dx at the point.', blocks: [`m = ${BS}left.${BS}frac{dy}{dx}${BS}right|_{x=${aT}} = ${atX(w.sumT, aT)} = ${color(GREEN, await texOf(m))}`], text: `m=${m}` });
+    steps.push({
+      title: 'The gradient of the tangent', link: 'The gradient of the tangent at P is dy/dx there: put x = ' + plainA(a) + ' into dy/dx.',
+      blocks: [`${BS}frac{dy}{dx} = ${dT}`, `m = ${BS}left.${BS}frac{dy}{dx}${BS}right|_{x=${aT}} = ${atX(dT, aT)} = ${color(GREEN, mT)}`], text: `m=${m}`,
+    });
+    const mx = await norm(`expand((${m})*(x-(${a})))`);
     const tang = await norm(`expand((${m})*(x-(${a}))+(${y0}))`);
-    steps.push({ title: 'The tangent', note: 'y − y₁ = m(x − x₁)', blocks: [`y - ${wrap(await texOf(y0))} = ${wrap(await texOf(m))}(x - ${wrap(aT)}) ${BS}Rightarrow ${color(GREEN, `y = ${await texOf(tang)}`)}`], text: `tangent y=${tang}` });
+    const mxT = await T(mx), tangT = await T(tang);
+    steps.push({
+      title: 'The tangent', link: `A line through P(${plainA(a)}, ${plainA(y0)}) with gradient m has the equation y − y₁ = m(x − x₁).`,
+      blocks: [`y - y_{1} = m(x - x_{1})`, `y - ${wrap(y0T)} = ${wrap(mT)}(x - ${wrap(aT)})`, `y - ${wrap(y0T)} = ${mxT}`, color(GREEN, `y = ${tangT}`)], text: `tangent y=${tang}`,
+    });
     let norml;
-    if (isZ(m)) { norml = null; steps.push({ title: 'The normal', note: 'The tangent is horizontal, so the normal is vertical.', blocks: [color(GREEN, `x = ${aT}`)], text: `normal x=${a}` }); }
+    if (isZ(m)) { norml = null; steps.push({ title: 'The normal', link: 'The gradient is 0, so the tangent is horizontal and the normal is vertical.', blocks: [color(GREEN, `x = ${aT}`)], text: `normal x=${a}` }); }
     else {
-      const nm = await norm(`-1/(${m})`);
+      const nm = await norm(`-1/(${m})`), nmT = await T(nm);
+      const nx = await norm(`expand((${nm})*(x-(${a})))`);
       norml = await norm(`expand((${nm})*(x-(${a}))+(${y0}))`);
-      steps.push({ title: 'The normal', note: 'The normal is perpendicular to the tangent: its gradient is −1/m.', blocks: [`m_{normal} = -${BS}frac{1}{${wrap(await texOf(m))}} = ${await texOf(nm)}`, `y - ${wrap(await texOf(y0))} = ${wrap(await texOf(nm))}(x - ${wrap(aT)}) ${BS}Rightarrow ${color(GREEN, `y = ${await texOf(norml)}`)}`], text: `normal y=${norml}` });
+      steps.push({
+        title: 'The normal', link: 'The normal is perpendicular to the tangent, so the two gradients multiply to −1: m × m_normal = −1.',
+        blocks: [`m_{normal} = -${BS}frac{1}{m} = -${BS}frac{1}{${wrap(mT)}} = ${nmT}`, `y - ${wrap(y0T)} = ${wrap(nmT)}(x - ${wrap(aT)})`, `y - ${wrap(y0T)} = ${await T(nx)}`, color(GREEN, `y = ${await T(norml)}`)], text: `normal y=${norml}`,
+      });
     }
     const [an, yn, mn] = await Promise.all([a, y0, m].map(numOf));
     if ([an, yn, mn].every(Number.isFinite)) {
@@ -635,23 +699,34 @@ async function tangentNormal(v) {
 async function stationary(v) {
   return inRadians(async () => {
     const f = await norm(E(v.f));
-    const fT = await texOf(f);
+    const fT = cdotOff(await texOf(E(v.f).trim()));           // as typed
     const steps = [];
-    steps.push({ title: 'The function', blocks: [`y = ${fT}`], text: `y=${f}` });
+    steps.push({ title: 'The function', goal: `y = ${fT}`, note: 'A stationary point is where the gradient is zero. Find y′, solve y′ = 0, then use y″ to decide what kind of point each one is.', blocks: [`y = ${fT}`], text: `y=${f}` });
     const w1 = await derivWorking(E(v.f).trim(), { tag: '  (for y′)', lhs: "y'" });
     steps.push(...w1.steps);
     const w2 = await derivWorking(w1.sumG, { tag: '  (for y″)', lhs: "y''" });
     steps.push(...w2.steps);
     const d1 = await norm(`diff(${f},x)`), d2 = await norm(`diff(${f},x,2)`);
-    steps.push({ title: 'The first and second derivatives', blocks: [`y' = ${await texOf(d1)}`, `y'' = ${await texOf(d2)}`], text: `y'=${d1}, y''=${d2}` });
+    steps.push({ title: 'The first and second derivatives', blocks: [`y' = ${cdotOff(await texOf(d1))}`, `y'' = ${cdotOff(await texOf(d2))}`], text: `y'=${d1}, y''=${d2}` });
     const roots = await realRoots(await norm(`numer(normal(${d1}))`));
     const stationary = [];
     for (const r of roots) { const y = await norm(`subst(${f},x=${r.s})`); if (!/undef|inf/.test(y)) stationary.push({ ...r, y }); }
+    const fac = String(await giac(`factor(${d1})`)).trim();
+    const d1T = cdotOff(await texOf(d1)), facT = cdotOff(await texOf(fac)).replace(/\\cdot\s*(?=\()/g, ' ');
+    const rawFT = cdotOff(await texOf(E(v.f).trim()));
+    const sT = async (r) => cdotOff(await texOf(r.s));
     steps.push({
-      title: 'Stationary points:  y′ = 0', note: 'At a stationary point the tangent is horizontal.',
-      blocks: [`${await texOf(d1)} = 0`, stationary.length ? lines(await Promise.all(stationary.map(async (s) => `x &= ${await texOf(s.s)},${BS}quad y = ${await texOf(s.y)}`))) : text('There is no real solution, so there are no stationary points.')],
-      text: stationary.map((s) => `(${s.s}, ${s.y})`).join(' ') || 'none',
+      title: 'Solve  y′ = 0', link: 'At a stationary point the tangent is horizontal, so the gradient y′ is 0: solve y′ = 0 for x.',
+      blocks: [`${d1T} = 0`, ...(facT !== d1T && !/error|undef/i.test(fac) ? [`${facT} = 0`] : []), stationary.length ? (await Promise.all(stationary.map(async (s2) => `x = ${await sT(s2)}`))).join(`${BS}quad ${text('or')}${BS}quad `) : text('There is no real solution, so there are no stationary points.')],
+      text: stationary.map((s2) => `x=${s2.s}`).join(' ') || 'none',
     });
+    if (stationary.length) {
+      steps.push({
+        title: 'The y-coordinates', link: 'Put each value of x back into y = f(x) to get the point.',
+        blocks: [lines(await Promise.all(stationary.map(async (s2) => `x = ${await sT(s2)}:${BS}quad y &= ${atX(rawFT, await sT(s2))} = ${cdotOff(await texOf(s2.y))}`))), `${text('Stationary points: ')}${(await Promise.all(stationary.map(async (s2) => `(${await sT(s2)}, ${cdotOff(await texOf(s2.y))})`))).join(',')}`],
+        text: stationary.map((s2) => `(${s2.s}, ${s2.y})`).join(' '),
+      });
+    }
     const nature = [];
     for (const s of stationary) {
       const sv = await norm(`subst(${d2},x=${s.s})`), sn = await numOf(sv);
@@ -663,7 +738,7 @@ async function stationary(v) {
         nature.push({ ...s, kind, why: `y″ = 0, so look at y′ on either side: ${l < 0 ? '−' : '+'} then ${r < 0 ? '−' : '+'}` });
       } else { kind = sn > 0 ? 'minimum' : 'maximum'; nature.push({ ...s, kind, why: `y″ = ${sv} ${sn > 0 ? '> 0' : '< 0'}` }); }
     }
-    steps.push({ title: 'The nature of each stationary point', note: 'y″ > 0: minimum.  y″ < 0: maximum.  y″ = 0: the test fails, so look at the sign of y′ on both sides.', blocks: [nature.length ? lines(await Promise.all(nature.map(async (s) => `${text(`x = ${s.s}:  ${s.why}`)} ${BS}Rightarrow ${color(s.kind === 'minimum' ? BLUE : s.kind === 'maximum' ? ORANGE : PURPLE, text(`${s.kind} at (${s.s}, ${s.y})`))}`))) : text('There are no stationary points.')], text: nature.map((s) => `${s.kind} at (${s.s}, ${s.y})`).join('; ') || 'none' });
+    steps.push({ title: 'The nature of each stationary point', link: 'To tell a maximum from a minimum, test each stationary point with the second derivative y″.', note: 'y″ > 0: minimum.  y″ < 0: maximum.  y″ = 0: the test fails, so look at the sign of y′ on both sides.', blocks: [nature.length ? lines(await Promise.all(nature.map(async (s) => `${text(`x = ${s.s}:  ${s.why}`)} ${BS}Rightarrow ${color(s.kind === 'minimum' ? BLUE : s.kind === 'maximum' ? ORANGE : PURPLE, text(`${s.kind} at (${s.s}, ${s.y})`))}`))) : text('There are no stationary points.')], text: nature.map((s) => `${s.kind} at (${s.s}, ${s.y})`).join('; ') || 'none' });
     let sa = null;
     try { sa = await signAnalysis(d1, '>'); } catch { sa = null; }
     if (sa) {
@@ -686,7 +761,8 @@ async function stationary(v) {
     const xsn = await Promise.all(keyPts.map((p) => numOf(p.s))), ysn = await Promise.all(keyPts.map((p) => numOf(p.y)));
     const xc = xsn.length ? (Math.min(...xsn) + Math.max(...xsn)) / 2 : 0, xw = xsn.length ? Math.max(Math.max(...xsn) - Math.min(...xsn), 4) : 6;
     const sample = []; for (let i = 0; i <= 80; i++) { const y = ff(xc - xw + (2 * xw * i) / 80); if (Number.isFinite(y) && Math.abs(y) < 1e4) sample.push(y); }
-    const ylo = Math.min(...sample, ...ysn), yhi = Math.max(...sample, ...ysn), yc = (ylo + yhi) / 2, yh = Math.max((yhi - ylo) / 2, 2) * 1.2;
+    const pool = ysn.length ? ysn : sample;
+    const ylo = Math.min(...pool), yhi = Math.max(...pool), yc = (ylo + yhi) / 2, yh = Math.max((yhi - ylo) / 2, 1.5) * 1.5;
     steps.push({
       title: 'Graph', note: 'Orange: stationary points. Purple: points of inflexion.', blocks: [`y = ${fT}`],
       widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], points: [...stationary.map((s, i) => ({ p: [xsn[i], ysn[i]], label: `(${fx(xsn[i], 2)}, ${fx(ysn[i], 2)})`, color: '#e8590c' })), ...infl.map((s, i) => ({ p: [xsn[stationary.length + i], ysn[stationary.length + i]], label: 'inflexion', color: '#7b3fc4' }))], view: { xmin: xc - xw * 1.4, xmax: xc + xw * 1.4, ymin: yc - yh * 1.4, ymax: yc + yh * 1.4 } }), text: 'graph',
@@ -735,9 +811,22 @@ export const SPECS = {
   },
   implicit: {
     title: 'Implicit differentiation',
-    intro: 'Differentiates both sides of an equation in x and y, solves for dy/dx and (optionally) finds the tangent at a point.',
+    intro: 'Differentiates both sides of an equation in x and y, solves for dy/dx and (optionally) finds the tangent and normal at a point.',
     fields: [expr('eq', 'Equation', 'x^2 + y^2 = 25'), opt(expr('x0', 'x of a point (optional)', '3')), opt(expr('y0', 'y of the point (optional)', '4'))],
-    example: { eq: 'x^2+y^2=25', x0: '3', y0: '4' },
+    examples: [
+      { eq: 'x^2+y^2=25', x0: '3', y0: '4' }, { eq: 'x^2+x*y+y^2=7', x0: '', y0: '' }, { eq: 'y^2=4*x', x0: '1', y0: '2' }, { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' },
+      { eq: 'x^2/4+y^2=2', x0: '2', y0: '1' }, { eq: 'x*exp(y)=3', x0: '', y0: '' }, { eq: 'sin(x)+cos(y)=1', x0: '', y0: '' },
+    ],
+    build: implicit,
+  },
+  implicittn: {
+    title: 'Tangent and normal to a curve  F(x, y) = 0',
+    intro: 'Differentiates the equation implicitly, finds the gradient at the given point, then the equations of the tangent and the normal there.',
+    fields: [expr('eq', 'Equation of the curve', 'x^2 + y^2 - 4x + 6y - 3 = 0'), expr('x0', 'x of the point', '2'), expr('y0', 'y of the point', '1')],
+    examples: [
+      { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }, { eq: 'x^2+x*y+y^2=7', x0: '1', y0: '2' }, { eq: 'y^2=4*x', x0: '1', y0: '2' }, { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' },
+      { eq: 'x^2/4+y^2=2', x0: '2', y0: '1' }, { eq: 'x^2+y^2=25', x0: '5', y0: '0' },
+    ],
     build: implicit,
   },
   firstprinciples: {
@@ -751,14 +840,19 @@ export const SPECS = {
     title: 'Tangent and normal to y = f(x)',
     intro: 'The gradient at x = a, the equations of the tangent and the normal, and a graph.',
     fields: [expr('f', 'y =', 'x^3 - 3x + 1'), expr('a', 'x =', '2')],
-    example: { f: 'x^3-3*x+1', a: '2' },
+    examples: [
+      { f: 'x^3-3*x+1', a: '2' }, { f: 'x*exp(x)', a: '0' }, { f: 'ln(x)/x', a: '1' }, { f: 'sin(x)+cos(x)', a: 'pi/4' },
+      { f: 'x^2*(x-3)', a: '1' }, { f: 'sqrt(x)+1/x', a: '4' }, { f: '(x+1)/(x-1)', a: '2' },
+    ],
     build: tangentNormal,
   },
   stationary: {
     title: 'Stationary points and curve sketching',
     intro: 'Stationary points, their nature (second derivative test), where the function increases or decreases, points of inflexion, and a graph.',
     fields: [expr('f', 'y =', 'x^3 - 3x + 1')],
-    example: { f: 'x^3-3*x+1' },
+    examples: [
+      { f: 'x^3-3*x+1' }, { f: 'x^4-4*x^3' }, { f: 'x*exp(-x)' }, { f: 'x^3-6*x^2+9*x+1' }, { f: 'x+4/x' }, { f: 'ln(x)/x' }, { f: '2*x^3-9*x^2+12*x' },
+    ],
     build: stationary,
   },
 };
@@ -768,7 +862,7 @@ export const TESTS = [
   ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }],
   ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
-  ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
+  ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicittn', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['tangent', { f: 'x*exp(x)', a: '0' }], ['tangent', { f: 'ln(x)/x', a: '1' }], ['tangent', { f: 'sin(x)+cos(x)', a: 'pi/4' }], ['stationary', { f: 'x^4-4*x^3' }], ['stationary', { f: 'x+4/x' }], ['stationary', { f: 'x*exp(-x)' }], ['implicittn', { eq: 'x^2+y^2=25', x0: '5', y0: '0' }], ['implicittn', { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' }], ['implicittn', { eq: 'y^2=4*x', x0: '1', y0: '2' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
   ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }],
   ['tangent', { f: 'x^3-3*x+1', a: '2' }], ['tangent', { f: 'x^2-4*x+3', a: '2' }],
   ['stationary', { f: 'x^3-3*x+1' }], ['stationary', { f: 'x^4-2*x^2' }], ['stationary', { f: 'x^3' }],
