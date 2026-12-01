@@ -36,6 +36,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Limits with a modulus** (for example the limit of (x² − 9) / |x − 3| as x → 3): the wizard now shows what |u| means on each side of the point (u when u ≥ 0, −u when u < 0), rewrites the function without the bars for the left and for the right, finds each one-sided limit (−6 and 6), and then says "the limit does not exist" in words. Eight examples on the Example button.
 
+- **Newton-Raphson explained, not only calculated**: it now starts with "Does f(x) = 0 have a root there?" (the Intermediate Value Theorem: f(a) and f(b) have opposite signs and f is continuous), then shows where the formula comes from (the tangent at xₙ meets the x-axis where x = xₙ − f(xₙ)/f′(xₙ)), works the first step with the numbers in, repeats, and stops when two values agree to the decimal places asked for. The interval and the number of decimal places can be given; six examples.
+
 ### Fixed
 
 - **Examples with a function in a fraction were read wrongly**: 1/sqrt(x) became 1/s followed by qrt(x), 1/abs(x) became 1/a followed by bs(x), and log10(x) became log 10 times x. They are now read correctly. 470 distinct typed inputs across the wizards were checked.

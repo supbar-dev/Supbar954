@@ -1,5 +1,5 @@
 // Topic 12: numerical methods - Newton-Raphson, bisection, fixed-point iteration, trapezium rule, Simpson's rule.
-import { BS, GREEN, color, text, wrap, E, norm, texOf, expr, sel, inRadians, numOf } from './common.js';
+import { BS, GREEN, color, text, wrap, E, norm, texOf, expr, sel, opt, inRadians, numOf } from './common.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
 
@@ -12,9 +12,13 @@ async function newton(v) {
     const f = await norm(E(v.f)), d = await norm(`diff(${f},x)`);
     const x0 = await numOf(await norm(E(v.x0)));
     const n = Math.min(12, Math.max(1, Number(v.n) || 6));
+    const dp = Math.min(10, Math.max(1, Number(v.dp) || 4));
     const ff = toFunction(f, 'x'), df = toFunction(d, 'x');
+    const [fT, dT] = [await texOf(f), await texOf(d)];
+    const put = (tex, val) => tex.replace(/\^\{x\}/g, `^{${val}}`).replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${val})`);
     const steps = [];
-    steps.push({ title: 'The method', note: 'Newton-Raphson: x_{n+1} = x_n − f(x_n)/f′(x_n). Each step slides down the tangent line to the x-axis.', blocks: [`f(x) = ${await texOf(f)}`, `f'(x) = ${await texOf(d)}`, `x_{n+1} = x_n - ${BS}frac{f(x_n)}{f'(x_n)}`], text: `f=${f}, f'=${d}` });
+
+    // iterate first (the root is needed to choose the interval)
     let x = x0; const rows = [[0, r(x), r(ff(x)), r(df(x))]];
     for (let i = 1; i <= n; i++) {
       const nx = x - ff(x) / df(x);
@@ -22,11 +26,62 @@ async function newton(v) {
       x = nx; rows.push([i, r(x, 8), r(ff(x), 8), r(df(x), 6)]);
       if (Math.abs(ff(x)) < 1e-13) break;
     }
-    steps.push({ title: `Start with x₀ = ${r(x0)} and iterate`, blocks: [table(['n', 'x_n', 'f(x_n)', "f'(x_n)"], rows)], text: `iterates ${rows.map((q) => q[1]).join(', ')}` });
+
+    // 1. is there a root?  the Intermediate Value Theorem
+    const given = (v.a || '').trim() && (v.b || '').trim();
+    let lo = given ? await numOf(await norm(E(v.a))) : Math.floor(x), hi = given ? await numOf(await norm(E(v.b))) : Math.floor(x) + 1;
+    if (!given && !(ff(lo) * ff(hi) < 0)) { lo = Math.floor(x * 10) / 10; hi = lo + 0.1; }
+    if (ff(lo) * ff(hi) < 0) {
+      steps.push({
+        title: 'Does f(x) = 0 have a root there?', goal: `f(x) = ${fT} = 0`,
+        note: 'The Intermediate Value Theorem: if f is continuous on [a, b] and f(a), f(b) have opposite signs, the graph must cross the x-axis between them.',
+        blocks: [
+          `f(x) = ${fT}`,
+          `f(${r(lo)}) = ${put(fT, r(lo))} = ${r(ff(lo), 5)}${BS}quad ${text(ff(lo) < 0 ? '(negative)' : '(positive)')}`,
+          `f(${r(hi)}) = ${put(fT, r(hi))} = ${r(ff(hi), 5)}${BS}quad ${text(ff(hi) < 0 ? '(negative)' : '(positive)')}`,
+          text(`f(${r(lo)}) and f(${r(hi)}) have opposite signs,`),
+          text(`and f is continuous, so there is a root in [${r(lo)}, ${r(hi)}].`),
+        ], text: `IVT: root in [${r(lo)}, ${r(hi)}]`,
+      });
+    }
+
+    // 2. where the formula comes from
+    steps.push({
+      title: 'The idea: slide down the tangent', link: 'We cannot solve f(x) = 0 exactly. Instead take a guess xₙ and replace the curve by its tangent there; the tangent is a straight line, whose zero we can find.',
+      note: 'Where the tangent meets the x-axis is usually closer to the root than xₙ was.',
+      blocks: [
+        `y - f(x_n) = f'(x_n)${BS},(x - x_n)`,
+        text('The tangent at xₙ meets the x-axis where y = 0. Call that x:'),
+        `0 - f(x_n) = f'(x_n)${BS},(x - x_n) ${BS}quad ${BS}Rightarrow ${BS}quad x = x_n - ${BS}frac{f(x_n)}{f'(x_n)}`,
+        text('This x is the next, better approximation:'),
+        color(GREEN, `x_{n+1} = x_n - ${BS}frac{f(x_n)}{f'(x_n)}`),
+      ],
+      text: 'x_{n+1} = x_n - f(x_n)/f\'(x_n)',
+    });
+    steps.push({ title: 'The function and its derivative', link: 'The formula needs f(x) and f′(x).', blocks: [`f(x) = ${fT}`, `f'(x) = ${dT}`], text: `f=${f}, f'=${d}` });
+
+    // 3. the first step with the numbers in
+    const x1 = x0 - ff(x0) / df(x0);
+    steps.push({
+      title: `The first step, from x₀ = ${r(x0)}`, link: 'Put x₀ into f and f′, then into the formula.',
+      blocks: [
+        `f(x_0) = ${put(fT, r(x0))} = ${r(ff(x0), 6)}`,
+        `f'(x_0) = ${put(dT, r(x0))} = ${r(df(x0), 6)}`,
+        `x_1 = x_0 - ${BS}frac{f(x_0)}{f'(x_0)} = ${r(x0)} - ${BS}frac{${r(ff(x0), 6)}}{${r(df(x0), 6)}} = ${color(GREEN, r(x1, 6))}`,
+      ], text: `x1=${r(x1, 6)}`,
+    });
+
+    // 4. keep going
+    steps.push({ title: 'Repeat with each new value', link: 'Use x₁ in the same formula to get x₂, and so on.', blocks: [table(['n', 'x_n', 'f(x_n)', "f'(x_n)"], rows)], text: `iterates ${rows.map((q) => q[1]).join(', ')}` });
     const last = rows.length - 1;
-    steps.push({ title: 'Stop when the digits settle', note: 'Stop when two successive values agree to the accuracy needed.', blocks: [`x ${BS}approx ${color(GREEN, r(x, 6))}${BS}quad ${text(`(after ${last} iterations)`)}`, `f(${r(x, 6)}) = ${r(ff(x), 8)}`], text: `root ${r(x, 6)}` });
+    const prev = rows.length > 1 ? Number(rows[last - 1][1]) : x0;
+    steps.push({
+      title: `Stop when the values agree to ${dp} decimal places`, link: 'The question asks for a certain accuracy: stop when two successive approximations agree to that many decimal places.',
+      blocks: [`x_{${Math.max(last - 1, 0)}} = ${r(prev, dp + 2)},${BS}quad x_{${last}} = ${r(x, dp + 2)}`, `x ${BS}approx ${color(GREEN, r(x, dp))}${BS}quad ${text(`(to ${dp} decimal places)`)}`],
+      text: `root ${r(x, dp)}`,
+    });
     const w = Math.max(1, Math.abs(x - x0) * 1.5);
-    steps.push({ title: 'Graph', blocks: [`y = ${await texOf(f)}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], points: [{ p: [x0, 0], label: 'x₀', color: '#e8590c' }, { p: [x, 0], label: `root ${r(x, 4)}`, color: '#1e8e3e' }], view: { xmin: Math.min(x, x0) - w, xmax: Math.max(x, x0) + w, ymin: -w * 2, ymax: w * 2 } }), text: 'graph' });
+    steps.push({ title: 'Graph', blocks: [`y = ${fT}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], points: [{ p: [x0, 0], label: 'x₀', color: '#e8590c' }, { p: [x, 0], label: `root ${r(x, 4)}`, color: '#1e8e3e' }], view: { xmin: Math.min(x, x0) - w, xmax: Math.max(x, x0) + w, ymin: -w * 2, ymax: w * 2 } }), text: 'graph' });
     return steps;
   });
 }
@@ -96,12 +151,21 @@ async function trapSimp(v) {
 }
 
 export const SPECS = {
-  newton: { title: 'Newton-Raphson', intro: 'Finds a root by repeated tangent steps, with the table and a graph.', fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '5')], example: { f: 'x^3-2*x-5', x0: '2', n: '5' }, build: newton },
+  newton: {
+    title: 'Newton-Raphson',
+    intro: 'Shows that a root exists (Intermediate Value Theorem), why the formula comes from the tangent line, the first step with the numbers in, the iterations and when to stop.',
+    fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '5'), opt(expr('dp', 'Decimal places needed (default 4)', '4')), opt(expr('a', 'Interval for the root: from (optional)', '2')), opt(expr('b', 'to (optional)', '3'))],
+    examples: [
+      { f: 'x^3-2*x-5', x0: '2', n: '5', dp: '4', a: '', b: '' }, { f: '4*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }, { f: 'x^3+x-1', x0: '1', n: '5', dp: '5', a: '', b: '' },
+      { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }, { f: 'x^2-2', x0: '1.5', n: '4', dp: '6', a: '1', b: '2' }, { f: 'ln(x)+x-2', x0: '1.5', n: '5', dp: '4', a: '1', b: '2' },
+    ],
+    build: newton,
+  },
   bisection: { title: 'Bisection', intro: 'Halves an interval that brackets a root until it is small enough.', fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('a', 'a =', '2'), expr('b', 'b =', '3'), expr('tol', 'Stop when interval <', '0.01')], example: { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }, build: bisection },
   fixedpoint: { title: 'Fixed-point iteration', intro: 'x_{n+1} = g(x_n) with a convergence check.', fields: [expr('g', 'g(x) =', '(2x + 5)^(1/3)'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '6')], example: { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }, build: fixedPoint },
   trapsimp: { title: "Trapezium and Simpson's rule", intro: 'Numerical estimate of a definite integral with the table of values and the exact value for comparison.', fields: [sel('rule', 'Rule', [['trap', 'Trapezium rule'], ['simp', "Simpson's rule"]], 'trap'), expr('f', 'f(x) =', '1/(1+x^2)'), expr('a', 'From x =', '0'), expr('b', 'To x =', '1'), expr('n', 'Number of strips n', '4')], example: { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }, build: trapSimp },
 };
 export const TESTS = [
-  ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['bisection', { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }], ['fixedpoint', { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }],
+  ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['newton', { f: '4*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }], ['newton', { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }], ['newton', { f: 'x^3+x-1', x0: '1', n: '5', dp: '5' }], ['bisection', { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }], ['fixedpoint', { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }],
   ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }],
 ];
