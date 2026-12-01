@@ -202,7 +202,7 @@ async function integBasic(v) {
     if (!w.allStandard && (await rationalParts(f))) {
       const ri = await rationalIntegral(f, 'x');
       if (ri) {
-        steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: 'rational function' });
+        if (ri.kind !== 'quad') steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: 'rational function' });
         steps.push(...ri.steps);
         steps.push({ title: 'Collect the terms and add the constant of integration', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${ri.FT} + C`)}`], text: `F(x) = ${ri.F} + C` });
         const okr = await sameFn(`diff(${ri.F},x)`, f);
@@ -503,7 +503,7 @@ async function defInt(v) {
     let FT = w.sumTex, Fraw = w.sumRaw;
     const ri = !w.allStandard && (await rationalParts(f)) ? await rationalIntegral(f, 'x') : null;
     if (ri) {
-      steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: 'rational function' });
+      if (ri.kind !== 'quad') steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: 'rational function' });
       steps.push(...ri.steps);
       FT = ri.FT; Fraw = ri.F;
       steps.push({ title: 'Find the antiderivative F(x)', note: 'No constant is needed: it cancels when the limits are subtracted.', blocks: [`F(x) = ${FT}`], text: `F=${Fraw}` });
@@ -691,10 +691,86 @@ async function rationalParts(expr) {
 
 const RATIONAL_RULES = '∫ 1/(ax+b) dx = (1/a) ln|ax+b|   ·   ∫ 1/(ax+b)ⁿ dx = (ax+b)^(1−n) / (a(1−n))   ·   ∫ (Bx+C)/(x²+k) dx = (B/2) ln(x²+k) + (C/√k) tan⁻¹(x/√k)';
 
-/** integrate a rational function h (in variable v): the partial-fraction working, then each fraction. -> { steps, F, FT } or null */
+/** (px + q) / (a x^2 + b x + c) where the quadratic does not factorise (b^2 - 4ac < 0): complete the square, split the numerator into
+ *  (a multiple of the derivative of the denominator) + (a constant), then ln and tan^-1.   -> { steps, F, FT } (in x) or null */
+async function quadFraction(h) {
+  const w = await norm(`normal(${h})`);
+  const N = await norm(`numer(${w})`), D = await norm(`denom(${w})`);
+  if (Number(await norm(`degree(${D},x)`)) !== 2) return null;
+  if (!(Number(await norm(`degree(${N},x)`)) <= 1)) return null;
+  const co = async (e, k) => norm(`coeff(${e},x,${k})`);
+  const [a, b, c, p, q] = [await co(D, 2), await co(D, 1), await co(D, 0), await co(N, 1), await co(N, 0)];
+  const disc = await norm(`(${b})^2-4*(${a})*(${c})`);
+  if (!((await numOf(disc)) < 0)) return null;
+  const T = async (g) => tidy(await texOf(g));
+  const hs = await norm(`(${b})/(2*(${a}))`);                         // the shift:  D = a[(x + hs)^2 + k2]
+  const k2 = await norm(`(${c})/(${a})-(${hs})^2`), k = await norm(`sqrt(${k2})`);
+  const A = await norm(`(${p})/(2*(${a}))`), B = await norm(`(${q})-(${A})*(${b})`);
+  const C2 = await norm(`(${B})/((${a})*(${k}))`);
+  const base = await norm(`x+(${hs})`);                               // x - 1, say
+  const [DT, NT, aT, bT, cT, kT, k2T, baseT, dDT] = [await T(D), await T(N), await T(a), await T(b), await T(c), await T(k), await T(k2), await T(base), await T(await norm(`diff(${D},x)`))];
+  const hasLn = !isZ(A), hasAt = !isZ(C2);              // the numerator may be exactly the derivative (no tan⁻¹ part) or a constant (no ln part)
+  const absD = (await numOf(a)) < 0;
+  const lnT = absD ? `${BS}ln${BS}left|${DT}${BS}right|` : `${BS}ln${BS}left(${DT}${BS}right)`;
+  const atT = `${BS}tan^{-1}${BS}left(${BS}frac{${baseT}}{${kT}}${BS}right)`;
+  const coefT = async (cg) => (cg === '1' ? '' : cg === '-1' ? '-' : wrap(await T(cg)));
+  const steps = [];
+  steps.push({
+    title: 'The denominator does not factorise', goal: `${BS}int ${BS}frac{${NT}}{${DT}}${BS},dx`,
+    note: 'Partial fractions need real factors. A quadratic with b² − 4ac < 0 has none, so complete the square instead.',
+    blocks: [`${BS}int ${BS}frac{${NT}}{${DT}}${BS},dx`, `b^{2} - 4ac = ${wrap(bT)}^{2} - 4(${aT})(${cT}) = ${await T(disc)} < 0`], text: 'irreducible quadratic',
+  });
+  const sq = (await numOf(a)) === 1
+    ? lines([`${DT} &= ${BS}left(${baseT}${BS}right)^{2} - ${BS}left(${await T(await norm(`(${hs})^2`))}${BS}right) + ${wrap(cT)}`, `&= ${color('#7b3fc4', `${BS}left(${baseT}${BS}right)^{2} + ${k2T}`)}`])
+    : `${DT} = ${aT}${BS}left[${BS}left(${baseT}${BS}right)^{2} + ${k2T}${BS}right]`;
+  if (hasAt) steps.push({
+    title: 'Complete the square in the denominator', link: 'Without real factors, write the denominator as (x + h)² + k²: this is the shape that gives tan⁻¹.',
+    note: 'Half the coefficient of x is h; subtract h² and add the constant.', blocks: [sq], text: `D = ${await T(a) === '1' ? '' : ''}(${base})^2 + ${k2}`,
+  });
+  if (hasLn) {
+    steps.push({
+      title: 'Split the numerator: derivative of the denominator + a constant',
+      link: 'A numerator that is the derivative of the denominator gives a logarithm. Write the numerator as a multiple of the derivative, plus what is left over.',
+      blocks: [
+        `${BS}frac{d}{dx}${BS}left(${DT}${BS}right) = ${dDT}`,
+        `${NT} = ${wrap(await T(A))}${BS}left(${dDT}${BS}right) + ${wrap(await T(B))}`,
+        `${BS}int ${BS}frac{${NT}}{${DT}}${BS},dx = ${wrap(await T(A))}${BS}int ${BS}frac{${dDT}}{${DT}}${BS},dx + ${wrap(await T(B))}${BS}int ${BS}frac{1}{${DT}}${BS},dx`,
+      ], text: `A=${A}, B=${B}`,
+    });
+    steps.push({
+      title: 'The first part: a logarithm', link: 'The top is the derivative of the bottom: ∫ f′/f dx = ln|f|.',
+      note: absD ? 'The quadratic is always negative, so the bars are needed.' : 'The quadratic is always positive, so the bars are not needed.',
+      blocks: [`${BS}int ${BS}frac{${dDT}}{${DT}}${BS},dx = ${lnT}`, `${wrap(await T(A))}${BS}int ${BS}frac{${dDT}}{${DT}}${BS},dx = ${color(GREEN, `${await coefT(A)}${lnT}`)}`], text: 'logarithm part',
+    });
+  }
+  if (hasAt) steps.push({
+    title: hasLn ? 'The second part: an inverse tangent' : 'The integral: an inverse tangent', link: 'Now the denominator is (x + h)² + k², with h and k as found. Put u = x + h (so du = dx) and use the standard result.',
+    note: 'Standard result:  ∫ 1 / (u² + k²) du = (1/k) tan⁻¹(u / k).',
+    blocks: [
+      `${wrap(await T(B))}${BS}int ${BS}frac{1}{${DT}}${BS},dx = ${wrap(await T(B))}${BS}int ${BS}frac{1}{${(await numOf(a)) === 1 ? '' : `${aT}`}${BS}left[${BS}left(${baseT}${BS}right)^{2} + ${k2T}${BS}right]}${BS},dx`,
+      `${BS}int ${BS}frac{1}{u^{2} + k^{2}}${BS},du = ${BS}frac{1}{k}${BS}tan^{-1}${BS}frac{u}{k}`,
+      `${wrap(await T(B))}${BS}int ${BS}frac{1}{${DT}}${BS},dx = ${color(GREEN, `${await coefT(C2)}${atT}`)}`,
+    ], text: 'inverse tangent part',
+  });
+  const F = `${hasLn ? `(${A})*ln${absD ? '(abs(' + D + '))' : '(' + D + ')'}` : ''}${hasLn && hasAt ? '+' : ''}${hasAt ? `(${C2})*atan((x+(${hs}))/(${k}))` : ''}`;
+  const c2neg = /^-/.test(C2);
+  const part2 = `${c2neg ? '-' : ''}${await coefT(c2neg ? await norm(C2.slice(1)) : C2)}${atT}`.replace(/^-(?=-)/, '');
+  const FT = hasLn ? (hasAt ? `${await coefT(A)}${lnT} ${c2neg ? '-' : '+'} ${await coefT(c2neg ? await norm(C2.slice(1)) : C2)}${atT}` : `${await coefT(A)}${lnT}`) : part2;
+  steps.push({
+    title: 'Put the parts together', link: 'Add the two results, and one constant of integration.',
+    blocks: [`${BS}int ${BS}frac{${NT}}{${DT}}${BS},dx = ${color(GREEN, `${FT} + C`)}`], text: `F(x) = ${F} + C`,
+  });
+  return { steps, F, FT };
+}
+
+/** integrate a rational function h (in variable v): the partial-fraction working (or completing the square), then each fraction. -> { steps, F, FT, kind } or null */
 async function rationalIntegral(h, v = 'x') {
+  const word = (t) => (t && v !== 'x' ? t.replace(/\bx\b/g, v) : t);     // "Let x = 1" -> "Let u = 1"
+  const relab = (st) => ({ ...st, title: word(st.title), link: word(st.link), note: word(st.note), blocks: (st.blocks || []).map((b) => relabel(b, v)), widget: undefined });
   try {
     const hx = v === 'x' ? h : await norm(`subst(${h},${v}=x)`);
+    const qf = await quadFraction(hx);
+    if (qf) return { steps: qf.steps.map(relab), F: v === 'x' ? qf.F : String(await giac(`subst(${qf.F},x=${v})`)).trim(), FT: relabel(qf.FT, v), kind: 'quad' };
     const ps = await hooks.partial({ f: hx });
     const decomp = ps[ps.length - 2].text;                      // "whole = (quotient)+term+term"
     const rhs = decomp.slice(decomp.indexOf(' = ') + 3);
@@ -710,12 +786,10 @@ async function rationalIntegral(h, v = 'x') {
     }
     const sumX = Fs.map((t, i) => (i === 0 || t.startsWith('-') ? t : `+${t}`)).join('');
     const F = v === 'x' ? sumX : String(await giac(`subst(${sumX},x=${v})`)).trim();
-    const word = (t) => (t && v !== 'x' ? t.replace(/\bx\b/g, v) : t);     // "Let x = 1" -> "Let u = 1"
-    const relab = (st) => ({ ...st, title: word(st.title), note: word(st.note), blocks: (st.blocks || []).map((b) => relabel(b, v)), widget: undefined });
     const steps = ps.slice(0, -1).map(relab);                   // the partial-fraction working (its own check is left out)
     steps.push({ title: 'Integrate each partial fraction', note: RATIONAL_RULES, blocks: [relabel(lines(rows), v)], text: 'each fraction integrated' });
     const FTex = (await Promise.all(Fs.map(async (t) => tidy(await texOf(t))))).map((t, i) => (i === 0 ? t : /^-/.test(t) ? t : `+ ${t}`)).join(' ');
-    return { steps, F, FT: relabel(FTex, v) };
+    return { steps, F, FT: relabel(FTex, v), kind: 'partial' };
   } catch { return null; }
 }
 
@@ -745,7 +819,7 @@ async function analyse(raw, f, fT) {
   const tw = await termWork(raw, f, fT);
   if (tw.allStandard) res.standard = { identity: tw.idNote };
   // 2. a fraction of polynomials
-  if (!res.standard) res.rational = await rationalParts(f);
+  if (!res.standard) { res.rational = await rationalParts(f); if (res.rational) res.quad = !!(await quadFraction(f).catch(() => null)); }
   // 3. substitution: try the inside functions of the integrand
   const g = raw.replace(/\s/g, ''), cands = new Set();
   for (const m of g.matchAll(/(?:sin|cos|tan|exp|ln|sqrt|log|asin|acos|atan)\(((?:[^()]|\([^()]*\))*)\)/g)) cands.add(m[1]);
@@ -802,7 +876,7 @@ async function integAdvice(v) {
       { ok: !!a.standard, name: 'Standard integral', desc: a.standard ? `a sum of standard terms${a.standard.identity ? ' (after a trigonometric identity)' : ''}` : 'not a sum of powers of x, exponentials, sin kx, cos kx, 1/x' },
       { ok: !!a.subst, name: 'Substitution', desc: a.subst ? `a function and its derivative appear: let u = ${a.subst.u}` : 'no inside function has its derivative in the integrand', tex: a.subst ? `${BS}int ${wrap(hT)}${BS},du` : '', texLead: 'the integral becomes' },
       { ok: !!a.parts, name: 'By parts', desc: a.parts ? 'a product of different kinds of function' : 'not a product of different kinds of function', tex: a.parts ? `u = ${partsT[0]},${BS}quad dv = ${partsT[1]}${BS},dx` : '', texLead: 'LIATE gives' },
-      { ok: !!a.rational, name: 'Fraction of polynomials', desc: a.rational ? 'split it into partial fractions first' : 'the integrand is not a quotient of polynomials' },
+      { ok: !!a.rational, name: 'Fraction of polynomials', desc: a.rational ? (a.quad ? 'the denominator is a quadratic that does not factorise: complete the square' : 'split it into partial fractions first') : 'the integrand is not a quotient of polynomials' },
     ];
     steps.push({
       title: 'Which technique fits?', note: 'The wizard tests the four techniques in turn. A tick means the technique works for this integrand.', blocks: [],
@@ -838,7 +912,7 @@ async function integAdvice(v) {
       standard: `It is a sum of standard integrals${a.standard && a.standard.identity ? ', after a trigonometric identity' : ''}. Integrate term by term.`,
       subst: a.subst ? `Substitute for the inside function and its derivative: every x disappears.${a.subst.rat ? ' The integral in u is a fraction of polynomials, so the substitution wizard continues with partial fractions.' : ''}` : '',
       parts: a.parts ? 'A product of different kinds of function: choose u by LIATE (Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential).' : '',
-      rational: 'A fraction of polynomials: split it into partial fractions, then integrate each fraction (logarithms and tan⁻¹).',
+      rational: a.quad ? 'A fraction whose denominator is a quadratic with no real factors: complete the square, split the numerator into (the derivative of the denominator) + a constant, then integrate to a logarithm and a tan⁻¹.' : 'A fraction of polynomials: split it into partial fractions, then integrate each fraction (logarithms and tan⁻¹).',
     };
     const detail = {
       standard: [],
@@ -846,7 +920,7 @@ async function integAdvice(v) {
       parts: a.parts ? [`u = ${partsT[0]}`, `dv = ${partsT[1]}${BS},dx`] : [],
       rational: [],
     };
-    const name = { standard: definite ? 'Definite integral (standard integrals)' : 'Standard integrals', subst: 'Substitution', parts: 'By parts', rational: definite ? 'Definite integral (partial fractions)' : 'Partial fractions, then standard integrals' };
+    const name = { standard: definite ? 'Definite integral (standard integrals)' : 'Standard integrals', subst: 'Substitution', parts: 'By parts', rational: a.quad ? (definite ? 'Definite integral (complete the square)' : 'Complete the square: logarithm and tan⁻¹') : (definite ? 'Definite integral (partial fractions)' : 'Partial fractions, then standard integrals') };
     const open = (id, preset) => ({ id, preset });
     const targets = {
       standard: a.standard ? (definite ? open('defint', { f: raw, a: rawA, b: rawB }) : open('integbasic', { f: raw })) : null,
@@ -973,7 +1047,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['defint', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integparts', { f: 'x*exp(2*x)', u: 'x', a: '0', b: '1' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' }], ['integadvice', { f: 'x*exp(x^2)', a: '0', b: '1' }], ['integadvice', { f: 'x*exp(2*x)', a: '0', b: '1' }], ['integadvice', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
+  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: '(2*x-4)/(x^2-2*x+5)' }], ['integbasic', { f: '1/(x^2+4*x+13)' }], ['integbasic', { f: '(3*x+1)/(x^2+2*x+2)' }], ['integbasic', { f: 'x/(x^2+4)' }], ['defint', { f: '(2*x-4)/(x^2-2*x+5)', a: '1', b: '3' }], ['integadvice', { f: '(2*x-4)/(x^2-2*x+5)', a: '', b: '' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['defint', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integparts', { f: 'x*exp(2*x)', u: 'x', a: '0', b: '1' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' }], ['integadvice', { f: 'x*exp(x^2)', a: '0', b: '1' }], ['integadvice', { f: 'x*exp(2*x)', a: '0', b: '1' }], ['integadvice', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
