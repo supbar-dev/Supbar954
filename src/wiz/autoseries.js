@@ -1,0 +1,332 @@
+// Topic 11: a series built from the standard series, for a function that is typed as it is written, e.g.  sin(x^3)/(1 + x^3),  ln((1 + x)/(1 - x)),  sin(2x) cos(2x).
+// The idea taught: every function is made of a few standard series (e^u, sin u, cos u, ln(1 + u), (1 + u)^n) with u replaced by an expression in x;
+// each factor is expanded only as far as the power of x that is asked for; the factors are combined; then the series is used (a value, an integral, a limit).
+import { BS, GREEN, color, text, wrap, isZ, E, giac, norm, texOf, lines, inRadians, numOf, expr, sel, opt } from './common.js';
+import { parseGiac, printGiac } from '../giactex.js';
+
+const FACT = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
+const hasX = (t) => /(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(t);
+const bad = (t) => /undef|infinity|error|\?/i.test(t);
+const cdotOff = (t) => t.replace(/([\da-z}])\s*\\cdot\s*(?=[a-z(]|\\left\()/g, '$1 ');
+const T = async (g) => cdotOff(await texOf(g));
+const strip = (n) => (n.t === 'paren' ? strip(n.x) : n);
+const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const sup = (k) => String(k).split('').map((c) => SUP[c] || c).join('');
+
+/** a series as LaTeX:  c0 + c1 x + c2 x^2 + ...  (coefs are Giac strings) */
+async function seriesTex(coefs, dots = true) {
+  const parts = [];
+  for (let k = 0; k < coefs.length; k++) {
+    let c = coefs[k];
+    if (isZ(c)) continue;
+    let neg = false;
+    if (/^-/.test(c) && !/[+-]/.test(c.slice(1).replace(/\(.*?\)/g, ''))) { neg = true; c = await norm(c.slice(1)); }
+    const cT = c === '1' && k > 0 ? '' : await T(c);
+    const body = k === 0 ? cT : `${cT}${cT && /\\frac/.test(cT) ? '' : ''}x${k === 1 ? '' : `^{${k}}`}`;
+    parts.push({ neg, body });
+  }
+  if (!parts.length) return dots ? `0 + ${BS}cdots` : '0';
+  const s = parts.map((p, i) => (i === 0 ? (p.neg ? '-' : '') + p.body : `${p.neg ? '-' : '+'} ${p.body}`)).join(' ');
+  return dots ? `${s} + ${BS}cdots` : s;
+}
+const polyG = (coefs) => coefs.map((c, k) => `(${c})*x^${k}`).join('+') || '0';
+
+// ---- the standard series -----------------------------------------------------------------------------------------------------
+const STD = {
+  exp: { name: 'eᵘ', tex: `e^{u} = 1 + u + ${BS}frac{u^{2}}{2!} + ${BS}frac{u^{3}}{3!} + ${BS}cdots`, valid: 'all u', coef: (k) => `1/${FACT(k)}` },
+  sin: { name: 'sin u', tex: `${BS}sin u = u - ${BS}frac{u^{3}}{3!} + ${BS}frac{u^{5}}{5!} - ${BS}cdots`, valid: 'all u', coef: (k) => (k % 2 ? `${((k - 1) / 2) % 2 ? '-' : ''}1/${FACT(k)}` : '0') },
+  cos: { name: 'cos u', tex: `${BS}cos u = 1 - ${BS}frac{u^{2}}{2!} + ${BS}frac{u^{4}}{4!} - ${BS}cdots`, valid: 'all u', coef: (k) => (k % 2 ? '0' : `${(k / 2) % 2 ? '-' : ''}1/${FACT(k)}`) },
+  ln: { name: 'ln(1 + u)', tex: `${BS}ln(1+u) = u - ${BS}frac{u^{2}}{2} + ${BS}frac{u^{3}}{3} - ${BS}cdots`, valid: '−1 < u ≤ 1', coef: (k) => (k === 0 ? '0' : `${k % 2 ? '' : '-'}1/${k}`) },
+  bin: { name: '(1 + u)ⁿ', tex: `(1+u)^{n} = 1 + nu + ${BS}frac{n(n-1)}{2!}u^{2} + ${BS}frac{n(n-1)(n-2)}{3!}u^{3} + ${BS}cdots`, valid: '|u| < 1 (for a fraction or negative n)', coef: null },
+};
+
+export async function autoSeries(v) {
+  return inRadians(async () => {
+    const rawF = E(v.f).trim();
+    const N = Math.min(12, Math.max(1, parseInt(v.n, 10) || 5));
+    const ast = parseGiac(rawF);
+    if (!ast) throw new Error('Could not read this function.');
+    const f = await norm(rawF);
+    const used = [];                  // standard series used, in order: for the "which standard series?" step and the validity
+    const events = [];                // the working, in order
+    const Z = () => Array.from({ length: N + 1 }, () => '0');
+    const konst = (c) => { const z = Z(); z[0] = c; return z; };
+
+    // --- series arithmetic (coefficients are exact Giac values) ---
+    const add = async (p, q, sg = 1) => { const o = []; for (let i = 0; i <= N; i++) o.push(await norm(`(${p[i]})${sg > 0 ? '+' : '-'}(${q[i]})`)); return o; };
+    const scale = async (p, c) => { const o = []; for (let i = 0; i <= N; i++) o.push(await norm(`(${c})*(${p[i]})`)); return o; };
+    const mul = async (p, q) => { const o = []; for (let m = 0; m <= N; m++) { const t = []; for (let i = 0; i <= m; i++) t.push(`(${p[i]})*(${q[m - i]})`); o.push(await norm(t.join('+'))); } return o; };
+    const sub1 = async (p) => { const o = [...p]; o[0] = await norm(`(${p[0]})-1`); return o; };        // p - 1  (so that the constant term is 0)
+    const order = (p) => { for (let i = 0; i <= N; i++) if (!isZ(p[i])) return i; return N + 1; };
+
+    /** Σ c_k w^k for a series w with no constant term */
+    const compose = async (coefOf, w) => {
+      let res = Z(), pw = konst('1');
+      for (let k = 0; k <= N; k++) {
+        const c = await norm(coefOf(k));
+        if (!isZ(c)) res = await add(res, await scale(pw, c));
+        pw = await mul(pw, w);
+        if (order(pw) > N) break;
+      }
+      return res;
+    };
+    const binCoef = (q) => (k) => { let num = '1'; for (let j = 0; j < k; j++) num += `*((${q})-${j})`; return `(${num})/${FACT(k)}`; };
+
+    /** the series of an expression (node), recording the working */
+    const ser = async (node) => {
+      const n = strip(node);
+      const G = printGiac(n);
+      if (!hasX(G) && n.t !== 'call') return konst(await norm(G));
+      if (n.t === 'id' && n.v === 'x') { const z = Z(); z[1] = '1'; return z; }
+      if (n.t === 'num') return konst(n.v);
+      if (n.t === 'neg') return scale(await ser(n.x), '-1');
+      if (n.t === 'bin' && (n.op === '+' || n.op === '-')) return add(await ser(n.l), await ser(n.r), n.op === '+' ? 1 : -1);
+      if (n.t === 'bin' && n.op === '*') {
+        const [L, R] = [strip(n.l), strip(n.r)];
+        if (!hasX(printGiac(L))) return scale(await ser(R), await norm(printGiac(L)));
+        if (!hasX(printGiac(R))) return scale(await ser(L), await norm(printGiac(R)));
+        const [p, q] = [await ser(L), await ser(R)];
+        const prod = await mul(p, q);
+        events.push({ kind: 'mul', a: p, b: q, res: prod, aT: await T(await norm(printGiac(L))), bT: await T(await norm(printGiac(R))) });
+        return prod;
+      }
+      if (n.t === 'bin' && n.op === '/') {
+        const [Nn, Dn] = [strip(n.l), strip(n.r)];
+        if (!hasX(printGiac(Dn))) return scale(await ser(Nn), await norm(`1/(${printGiac(Dn)})`));
+        const num = await ser(Nn);
+        const rec = await reciprocal(Dn);
+        const q = await mul(num, rec);
+        if (!(Nn.t === 'num' && Nn.v === '1')) events.push({ kind: 'mul', a: num, b: rec, res: q, aT: await T(await norm(printGiac(Nn))), bT: `${BS}frac{1}{${await T(await norm(printGiac(Dn)))}}` });
+        return q;
+      }
+      if (n.t === 'bin' && n.op === '^') {
+        const e = await norm(printGiac(n.r));
+        if (hasX(e)) throw new Error('The power must be a number, for example (1 + x)^(1/2).');
+        return power(n.l, e);
+      }
+      if (n.t === 'call') {
+        const nm = n.name, arg = n.args[0];
+        const argG = printGiac(arg);
+        if (nm === 'sqrt') return power(arg, '1/2');
+        if (nm === 'exp') {
+          const u = await ser(arg);
+          if (!isZ(u[0])) throw new Error('For eᵘ the expression u must be 0 when x = 0.');
+          const res = await compose(STD.exp.coef, u);
+          used.push({ key: 'exp', uG: await norm(argG), argG }); events.push({ kind: 'std', key: 'exp', u, res, uG: await norm(argG), lhsT: `e^{${await T(await norm(argG))}}` });
+          return res;
+        }
+        if (nm === 'sin' || nm === 'cos') {
+          const u = await ser(arg);
+          if (!isZ(u[0])) throw new Error(`For ${nm} u the expression u must be 0 when x = 0.`);
+          const res = await compose(STD[nm].coef, u);
+          used.push({ key: nm, uG: await norm(argG), argG }); events.push({ kind: 'std', key: nm, u, res, uG: await norm(argG), lhsT: `${BS}${nm}${BS}left(${await T(await norm(argG))}${BS}right)` });
+          return res;
+        }
+        if (nm === 'tan') return ser({ t: 'bin', op: '/', l: { t: 'call', name: 'sin', args: [arg] }, r: { t: 'call', name: 'cos', args: [arg] } });
+        if (nm === 'ln') {
+          const a = strip(arg);
+          if (a.t === 'bin' && a.op === '/') {                                  // log laws: ln(A/B) = ln A - ln B
+            events.push({ kind: 'law', tex: `${BS}ln${BS}frac{A}{B} = ${BS}ln A - ${BS}ln B`, now: `${BS}ln${BS}left(${await T(await norm(printGiac(a)))}${BS}right) = ${BS}ln(${await T(await norm(printGiac(a.l)))}) - ${BS}ln(${await T(await norm(printGiac(a.r)))})` });
+            return add(await ser({ t: 'call', name: 'ln', args: [a.l] }), await ser({ t: 'call', name: 'ln', args: [a.r] }), -1);
+          }
+          if (a.t === 'bin' && a.op === '*') {
+            events.push({ kind: 'law', tex: `${BS}ln(AB) = ${BS}ln A + ${BS}ln B`, now: `${BS}ln${BS}left(${await T(await norm(printGiac(a)))}${BS}right) = ${BS}ln(${await T(await norm(printGiac(a.l)))}) + ${BS}ln(${await T(await norm(printGiac(a.r)))})` });
+            return add(await ser({ t: 'call', name: 'ln', args: [a.l] }), await ser({ t: 'call', name: 'ln', args: [a.r] }));
+          }
+          const a1 = await ser(arg);
+          if (!(await norm(`(${a1[0]})-1`) === '0')) throw new Error('For ln(…) the expression inside must be 1 when x = 0, so that it reads 1 + u.');
+          const u = await sub1(a1);
+          const res = await compose(STD.ln.coef, u);
+          const uG = await norm(`(${argG})-1`);
+          used.push({ key: 'ln', uG, argG }); events.push({ kind: 'std', key: 'ln', u, res, uG, lhsT: `${BS}ln${BS}left(${await T(await norm(argG))}${BS}right)` });
+          return res;
+        }
+        throw new Error(`The function ${nm} is not one of the standard series (e^x, sin x, cos x, ln(1+x), (1+x)^n).`);
+      }
+      throw new Error('This expression is not built from the standard series.');
+    };
+
+    /** (base)^q with q a number */
+    const power = async (baseNode, q) => {
+      const bn = strip(baseNode);
+      if (bn.t === 'id' && bn.v === 'x' && /^\d+$/.test(q)) { const z = Z(); if (Number(q) <= N) z[Number(q)] = '1'; return z; }      // x^k is already a single term
+      const b = await ser(baseNode);
+      if (/^\d+$/.test(q) && Number(q) <= 12) {                               // a whole-number power: multiply
+        let r = konst('1');
+        for (let i = 0; i < Number(q); i++) r = await mul(r, b);
+        events.push({ kind: 'pow', b, res: r, qT: q, bT: await T(await norm(printGiac(baseNode))) });
+        return r;
+      }
+      const b0 = b[0];
+      if (isZ(b0)) throw new Error('The base must not be 0 when x = 0.');
+      const w = await sub1(await scale(b, await norm(`1/(${b0})`)));         // base = b0 (1 + w)
+      const res0 = await compose(binCoef(q), w);
+      const res = await scale(res0, await norm(`(${b0})^(${q})`));
+      const uG = await norm(`(${printGiac(baseNode)})/(${b0})-1`);
+      used.push({ key: 'bin', uG, argG: printGiac(baseNode), q });
+      events.push({ kind: 'std', key: 'bin', u: w, res, uG, q, b0, lhsT: `${BS}left(${await T(await norm(printGiac(baseNode)))}${BS}right)^{${await T(await norm(q))}}` });
+      return res;
+    };
+    /** 1 / (denominator node) as a series: write the denominator as d0 (1 + w), then use (1 + w)^(-1) */
+    const reciprocal = async (denNode) => {
+      const d = await ser(denNode);
+      const d0 = d[0];
+      if (isZ(d0)) throw new Error('The denominator must not be 0 when x = 0.');
+      const w = await sub1(await scale(d, await norm(`1/(${d0})`)));
+      const res0 = await compose(binCoef('-1'), w);
+      const res = await scale(res0, await norm(`1/(${d0})`));
+      const uG = await norm(`(${printGiac(denNode)})/(${d0})-1`);
+      used.push({ key: 'bin', uG, argG: printGiac(denNode), q: '-1', recip: true });
+      events.push({ kind: 'std', key: 'bin', u: w, res, uG, q: '-1', b0: d0, recip: true, lhsT: `${BS}frac{1}{${await T(await norm(printGiac(denNode)))}}` });
+      return res;
+    };
+
+    const result = await ser(ast);
+    const fT = cdotOff(await texOf(rawF));
+    const steps = [];
+
+    // 1. what is being expanded, and which standard series it is made of
+    const uniq = [];
+    for (const u of used) if (!uniq.includes(u.key)) uniq.push(u.key);
+    steps.push({
+      title: 'Which standard series?', goal: `f(x) = ${fT}`,
+      note: 'Almost every function in this topic is built from the five standard series. Spot them, then replace u by the expression in x.',
+      blocks: [`f(x) = ${fT}`, ...uniq.map((k) => STD[k].tex), text(`Expand up to the term in x${sup(N)}.`)], text: `uses ${uniq.join(', ')}`,
+    });
+    steps.push({
+      title: 'How far must each part be expanded?', link: 'The answer is wanted up to xⁿ. A power of x higher than n can never produce a term in xⁿ, so each part is expanded only up to xⁿ.',
+      note: 'Where u = x³ (for example), a few terms of the standard series already reach x⁹: write out only the terms you need.',
+      blocks: [`${text(`keep every term up to x${sup(N)}`)}`], text: `up to x^${N}`,
+    });
+
+    // 2. the working, in the order it happened
+    let lawStep = 0;
+    for (const ev of events) {
+      if (ev.kind === 'law') {
+        steps.push({ title: 'Use a law of logarithms', link: 'The logarithm of a fraction is not a standard series, but ln A − ln B is made of two ln(1 + u) series.', blocks: [ev.tex, ev.now], text: 'log law' });
+        lawStep++;
+      } else if (ev.kind === 'std') {
+        const uT = await T(ev.uG);
+        const isBin = ev.key === 'bin';
+        const formula = isBin ? (ev.q === '-1' ? `(1+u)^{-1} = 1 - u + u^{2} - u^{3} + ${BS}cdots` : `(1+u)^{n} = 1 + nu + ${BS}frac{n(n-1)}{2!}u^{2} + ${BS}cdots,${BS}quad n = ${await T(await norm(ev.q))}`) : STD[ev.key].tex;
+        steps.push({
+          title: isBin ? `${ev.recip ? 'Reciprocal' : 'Power'} with (1 + u)ⁿ,  u = ${plainTxt(uT)}` : `${STD[ev.key].name} with u = ${plainTxt(uT)}`,
+          link: isBin ? `The constant is taken out so that the bracket reads 1 + u, then the binomial series is used${ev.recip ? ' with n = −1' : ''}.` : 'Put u into the standard series, expand, and keep the powers up to the one you need.',
+          note: isBin && ev.b0 && ev.b0 !== '1' ? `The constant ${plainTxt(await T(ev.b0))} is taken out first, so that the bracket starts with 1.` : undefined,
+          blocks: [formula, `u = ${uT}`, `${ev.lhsT} = ${color(GREEN, await seriesTex(ev.res))}`],
+          text: `${ev.key} series`,
+        });
+      } else if (ev.kind === 'mul') {
+        steps.push({
+          title: 'Multiply the two series', link: 'The function is a product (or a quotient written as a product): multiply the series term by term and keep only the powers up to the one wanted.',
+          blocks: [`${BS}left(${await seriesTex(ev.a)}${BS}right)${BS}left(${await seriesTex(ev.b)}${BS}right)`, `= ${color(GREEN, await seriesTex(ev.res))}`], text: 'product',
+        });
+      } else if (ev.kind === 'pow') {
+        steps.push({ title: `Multiply out the power ${ev.qT}`, blocks: [`${BS}left(${await seriesTex(ev.b)}${BS}right)^{${ev.qT}} = ${color(GREEN, await seriesTex(ev.res))}`], text: 'power' });
+      }
+    }
+
+    // 3. the series
+    const res = result.slice(0, N + 1);
+    steps.push({ title: 'The series', link: 'Collect the result.', blocks: [`f(x) = ${color(GREEN, await seriesTex(res))}`], text: `f(x) = ${polyG(res)} + ...` });
+
+    // 4. where it is valid (when every inner expression is a single power of x)
+    const lim = [];
+    for (const u of used) {
+      const uc = await norm(`(${u.uG})`);
+      const m = uc.match(/^(-?[\d./*()a-z]*?)\*?x(?:\^(\d+))?$/);
+      if (u.key === 'exp' || u.key === 'sin' || u.key === 'cos') continue;
+      const coef = await norm(`subst(${uc},x=1)`), deg = await norm(`degree(${uc},x)`);
+      const mono = (await norm(`expand(${uc})`)) === (await norm(`(${coef})*x^${deg}`));
+      if (mono && Number.isFinite(await numOf(coef))) {
+        const r = await norm(`(1/abs(${coef}))^(1/${deg})`);
+        lim.push(`|${plainTxt(await T(uc))}| < 1 ${BS}Rightarrow |x| < ${await T(r)}`);
+      }
+      void m;
+    }
+    if (lim.length) {
+      steps.push({
+        title: 'Where is the series valid?', link: 'A standard series for ln(1 + u) or (1 + u)ⁿ works only for |u| < 1.',
+        note: 'e^u, sin u and cos u work for every u.', blocks: lim, text: 'validity',
+      });
+    }
+
+    // 5. check against Giac's own series
+    let ok = true;
+    for (let k = 0; k <= N && ok; k++) {
+      const want = await norm(`subst(diff(${f},x,${k}),x=0)/${FACT(k)}`);
+      if (bad(want) || (await norm(`normal((${want})-(${res[k]}))`)) !== '0') ok = false;
+    }
+    steps.push({
+      title: 'Check', link: 'Finally, compare with the coefficients found by differentiating the function repeatedly at x = 0.',
+      blocks: [ok ? `${text('The coefficients agree with repeated differentiation ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: ok ? 'check ok' : 'check failed',
+    });
+
+    // 6. "hence": a value, an integral or a limit
+    const use = v.use || 'none';
+    const poly = res.map((c, k) => `(${c})*x^${k}`).join('+');
+    if (use === 'value' && (v.c || '').trim()) {
+      const c = await norm(E(v.c)), cT = await T(c);
+      const approx = await norm(`evalf(subst(${poly},x=${c}))`), exact = await norm(`evalf(subst(${f},x=${c}))`);
+      steps.push({
+        title: `Use the series to estimate f(${plainTxt(cT)})`, link: `The series is a polynomial: put x = ${plainTxt(cT)} into it. A small x makes the omitted terms very small, so the estimate is good.`,
+        blocks: [`f(${cT}) ${BS}approx ${await seriesTex(res, false).then((s) => s.replace(/x/g, `(${cT})`))}`, `${BS}approx ${color(GREEN, fmt(await numOf(approx), 7))}`, text(`CAS value: ${fmt(await numOf(exact), 7)}`)], text: `estimate ${approx}`,
+      });
+    } else if (use === 'integral' && (v.a || '').trim() && (v.b || '').trim()) {
+      const a = await norm(E(v.a)), b = await norm(E(v.b));
+      const [aT, bT] = [await T(a), await T(b)];
+      const anti = []; for (let k = 0; k <= N; k++) anti.push(await norm(`(${res[k]})/${k + 1}`));
+      const antiPoly = anti.map((c, k) => `(${c})*x^${k + 1}`).join('+');
+      const val = await norm(`evalf(subst(${antiPoly},x=${b})-subst(${antiPoly},x=${a}))`);
+      const exact = await numOf(`romberg(${f},x,${a},${b})`);
+      steps.push({
+        title: 'Integrate the series term by term', link: 'The series is a polynomial, so it can be integrated term by term: the integral of c·xᵏ is c·xᵏ⁺¹/(k + 1).',
+        blocks: [`${BS}int_{${aT}}^{${bT}} f(x)${BS},dx ${BS}approx ${BS}int_{${aT}}^{${bT}} ${wrap(await seriesTex(res, false))}${BS},dx`, `= ${BS}left[${await seriesTex(anti.map((c, k) => c).reduce((acc, c, k) => { acc[k + 1] = c; return acc; }, Array.from({ length: N + 2 }, () => '0')), false)}${BS}right]_{${aT}}^{${bT}}`, `${BS}approx ${color(GREEN, fmt(await numOf(val), 6))}`, text(`CAS value: ${fmt(exact, 6)}`)], text: `integral ${val}`,
+      });
+    } else if (use === 'limit') {
+      const kk = Math.max(0, parseInt(v.k, 10) || 1);
+      const first = order(res);
+      const shifted = res.slice(kk).concat(Array.from({ length: kk }, () => '0'));
+      steps.push({
+        title: `Divide the series by x${kk > 1 ? `^${kk}` : ''}`, link: `Divide every term by x${kk > 1 ? `^${kk}` : ''}, then let x → 0: every term that still has x in it tends to 0.`,
+        blocks: [`${BS}frac{f(x)}{x${kk > 1 ? `^{${kk}}` : ''}} = ${await seriesTex(shifted.slice(0, N + 1 - kk))}`, `${BS}lim_{x ${BS}to 0}${BS}frac{f(x)}{x${kk > 1 ? `^{${kk}}` : ''}} = ${color(GREEN, await T(res[kk]))}`], text: `limit ${res[kk]}`,
+      });
+      void first;
+    }
+    return steps;
+  });
+}
+const fmt = (n, d) => (Number.isFinite(n) ? String(Math.round(n * 10 ** d) / 10 ** d) : 'undefined');
+const plainTxt = (t) => String(t).replace(/\^\{(\d)\}/g, (m, d) => SUP[d]).replace(/\^(\d)/g, (m, d) => SUP[d]).replace(/\\left|\\right/g, '').replace(/\\cdot/g, '').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)').replace(/\^\{([^{}]*)\}/g, '^$1').replace(/[{}\\]/g, '');
+
+export const AUTOSERIES_SPEC = {
+  title: 'Series from the standard series  (type the function)',
+  intro: 'Type the function as it is written. The wizard finds the standard series it is made of (e^u, sin u, cos u, ln(1 + u), (1 + u)ⁿ), puts the expressions in, expands each part only as far as needed, multiplies, and can then use the series for a value, an integral or a limit.',
+  fields: [
+    expr('f', 'f(x) =', 'sin(x^3)/(1 + x^3)', 'e.g. e^x sin x,  ln((1 + x)/(1 - x)),  sin(2x)cos(2x),  sqrt(1 + 2x)'),
+    sel('n', 'Expand up to the term in x^', Array.from({ length: 12 }, (_, i) => [String(i + 1), `x^${i + 1}`]), '5'),
+    sel('use', 'Then use the series to', [['none', 'nothing more'], ['value', 'estimate a value  f(c)'], ['integral', 'estimate an integral'], ['limit', 'find a limit  f(x) / x^k as x → 0']], 'none'),
+    opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), opt(expr('k', 'k  (limit of f(x) / x^k)', '1')),
+  ],
+  examples: [
+    { f: 'sin(x^3)/(1+x^3)', n: '9', use: 'integral', c: '', a: '0', b: '0.4', k: '' },
+    { f: 'ln((1+x)/(1-x))', n: '5', use: 'value', c: '1/10', a: '', b: '', k: '' },
+    { f: 'ln((1+x)/(1-x))', n: '5', use: 'limit', c: '', a: '', b: '', k: '1' },
+    { f: 'sin(2*x)*cos(2*x)', n: '5', use: 'none', c: '', a: '', b: '', k: '' },
+    { f: 'exp(x)*sin(x)', n: '4', use: 'none', c: '', a: '', b: '', k: '' },
+    { f: 'sqrt(1+2*x)', n: '4', use: 'value', c: '0.1', a: '', b: '', k: '' },
+    { f: 'exp(x)/(1+x)', n: '4', use: 'none', c: '', a: '', b: '', k: '' },
+    { f: 'ln(1+x+x^2)', n: '5', use: 'none', c: '', a: '', b: '', k: '' },
+    { f: 'cos(x)/(1-x)', n: '5', use: 'none', c: '', a: '', b: '', k: '' },
+  ],
+  build: autoSeries,
+};
+export const AUTOSERIES_TESTS = [
+  ['autoseries', { f: 'sin(x^3)/(1+x^3)', n: '9', use: 'integral', a: '0', b: '0.4' }], ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'value', c: '1/10' }],
+  ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'limit', k: '1' }], ['autoseries', { f: 'sin(2*x)*cos(2*x)', n: '5', use: 'none' }],
+  ['autoseries', { f: 'exp(x)*sin(x)', n: '4', use: 'none' }], ['autoseries', { f: 'sqrt(1+2*x)', n: '4', use: 'value', c: '0.1' }],
+  ['autoseries', { f: 'exp(x)/(1+x)', n: '4', use: 'none' }], ['autoseries', { f: 'ln(1+x+x^2)', n: '5', use: 'none' }], ['autoseries', { f: 'cos(x)/(1-x)', n: '5', use: 'none' }],
+];
+void lines;
+export const SPECS = { autoseries: AUTOSERIES_SPEC };
+export const TESTS = AUTOSERIES_TESTS;
