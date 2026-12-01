@@ -13,15 +13,6 @@ const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 // the operations used most (power, root, modulus, inequality signs) and the usual variables and constants
 const STPM_OPS = [['xⁿ', '^'], ['x²', '^2'], ['√', 'sqrt(|)'], ['|x|', 'abs(|)'], ['<', '<'], ['>', '>'], ['≤', '≤'], ['≥', '≥']];
 const STPM_VARS = ['x', 'y', 'z', 'π', 'e', 'i'];
-const SYMBOLS = ['θ', 'α', 'β', 'γ', 'λ', 'μ', 'σ', 'φ', 'ω', 'π', '∞', '≤', '≥', 'i', '√', '|x|'];
-const SYM_INS = { '|x|': 'abs(|)', '√': 'sqrt(|)' };
-
-const SHORTCUTS = [
-  ['d/dx', 'diff(|,x)'], ['∫', 'integrate(|,x)'], ['∫ab', 'integrate(|,x,a,b)'], ['lim', 'limit(|,x,0)'], ['Σ', 'sum(|,k,1,n)'],
-  ['solve', 'solve(|,x)'], ['csolve', 'csolve(|,x)'], ['factor', 'factor(|)'], ['expand', 'expand(|)'], ['simp', 'simplify(|)'],
-  ['log', 'log10(|)'], ['logₐ', 'logb(|,)'], ['ln', 'ln(|)'], ['nCr', 'nCr(|,)'], ['nPr', 'nPr(|,)'], ['n!', '!'], ['2×2', '[[|,],[,]]'], ['3×3', '[[|,,],[,,],[,,]]'],
-  ['DE', 'desolve(|,x,y)'], ['taylor', 'taylor(|,x=0,5)'], ['det', 'det(|)'], ['inv', 'inv(|)'], ['|x|', 'abs(|)'],
-];
 
 const VARS = ['a', 'b', 'c', 'n', 't', 'x', 'y', '→', ':='];
 
@@ -38,29 +29,12 @@ export function buildPanels(box, api) {
   const rowOf = (cls) => { const r = document.createElement('div'); r.className = 'xrow ' + cls; return r; };
 
   const PANELS = [
-    { id: 'topics', name: 'Topics', build(el) {
-      const tree = api.syllabus();
-      let n = 0;
-      tree.forEach((term, ti) => {
-        const row = rowOf('topics');
-        const lab = document.createElement('span'); lab.className = 'xlab'; lab.textContent = TERMS[ti];
-        row.append(lab);
-        term.items.forEach((topic, k) => {
-          const b = btn(`${n + 1} ${SHORT[n]}`, () => api.openTopic(ti, k), topic.l.replace(/\s{2,}/g, ' '));
-          b.classList.add('topic'); row.append(b); n++;
-        });
-        el.append(row);
-      });
-    } },
     { id: 'symbols', name: 'Symbols', build(el) {
-      const row = rowOf('wrap');
-      for (const s of SYMBOLS) row.append(btn(s, () => api.press(SYM_INS[s] || s)));
       const big = rowOf('wrap bigsym');
       for (const [l, i] of STPM_OPS) big.append(btn(l, () => api.press(i)));
       const vr = rowOf('wrap bigsym vars6');
       for (const v of STPM_VARS) vr.append(btn(v, () => api.press(v)));
       el.append(big, vr);
-      el.append(row);
     } },
     { id: 'copy', name: 'Copy', build(el) {
       const row = rowOf('wrap');
@@ -86,9 +60,8 @@ export function buildPanels(box, api) {
       );
       el.append(row);
     } },
-    { id: 'shortcuts', name: 'Shortcuts', build(el) {
+    { id: 'mtools', name: 'Matrix tools', always: true, build(el) {
       const row = rowOf('wrap');
-      for (const [l, i] of SHORTCUTS) row.append(btn(l, () => api.press(i)));
       row.append(btn('Row ops', () => api.rowops(), 'Matrix row operations, step by step'), btn('Row ops (letters)', () => api.rowopsSym(), 'Row operations where entries can contain variables'), btn('Adjoint', () => api.adjoint(), 'Adjoint of a matrix, step by step'), btn('Det', () => api.determinant(), 'Determinant of a matrix, step by step'), btn('Explore 3D', () => api.explore(), 'Lines and planes on one 3D graph'));
       el.append(row);
     } },
@@ -131,8 +104,8 @@ export function buildPanels(box, api) {
         draw();
         box.dispatchEvent(new Event('panelschange'));
       });
-      bar.append(t);
-      if (on[p.id] || p.id === 'symbols' || p.id === 'copy') { const sec = document.createElement('div'); sec.className = 'xsec'; sec.dataset.p = p.id; if (!on[p.id]) sec.dataset.auto = '1'; p.build(sec); body.append(sec); }
+      if (!p.always) bar.append(t);
+      if (on[p.id] || p.always || p.id === 'symbols' || p.id === 'copy') { const sec = document.createElement('div'); sec.className = 'xsec'; sec.dataset.p = p.id; if (!on[p.id] && !p.always) sec.dataset.auto = '1'; p.build(sec); body.append(sec); }
     }
   }
   draw();

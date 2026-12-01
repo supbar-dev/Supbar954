@@ -156,7 +156,7 @@ try { if (localStorage.getItem('cas-keys') === 'hp') keyLayout = 'hp'; } catch {
 function renderPad() {
   pad.classList.add('keys');
   buildKeys(pad, press, keyLayout);
-  $('keylayout').textContent = LAYOUTS[keyLayout].name;
+  $('keylayout').textContent = 'Layout: ' + LAYOUTS[keyLayout].name;
   document.body.classList.toggle('kb-hp', keyLayout === 'hp');
   if (typeof renderPad2 === 'function') renderPad2();
 }

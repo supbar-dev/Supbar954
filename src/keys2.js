@@ -12,6 +12,7 @@ const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 const EXTRA = [
   ['log', 'log10(|)'], ['logₐ', 'logb(|,)'], ['nCr', 'nCr(|,)'], ['nPr', 'nPr(|,)'],
   ['2×2', '[[|,],[,]]'], ['3×3', '[[|,,],[,,],[,,]]'], ['csolve', 'csolve(|,x)'], ['|x|', 'abs(|)'],
+  ['i', 'i'], ['≤', '≤'], ['≥', '≥'],
 ];
 // the keys an STPM 954 student reaches for most (syllabus: trigonometry and inverses, logarithms, matrices, sums, counting)
 const STPM_COMMON = [
@@ -20,7 +21,7 @@ const STPM_COMMON = [
   ['eˣ', 'exp(|)'], ['logₐ', 'logb(|,)'], ['n!', '!'], ['Σ', 'sum(|,k,1,n)'],
   ['2×2', '[[|,],[,]]'], ['3×3', '[[|,,],[,,],[,,]]'], ['nCr', 'nCr(|,)'], ['nPr', 'nPr(|,)'],
 ];
-const GREEK = ['θ', 'α', 'β', 'γ', 'λ', 'μ', 'σ', 'φ'];
+const GREEK = ['θ', 'α', 'β', 'γ', 'δ', 'λ', 'μ', 'σ', 'φ', 'ω', 'ρ', 'τ'];
 
 /** every second function of the key layout, de-duplicated */
 function secondFunctions(layoutName) {

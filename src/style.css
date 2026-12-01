@@ -512,3 +512,7 @@ body.prof-stpm .xbar,body.prof-stpm .xsec[data-p="class"],body.prof-stpm .xsec[d
 body.prof-stpm .xsec[data-p="copy"]{display:block}
 .xb.stpmonly{display:none}
 body.prof-stpm .xb.stpmonly{display:inline-block}
+
+/* panels that are not offered as tabs */
+.xtab[data-p="symbols"]{display:none}
+body.prof-stpm .xsec[data-p="mtools"]{display:none}
