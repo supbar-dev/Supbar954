@@ -246,10 +246,16 @@ export async function deLin(v) {
     const dmu = await norm(`simplify(diff(${mu},x))`);
     const same = isZ(await norm(`simplify((${dmu})-(${muP}))`));
     steps.push({
-      title: 'The left side is the derivative of μy',
-      link: 'Why μ works: the left side of the last line is exactly what the product rule gives for d/dx(μy).',
-      note: "Product rule: d/dx(μy) = μ dy/dx + μ′ y, and μ′ = μP by the choice of μ.",
-      blocks: [`${BS}mu' = ${BS}frac{d}{dx}${BS}left(${muT}${BS}right) = ${await T(dmu)} = ${BS}mu P ${same ? color(GREEN, BS + 'checkmark') : ''}`, `${BS}frac{d}{dx}${BS}left(${color(CM, wrap(muT))}${BS},y${BS}right) = ${muQT}`],
+      title: 'Recognise the left side as the derivative of μy',
+      link: 'Why μ works: differentiate μy with the product rule and compare with the left side of the last step.',
+      note: 'The left side of step 4 is exactly the product rule for μy, because μ′ equals μP.',
+      blocks: [
+        `${BS}frac{d}{dx}(${BS}mu y) = ${BS}mu${BS}frac{dy}{dx} + ${BS}mu' y`,
+        lines([`${BS}mu' &= ${BS}frac{d}{dx}${BS}left(${muT}${BS}right) = ${await T(dmu)}`, `${BS}mu P &= ${muPT}${same ? `${BS}quad ${BS}text{the same }${color(GREEN, BS + 'checkmark')}` : ''}`]),
+        `${BS}frac{d}{dx}${BS}left(${color(CM, wrap(muT))}${BS},y${BS}right) = ${color(CM, wrap(muT))}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y`,
+        text('So the left side of step 4 is a derivative, and the equation says:'),
+        `${BS}frac{d}{dx}${BS}left(${color(CM, wrap(muT))}${BS},y${BS}right) = ${muQT}`,
+      ],
       text: `d/dx(mu y) = ${muQ}`,
     });
 
