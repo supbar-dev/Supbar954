@@ -29,12 +29,18 @@ export function numberLine(box, chart, parts = { factors: true, solution: true }
   const head = track(null);
   chart.crit.forEach((c, i) => put(head, at(i), k(c.tex), 'nlcrit'));
   if (parts.factors) {
-    for (const r of chart.rows) fill(track(k(r.tex)), r.signs, r.marks);
-    const res = track(k(chart.result.tex || 'g(x)'));
-    res.parentElement.classList.add('nlres');
-    fill(res, chart.result.signs, chart.result.marks);
+    for (const r of chart.rows) {
+      const tr = track(k(r.tex));
+      if (r.texts) { r.texts.forEach((t, j) => put(tr, mid(j), k(t), 'nltext')); Object.entries(r.marks || {}).forEach(([i, t]) => put(tr, at(+i), document.createTextNode(t === 'x' ? '✕' : '0'), t === 'x' ? 'nlx' : 'nlz')); }
+      else fill(tr, r.signs, r.marks);
+    }
+    if (chart.result) {
+      const res = track(k(chart.result.tex || 'g(x)'));
+      res.parentElement.classList.add('nlres');
+      fill(res, chart.result.signs, chart.result.marks);
+    }
   }
-  if (parts.solution) {
+  if (parts.solution && chart.solution) {
     const sol = track(k(chart.solution.tex || 'x'));
     sol.parentElement.classList.add('nlsol');
     const line = div('nlaxis'); sol.append(line);

@@ -28,10 +28,22 @@ export async function realRoots(g) {
 
 // ---- interval sets (numbers with exact labels) -----------------------------------------------------------
 const INF = { s: BS + 'infty' };
+/** Giac text of an interval end point -> LaTeX (sqrt(a) and simple fractions a/b) */
+const endTex = (t) => {
+  let s = String(t);
+  for (let guard = 0; guard < 6; guard++) {
+    const i = s.indexOf('sqrt(');
+    if (i < 0) break;
+    let d = 0, j = i + 4;
+    for (; j < s.length; j++) { if (s[j] === '(') d++; else if (s[j] === ')') { d--; if (d === 0) break; } }
+    s = `${s.slice(0, i)}${BS}sqrt{${s.slice(i + 5, j)}}${s.slice(j + 1)}`;
+  }
+  return s.replace(/(-?)(\d+)\/(\d+)/g, (_, n, a, b) => `${n}${BS}frac{${a}}{${b}}`);
+};
 const ivTex = (iv) => {
-  if (iv.lo === iv.hi && iv.loC && iv.hiC) return `${BS}left{${iv.loT}${BS}right}`;
-  const l = iv.lo === -Infinity ? `(-${BS}infty` : `${iv.loC ? '[' : '('}${iv.loT}`;
-  const r = iv.hi === Infinity ? `${BS}infty)` : `${iv.hiT}${iv.hiC ? ']' : ')'}`;
+  if (iv.lo === iv.hi && iv.loC && iv.hiC) return `${BS}left{${endTex(iv.loT)}${BS}right}`;
+  const l = iv.lo === -Infinity ? `(-${BS}infty` : `${iv.loC ? '[' : '('}${endTex(iv.loT)}`;
+  const r = iv.hi === Infinity ? `${BS}infty)` : `${endTex(iv.hiT)}${iv.hiC ? ']' : ')'}`;
   return `${l}, ${r}`;
 };
 export const setTex = (set) => (set.length ? set.map(ivTex).join(` ${BS}cup `) : BS + 'varnothing');
@@ -301,6 +313,46 @@ async function modulus(v) {
     finalSet = union([s1, s2]);
     steps.push({ title: 'Combine the two cases', blocks: [`x ${BS}in ${color(GREEN, setTex(finalSet))}`], text: `x in ${finalSet.map((iv) => `${iv.loC ? '[' : '('}${iv.loT},${iv.hiT}${iv.hiC ? ']' : ')'}`).join(' U ') || 'empty'}` });
   }
+  if (v.method === 'line') {
+    // number-line view: regions cut at the zeros of A, the form of |A| in each region, and the solution line
+    const pcs = condPos.pieces, zcrit = [];
+    for (const z of condPos.crit) zcrit.push({ tex: await texOf(z.s), kind: z.kind, n: z.n });
+    const marks = {}; zcrit.forEach((c, i) => { marks[i] = c.kind === 'pole' ? 'x' : '0'; });
+    const solTexts = [];
+    for (const p of pcs) {
+      const pos = p.sg > 0;
+      if (op === '=') {
+        const rs = (pos ? c1 : c2).listing.filter((x) => x.n > p.a.n + 1e-9 && x.n < p.b.n - 1e-9);
+        const tx = []; for (const x of rs) tx.push(`x = ${await texOf(x.s)}`);
+        solTexts.push(tx.length ? tx.join(', ') : BS + 'varnothing');
+      } else {
+        const iv = { lo: p.a.n, hi: p.b.n, loC: pos, hiC: pos, loT: p.a.s, hiT: p.b.s };
+        solTexts.push(setTex(intersect(pos ? c1.set : c2.set, [iv])));
+      }
+    }
+    const regionChart = {
+      crit: zcrit,
+      rows: [
+        { tex: AT, signs: pcs.map((p) => p.sg), marks },
+        { tex: BS + 'left|' + AT + BS + 'right| =', texts: pcs.map((p) => (p.sg > 0 ? AT : `-${wrap(AT)}`)), marks: {} },
+        { tex: BS + 'text{solution}', texts: solTexts, marks: {} },
+      ],
+    };
+    steps.splice(steps.length - (op === '=' ? 1 : 1), 0, {
+      title: 'Number line: the regions', note: 'Mark where A = 0. In each region the modulus is replaced by A (where A is positive) or by −A (where A is negative), and the relation is solved inside that region only.',
+      blocks: [], text: 'regions on the number line', widget: (w) => numberLine(w, regionChart, { factors: true, solution: false }),
+    });
+    const fin = [];
+    if (op === '=') for (const x of finalRoots) fin.push({ n: x.n, s: x.s });
+    else for (const iv of finalSet) { if (Number.isFinite(iv.lo)) fin.push({ n: iv.lo, s: iv.loT }); if (Number.isFinite(iv.hi)) fin.push({ n: iv.hi, s: iv.hiT }); }
+    const pts = sortUniq(fin);
+    const tpts = pts.map((_, j) => (j === 0 ? pts[0].n - 1 : (pts[j - 1].n + pts[j].n) / 2)).concat(pts.length ? [pts[pts.length - 1].n + 1] : [0]);
+    const finChart = { crit: [], solution: { tex: 'x', seg: tpts.map((x) => op !== '=' && member(finalSet, x)), dot: pts.map((q) => (op === '=' ? true : member(finalSet, q.n))) } };
+    for (const q of pts) finChart.crit.push({ tex: await texOf(q.s), kind: 'zero', n: q.n });
+    steps[steps.length - 1].widget = (w) => numberLine(w, finChart, { factors: false, solution: true });
+    const solStep = steps[steps.length - 1];
+    steps.splice(steps.length - 1, 1); steps.push(solStep);
+  }
   // check at sample points
   let ok = true;
   const samples = [-7.5, -3.3, -2, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3, 4.5, 6.7, 10];
@@ -409,7 +461,7 @@ export const SPECS = {
   modulus: {
     title: 'Modulus equation or inequality',
     intro: 'Solves a relation with one modulus expression by splitting into the two cases |A| = A (A ≥ 0) and |A| = −A (A < 0).',
-    fields: [expr('q', 'Equation or inequality', '|2x - 1| = x + 3', 'Put the expression inside modulus bars; use = , < , > , ≤ or ≥')],
+    fields: [expr('q', 'Equation or inequality', '|2x - 1| = x + 3', 'Put the expression inside modulus bars; use = , < , > , ≤ or ≥'), sel('method', 'Show on a number line?', [['table', 'No, cases only'], ['line', 'Yes, number-line picture']], 'table')],
     example: { q: 'abs(2x-1)=x+3' },
     build: modulus,
   },
@@ -424,7 +476,7 @@ export const SPECS = {
 
 export const TESTS = [
   ['ineq', { q: '(x+1)/(x-2) >= 3' }], ['ineq', { q: 'x^2 - x - 6 < 0' }], ['ineq', { q: 'x^3 - 4*x > 0' }], ['ineq', { q: '1/x <= 2' }], ['ineq', { q: 'x^2 + 1 > 0' }], ['ineq', { q: '(x+1)/(x-2) >= 3', method: 'line' }], ['ineq', { q: '-2*x^2 + 2 > 0', method: 'line' }], ['ineq', { q: 'x^3 - 4*x > 0', method: 'line' }], ['ineq', { q: 'x^2 + 1 > 0', method: 'line' }],
-  ['modulus', { q: 'abs(2*x-1)=x+3' }], ['modulus', { q: 'abs(x-2)<3' }], ['modulus', { q: 'abs(x+1)>=2*x-3' }], ['modulus', { q: 'abs(x)=-2' }],
+  ['modulus', { q: 'abs(2*x-1)=x+3' }], ['modulus', { q: 'abs(x-2)<3' }], ['modulus', { q: 'abs(x+1)>=2*x-3' }], ['modulus', { q: 'abs(x)=-2' }], ['modulus', { q: 'abs(x-2)<3', method: 'line' }], ['modulus', { q: 'abs(x+1)>=2*x-3', method: 'line' }], ['modulus', { q: 'abs(2*x-1)=x+3', method: 'line' }], ['modulus', { q: 'abs(x^2-4)>3', method: 'line' }], ['modulus', { q: 'abs(x)=-2', method: 'line' }],
   ['explog', { q: '2^(2*x)-5*2^x+4=0' }], ['explog', { q: '3^(x+1)=7' }], ['explog', { q: 'exp(2*x)=5' }],
   ['explog', { q: 'ln(x)+ln(x-2)=ln(3)' }], ['explog', { q: 'log10(x)+log10(x-3)=1' }],
 ];
