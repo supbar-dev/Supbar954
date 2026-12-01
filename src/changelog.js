@@ -46,7 +46,7 @@ export function openChangelog() {
     }
   }
   card.append(head, body); box.append(card);
-  const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
+  const close = () => { document.removeEventListener('keydown', onKey, true); box.classList.add('leaving'); setTimeout(() => box.remove(), 170); };
   const onKey = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); } };
   x.addEventListener('pointerdown', (ev) => { ev.preventDefault(); close(); });
   box.addEventListener('pointerdown', (ev) => { if (ev.target === box) close(); });

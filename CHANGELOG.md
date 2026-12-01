@@ -11,7 +11,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ### Added
 
 - **Press feedback and mild motion**: every button sinks and shows a soft ring when pressed (also on the iPad), the entry line glows when something is inserted, tiles and new steps slide in, the connector arrow before a new step draws, and wizards and dialogs open with a quick fade. Light vibration where the device supports it. Motion follows the device's "reduce motion" setting.
-- **Optional key click sound**: the **Sound** chip in the top bar switches it on or off; it is off by default and the choice is remembered.
+- **Optional key sounds**: the **Sound** chip in the top bar switches them on or off; off by default, remembered. Each kind of key sounds different: every digit is its own soft note of a gentle scale, arithmetic keys are lower, delete falls, Enter / Start / Next rise in two tones, functions are a bright tick, tiles and tabs a soft blip. The sounds are made in the browser (no audio files, works offline).
+- Wizards and dialogs fade and slide away when they are closed instead of vanishing.
 
 ### Changed
 

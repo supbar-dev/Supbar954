@@ -403,13 +403,19 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     onDone(items);
   }
 
-  function open(s, pre = {}) { spec = s; preset = pre; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
+  function open(s, pre = {}) { box.classList.remove('leaving'); if (dock) dock.classList.remove('leaving'); spec = s; preset = pre; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
   function close() {
     if (presenting) endPresent();
     const was = stage !== null;
-    box.hidden = true; box.innerHTML = '';
-    if (dock) { dock.hidden = true; dock.innerHTML = ''; }
+    const finish = () => {                           // only hide when nothing else was opened in the meantime
+      box.classList.remove('leaving'); if (dock) dock.classList.remove('leaving');
+      if (stage === null) { box.hidden = true; box.innerHTML = ''; if (dock) { dock.hidden = true; dock.innerHTML = ''; } }
+    };
     stage = null; spec = null; host = box;
+    if (was && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      box.classList.add('leaving'); if (dock && !dock.hidden) dock.classList.add('leaving');
+      setTimeout(finish, 190);
+    } else finish();
     if (was) { onStage(null, null); onClose(); }
   }
 
