@@ -331,6 +331,13 @@ async function integParts(v) {
     const f = await norm(rawF);
     const fT = tidy(await texOf(rawF));
     const steps = [];
+    // optional limits: find the antiderivative by parts, then evaluate between the limits
+    const lim = (v.a || '').trim() && (v.b || '').trim() ? { a: await norm(E(v.a)), b: await norm(E(v.b)), aT: await texOf(E(v.a)), bT: await texOf(E(v.b)) } : null;
+    if (lim) steps.push({ title: 'The definite integral', note: 'Find an antiderivative by parts (no constant is needed), then put in the limits.', blocks: [`${BS}int_{${lim.aT}}^{${lim.bT}} ${wrap(fT)}${BS},dx`], text: `integral of ${f} from ${lim.a} to ${lim.b}` });
+    const finish = async (Fraw, FTex) => {
+      if (lim) steps.push(...(await limitSteps({ FT: FTex, Fraw, f, fT, ...lim })));
+      return steps;
+    };
     const pieces = [];                     // u·v pieces of the answer, with the sign they carry
     const rounds = [];                     // the integral left over after each round (LaTeX)
     let integrand = f, u = await norm(E(v.u)), uRaw = E(v.u).trim(), sign = 1, round = 0, remainder = null, cyc = null;
@@ -409,7 +416,7 @@ async function integParts(v) {
       });
       const ok = await sameFn(`diff(${ans},x)`, f);
       steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
-      return steps;
+      return finish(ans, ansT);
     }
     // the last integral is a standard one
     const second = await dint(integrand);
@@ -430,13 +437,44 @@ async function integParts(v) {
     });
     const ok = await sameFn(`diff(${total},x)`, f);
     steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
-    return steps;
+    return finish(total, facT);
   });
 }
 
 // ---- definite integral -----------------------------------------------------------------------------------------------------------------------------------
 /** LaTeX of F with x replaced by the limit, e.g. "x^{3}/3" at 2 -> "(2)^{3}/3" (kept unevaluated, as in a textbook) */
 const atLimit = (tex, limT) => tex.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${limT})`);
+
+/** F(b) − F(a): the limits put in unevaluated, then simplified; the value; the area graph; the check.  FT / Fraw = the antiderivative (LaTeX / Giac). */
+async function limitSteps({ FT, Fraw, f, fT, a, b, aT, bT }) {
+  const steps = [];
+  const F = await norm(Fraw);
+  const Fb = await norm(`subst(${F},x=${b})`), Fa = await norm(`subst(${F},x=${a})`);
+  const [FbT, FaT] = [tidy(await texOf(Fb)), tidy(await texOf(Fa))];
+  const val = await norm(`(${Fb})-(${Fa})`);
+  const valT = tidy(await texOf(val));
+  const vn = await numOf(val);
+  steps.push({
+    title: 'Substitute the limits:  F(b) − F(a)', note: 'Evaluate F at the upper limit, subtract F at the lower limit.',
+    blocks: [lines([
+      `F(${bT}) &= ${atLimit(FT, bT)} = ${FbT}`,
+      `F(${aT}) &= ${atLimit(FT, aT)} = ${FaT}`,
+      `${BS}left[F(x)${BS}right]_{${aT}}^{${bT}} &= F(${bT}) - F(${aT}) = ${wrap(FbT)} - ${wrap(FaT)} = ${color(GREEN, valT)}`,
+    ])], text: `F(b)=${Fb}, F(a)=${Fa}`,
+  });
+  steps.push({ title: 'The value', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${color(GREEN, valT)} ${BS}approx ${fx(vn, 5)}`], text: `value ${val}` });
+  const [an, bn] = await Promise.all([a, b].map(numOf));
+  if (Number.isFinite(an) && Number.isFinite(bn) && an !== bn) {
+    const ff = toFunction(f, 'x');
+    const lo = Math.min(an, bn), hi = Math.max(an, bn), wd = hi - lo;
+    const ys = []; for (let i = 0; i <= 60; i++) { const y = ff(lo + (wd * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) ys.push(y); }
+    const ymin = Math.min(0, ...ys), ymax = Math.max(0, ...ys), yh = Math.max((ymax - ymin) / 2, 1);
+    steps.push({ title: 'The area under the curve', note: 'Where the curve is below the x-axis the integral counts as negative area.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${valT}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], fills: [{ f1: ff, f2: () => 0, x0: lo, x1: hi, color: '#1769c9' }], view: { xmin: lo - wd * 0.35 - 0.5, xmax: hi + wd * 0.35 + 0.5, ymin: (ymin + ymax) / 2 - yh * 1.4, ymax: (ymin + ymax) / 2 + yh * 1.4 } }), text: 'graph' });
+  }
+  const chk = await norm(`integrate(${f},x,${a},${b})`);
+  steps.push({ title: 'Check', blocks: [okLine(Math.abs(vn - (await numOf(chk))) < 1e-8)], text: 'check ok' });
+  return steps;
+}
 
 async function defInt(v) {
   return inRadians(async () => {
@@ -445,36 +483,21 @@ async function defInt(v) {
     const fT = tidy(await texOf(rawF)), aT = await texOf(rawA), bT = await texOf(rawB);
     const steps = [];
     steps.push({ title: 'The definite integral', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: `integral of ${f} from ${a} to ${b}` });
-    // 1. the antiderivative, term by term (no constant: it cancels)
+    // 1. the antiderivative: term by term, or by partial fractions for a fraction of polynomials (no constant: it cancels)
     const w = await termWork(rawF, f, fT, [aT, bT]);
-    steps.push(...w.steps);
-    steps.push({ title: 'Find the antiderivative F(x)', note: `${w.rulesNote}.  No constant is needed: it cancels when the limits are subtracted.`, blocks: [lines([...w.rows, `F(x) &= ${w.sumTex}`])], text: `F=${w.sumRaw}` });
-    // 2. substitute the limits, unevaluated first
-    const F = await norm(w.sumRaw);
-    const Fb = await norm(`subst(${F},x=${b})`), Fa = await norm(`subst(${F},x=${a})`);
-    const [FbT, FaT] = [tidy(await texOf(Fb)), tidy(await texOf(Fa))];
-    const val = await norm(`(${Fb})-(${Fa})`);
-    const valT = tidy(await texOf(val));
-    const vn = await numOf(val);
-    steps.push({
-      title: 'Substitute the limits:  F(b) − F(a)', note: 'Evaluate F at the upper limit, subtract F at the lower limit.',
-      blocks: [lines([
-        `F(${bT}) &= ${atLimit(w.sumTex, bT)} = ${FbT}`,
-        `F(${aT}) &= ${atLimit(w.sumTex, aT)} = ${FaT}`,
-        `${BS}left[F(x)${BS}right]_{${aT}}^{${bT}} &= F(${bT}) - F(${aT}) = ${wrap(FbT)} - ${wrap(FaT)} = ${color(GREEN, valT)}`,
-      ])], text: `F(b)=${Fb}, F(a)=${Fa}`,
-    });
-    steps.push({ title: 'The value', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${color(GREEN, valT)} ${BS}approx ${fx(vn, 5)}`], text: `value ${val}` });
-    const [an, bn] = await Promise.all([a, b].map(numOf));
-    if (Number.isFinite(an) && Number.isFinite(bn) && an !== bn) {
-      const ff = toFunction(f, 'x');
-      const lo = Math.min(an, bn), hi = Math.max(an, bn), wd = hi - lo;
-      const ys = []; for (let i = 0; i <= 60; i++) { const y = ff(lo + (wd * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) ys.push(y); }
-      const ymin = Math.min(0, ...ys), ymax = Math.max(0, ...ys), yh = Math.max((ymax - ymin) / 2, 1);
-      steps.push({ title: 'The area under the curve', note: 'Where the curve is below the x-axis the integral counts as negative area.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${valT}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], fills: [{ f1: ff, f2: () => 0, x0: lo, x1: hi, color: '#1769c9' }], view: { xmin: lo - wd * 0.35 - 0.5, xmax: hi + wd * 0.35 + 0.5, ymin: (ymin + ymax) / 2 - yh * 1.4, ymax: (ymin + ymax) / 2 + yh * 1.4 } }), text: 'graph' });
+    let FT = w.sumTex, Fraw = w.sumRaw;
+    const ri = !w.allStandard && (await rationalParts(f)) ? await rationalIntegral(f, 'x') : null;
+    if (ri) {
+      steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: 'rational function' });
+      steps.push(...ri.steps);
+      FT = ri.FT; Fraw = ri.F;
+      steps.push({ title: 'Find the antiderivative F(x)', note: 'No constant is needed: it cancels when the limits are subtracted.', blocks: [`F(x) = ${FT}`], text: `F=${Fraw}` });
+    } else {
+      steps.push(...w.steps);
+      steps.push({ title: 'Find the antiderivative F(x)', note: `${w.rulesNote}.  No constant is needed: it cancels when the limits are subtracted.`, blocks: [lines([...w.rows, `F(x) &= ${w.sumTex}`])], text: `F=${w.sumRaw}` });
     }
-    const chk = await norm(`integrate(${f},x,${a},${b})`);
-    steps.push({ title: 'Check', blocks: [okLine(Math.abs(vn - (await numOf(chk))) < 1e-8)], text: 'check ok' });
+    // 2. the limits
+    steps.push(...(await limitSteps({ FT, Fraw, f, fT, a, b, aT, bT })));
     return steps;
   });
 }
@@ -751,7 +774,14 @@ async function integAdvice(v) {
     const f = await norm(raw);
     const fT = tidy(await texOf(raw));
     const steps = [];
-    steps.push({ title: 'The integral', blocks: [`${BS}int ${wrap(fT)}${BS},dx`], text: `integral of ${raw}` });
+    const rawA = (v.a || '').trim(), rawB = (v.b || '').trim();
+    const definite = !!(rawA && rawB);
+    const [aT, bT] = definite ? [await texOf(E(rawA)), await texOf(E(rawB))] : ['', ''];
+    steps.push({
+      title: definite ? 'The definite integral' : 'The integral',
+      note: definite ? 'The technique is chosen from the integrand; the limits are carried through to the end.' : undefined,
+      blocks: [definite ? `${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx` : `${BS}int ${wrap(fT)}${BS},dx`], text: `integral of ${raw}`,
+    });
     const a = await analyse(raw, f, fT);
         const subT = a.subst ? tidy(await texOf(a.subst.u)) : '';
     const hT = a.subst ? tidy(await texOf(a.subst.h)) : '';
@@ -805,13 +835,13 @@ async function integAdvice(v) {
       parts: a.parts ? [`u = ${partsT[0]}`, `dv = ${partsT[1]}${BS},dx`] : [],
       rational: [],
     };
-    const name = { standard: 'Standard integrals', subst: 'Substitution', parts: 'By parts', rational: 'Partial fractions, then standard integrals' };
+    const name = { standard: definite ? 'Definite integral (standard integrals)' : 'Standard integrals', subst: 'Substitution', parts: 'By parts', rational: definite ? 'Definite integral (partial fractions)' : 'Partial fractions, then standard integrals' };
     const open = (id, preset) => ({ id, preset });
     const targets = {
-      standard: a.standard ? open('integbasic', { f: raw }) : null,
-      subst: a.subst ? open('integsub', { f: raw, u: a.subst.u, a: '', b: '' }) : null,
-      parts: a.parts ? open('integparts', { f: raw, u: a.parts.u }) : null,
-      rational: a.rational ? open('integbasic', { f: raw }) : null,
+      standard: a.standard ? (definite ? open('defint', { f: raw, a: rawA, b: rawB }) : open('integbasic', { f: raw })) : null,
+      subst: a.subst ? open('integsub', { f: raw, u: a.subst.u, a: rawA, b: rawB }) : null,
+      parts: a.parts ? open('integparts', { f: raw, u: a.parts.u, a: rawA, b: rawB }) : null,
+      rational: a.rational ? (definite ? open('defint', { f: raw, a: rawA, b: rawB }) : open('integbasic', { f: raw })) : null,
     };
     const others = ['standard', 'subst', 'parts', 'rational'].filter((k) => k !== pick && targets[k] && (k !== 'rational' || pick !== 'standard'));
     steps.push({
@@ -839,8 +869,8 @@ async function integAdvice(v) {
 export const SPECS = {
   integadvice: {
     title: 'Integration  (which technique?)',
-    intro: 'Type an integral. The wizard tests standard integrals, substitution, by parts and partial fractions, tells you which one fits and why, and opens that wizard with the values filled in.',
-    fields: [expr('f', 'Integrand f(x) =', 'sin(x) tan(x)', 'Any integrand in x, for example x e^(2x),  sin x cos x,  1/(x^2 - 1)')],
+    intro: 'Type an integral (add the limits for a definite integral). The wizard tests standard integrals, substitution, by parts and partial fractions, tells you which one fits and why, and opens that wizard with the values filled in.',
+    fields: [expr('f', 'Integrand f(x) =', 'sin(x) tan(x)', 'Any integrand in x, for example x e^(2x),  sin x cos x,  1/(x^2 - 1)'), opt(expr('a', 'Lower limit (only for a definite integral)', '0')), opt(expr('b', 'Upper limit (only for a definite integral)', '1'))],
     example: { f: 'sin(x)*tan(x)' },
     build: integAdvice,
   },
@@ -861,7 +891,7 @@ export const SPECS = {
   integparts: {
     title: 'Integration by parts',
     intro: 'You choose u (use LIATE); the wizard finds dv, du, v, applies ∫u dv = uv − ∫v du and checks the answer.',
-    fields: [expr('f', 'Integrand f(x) =', 'x e^(2x)'), expr('u', 'Let u =', 'x', 'The part that gets simpler when differentiated')],
+    fields: [expr('f', 'Integrand f(x) =', 'x e^(2x)'), expr('u', 'Let u =', 'x', 'The part that gets simpler when differentiated'), opt(expr('a', 'Lower limit (definite integral)', '0')), opt(expr('b', 'Upper limit (definite integral)', '1'))],
     example: { f: 'x*exp(2*x)', u: 'x' },
     build: integParts,
   },
@@ -910,7 +940,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
+  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['defint', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integparts', { f: 'x*exp(2*x)', u: 'x', a: '0', b: '1' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' }], ['integadvice', { f: 'x*exp(x^2)', a: '0', b: '1' }], ['integadvice', { f: 'x*exp(2*x)', a: '0', b: '1' }], ['integadvice', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],

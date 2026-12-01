@@ -170,7 +170,7 @@ function stpmKeyWizard(ins) {
   if (/^inv\(/.test(ins)) return 'adjoint';
   if (/^solve\(/.test(ins)) return 'sw:solveeq';
   if (/^diff\(/.test(ins)) return 'sw:deriv';
-  if (/^integrate\(/.test(ins)) return /^integrate\([^,]*,\s*x\)$/.test(ins.replace(/\|/g, '')) || /^integrate\(\|?,\|?x\|?\)$/.test(ins) ? 'sw:integadvice' : 'sw:defint';
+  if (/^integrate\(/.test(ins)) return 'sw:integadvice';   // both integral keys: the advisor picks the technique, with or without limits
   if (/^limit\(/.test(ins)) return 'sw:limit';
   if (/^(nCr|nPr)\(/.test(ins)) return 'sw:permcomb';
   if (/^binomial(_cdf)?\(/.test(ins)) return 'sw:binomial';
