@@ -104,7 +104,7 @@ function buildTree(tokens) {
         if (TEXTCMDS.has(tk.v) && tokens[p] && tokens[p].k === 'open') {
           p++; const g = items('close'); p++;
           const txt = g.map((n) => (n.k === 'id' || n.k === 'num' ? n.v : '')).join('');
-          out.push({ k: 'id', v: txt, upright: tk.v === 'mathrm' }); continue;
+          out.push({ k: 'id', v: txt, upright: tk.v === 'mathrm', named: true }); continue;
         }
         if (tk.v === 'differentialD') { out.push({ k: 'id', v: 'd', diff: true }); continue; }
         if (tk.v === 'exponentialE') { out.push({ k: 'id', v: 'e' }); continue; }
@@ -240,6 +240,8 @@ export function latexToGiac(src, { isFunc = () => false } = {}) {
     if (nx && nx.k === 'fence' && nx.open === '(' && (name.length > 1 || isFunc(name))) {
       return [`${name}(${seq(nx.items)})`, j + 1];
     }
+    // letters typed next to each other are a product (xe^{2x} = x * e^(2x)), unless they are a named word (\mathrm{ans}) or a known function
+    if (!n.named && !n.diff && /^[A-Za-z]{2,}$/.test(name) && !isFunc(name)) return [name.split('').join('*'), j];
     return [name, j];
   }
 

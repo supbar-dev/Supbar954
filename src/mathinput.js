@@ -11,6 +11,8 @@ const b = (s) => s.split('@').join(BS); // '@' stands for a backslash in the tem
 const STRUCT = {
   'sqrt(|)': b('@sqrt{#?}'),
   'abs(|)': b('@left|#?@right|'),
+  'exp(|)': 'e^{#?}',                                   // the e^x key: a real exponent, not "exp( )"
+  'logb(|,)': b('@log_{#?}@left(#?@right)'),             // log base b of x
   'diff(|,x)': b('@frac{@mathrm{d}}{@mathrm{d}x}@left(#?@right)'),
   'diff(|,x,2)': b('@frac{@mathrm{d}^{2}}{@mathrm{d}x^{2}}@left(#?@right)'),
   'integrate(|,x)': b('@int #?@,@mathrm{d}x'),
