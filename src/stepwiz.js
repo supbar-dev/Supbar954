@@ -32,14 +32,19 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   function drawEntry() {
     stage = 'entry';
     const dm = !!(dock && docked());
-    host = dm ? dock : box;
-    if (dock) { dock.hidden = !dm; if (!dm) dock.innerHTML = ''; }
-    if (dm) { box.hidden = true; box.innerHTML = ''; }
+    host = box;   // the form always gets the big area (plenty of room); the free space above the keys only explains the wizard
+    if (dock) {
+      dock.hidden = !dm; dock.innerHTML = '';
+      if (dm) {
+        dock.append(el('div', 'wtitle', spec.title));
+        if (spec.intro) dock.append(el('div', 'wintro', spec.intro));
+      }
+    }
     host.hidden = false; host.innerHTML = '';
     host.append(el('div', 'wtitle', `${spec.title}  ·  enter the values`));
     const form = el('div', 'wform');
     const inits = [];
-    if (spec.intro) form.append(el('div', 'adjnote', spec.intro));
+    if (spec.intro && !dm) form.append(el('div', 'adjnote', spec.intro));
     for (const f of spec.fields) {
       const wrap = el('div', 'wfield');
       wrap.append(el('div', 'wlabel', f.label));

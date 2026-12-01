@@ -90,8 +90,8 @@ function onWizStage(stage) {
   if (keysOn) {
     buildWizKeys($('wizpad'), press, wizSet, stage);
     if (stage === 'entry') {
-      const t = (dockOn ? $('wizdock') : $('rowops')).querySelector('.wtitle');
-      if (t) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wzfull'; b.textContent = wizFull ? 'Wizard keys' : 'Full keypad'; b.onclick = () => { wizFull = !wizFull; onWizStage('entry'); const dock = $('wizdock'); const f = dock.querySelector('math-field'); if (f) f.focus(); }; t.append(b); }
+      const t = $('rowops').querySelector('.wtitle');
+      if (t) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wzfull'; b.textContent = wizFull ? 'Wizard keys' : 'Full keypad'; b.onclick = () => { wizFull = !wizFull; onWizStage('entry'); const f = $('rowops').querySelector('math-field'); if (f) f.focus(); }; t.append(b); }
     }
   }
   updWizOpen();

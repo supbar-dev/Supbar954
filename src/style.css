@@ -433,6 +433,7 @@ body.wiz-open .g3d-canvas{height:clamp(320px,52vh,640px)}
 body.wiz-dock #wizdock:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:230px;overflow-y:auto;background:var(--panel);border-bottom:1px solid var(--line2)}
 body.wiz-dock #wizdock .wtitle{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;font-size:14px;background:linear-gradient(90deg,#1769c9,#7b3fc4);color:#fff}
 body.wiz-dock #wizdock .wform{padding:10px 12px 4px;gap:10px}
+body.wiz-dock #wizdock .wintro{padding:12px 14px;font-size:15px;line-height:1.5;color:var(--fg)}
 body.wiz-dock #wizdock .wfoot{padding:8px 12px 10px;flex-wrap:wrap}
 body.wiz-dock #wizdock .wfm{font-size:20px}
 body.wiz-dock #wizdock .rsel{height:38px;font-size:15px}
