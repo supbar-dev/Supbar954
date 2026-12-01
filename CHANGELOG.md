@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to Supbar954. The newest version is first. The version number is `version` in `package.json`; the app shows it
+in the top bar (tap it to read this list).
+
+Versions are `MAJOR.MINOR.PATCH`. While the app is below 1.0 a new feature raises MINOR and a fix raises PATCH. 1.0.0 will be the
+first release that is hosted for users (login, feedback link, privacy notice).
+
+## [Unreleased]
+
+- (nothing yet)
+
+## [0.50.0] - 2026-12-01
+
+The first numbered version: a complete set of step-by-step wizards for the STPM 954 Mathematics (T) syllabus, a layout made for
+teaching, and a board view that keeps the steps connected.
+
+### Added
+
+- **Step-by-step wizards for all 18 syllabus topics**: functions and equations (solve any equation, quadratics, inequalities,
+  modulus, exponential and logarithmic, remainder and factor theorem, partial fractions, composite and inverse functions),
+  sequences and series, matrices (arithmetic, inverse, row operations, determinant, adjoint, Cramer's rule), complex numbers,
+  conics, parametric and polar equations, vectors in 3D (lines, planes, products, distances, intersections) with a 3D graph,
+  limits and continuity, differentiation, integration, differential equations, Maclaurin and standard series, numerical methods
+  (Newton-Raphson, bisection, fixed point, trapezium and Simpson), probability, distributions, sampling, confidence intervals,
+  hypothesis tests and regression. Every answer comes with its working and a check.
+- **Differentiation, term by term**: the sum is split, simple terms are done together, and every product, quotient or chain-rule
+  term has its own working with u, v, u' and v' in colour. The same working is used by implicit differentiation, tangent and
+  normal, stationary points and the new **parametric differentiation** wizard (dy/dx, d2y/dx2, tangent and normal at a value of t).
+  First principles shows f(x + h), the expansion, the cancelling of h and the limit.
+- **What are you differentiating?**: recognises a function of x, an equation in x and y, or x = ..., y = ... in terms of t, and
+  opens the right wizard with the input filled in.
+- **Integration, in textbook style**: standard integrals term by term (with trigonometric identities), substitution, by parts
+  (repeated rounds, and integrals that return such as e^x sin x), definite integrals with F(b) - F(a) shown, and partial fractions
+  for fractions of polynomials. The **integration advisor** tests the four techniques, says which one fits and why, and opens that
+  wizard ready to run (also for definite integrals). Both integral keys open the advisor.
+- **Board view for every wizard**: all steps so far on one page with a connector line saying why one step leads to the next, a
+  pinned Goal bar, and one switch back to one step at a time. In the one-step view the previous result is shown faded above.
+- **Colour coding**: the same symbol keeps the same colour on every step (u, dv, du and v in integration; a, b, c and D in the
+  quadratic wizard; and the symbols of sequences, composite functions, the normal, binomial and Poisson distributions and complex
+  numbers), with a colour key under the Goal bar.
+- **Teacher layout**: no 2nd or alpha layers, maths written as maths (fraction, power, root, modulus, inequality signs, pi, e, i),
+  term tabs with topic buttons and wizard tiles above the working, and Undo, Clear, A-, A+, Copy and Present buttons.
+- **Present mode** for wizard steps: full screen, one step per tap, space or arrow keys (works with a presentation clicker), and
+  "Try first", which blurs the working until you reveal it.
+- Entry forms with larger labels, "e.g." examples and natural fraction, power and root boxes. The e^x and log keys insert real
+  exponents and bases. Letters typed side by side are a product.
+- The app works offline once loaded (the CAS engine is cached), and can be installed on an iPad from Safari when it is served
+  over HTTPS.
+- Free software under the GNU General Public License v3 or later (the Giac CAS is GPL).
+
+### Changed
+
+- The app is now Teacher layout only; the earlier Standard and HP Prime layouts and the MyInspire (Nspire-style) mode were removed.
+- Indefinite integrals always end with + C and a tidy antiderivative.
+- Wizards show what you typed instead of a rewritten, combined form.
+
+### Fixed
+
+- The quadratic wizard showed `[undef] = [undef]` in its first step.
+- A wrong choice of u in by parts (for example u = x for e^x sin x) now gives a clear message instead of a non-elementary
+  integral.
+- Parametric differentiation briefly replaced the parametric-equations wizard (same id); both exist now.

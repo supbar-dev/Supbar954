@@ -128,3 +128,8 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 - Role: an optional one-tap "teacher / student / just looking" with Skip, stored only as a Firebase Analytics user property. No Firestore user records, no admin page: use the Firebase console (Auth user count, Analytics DAU and events).
 - Feedback / bug reports: a Feedback button opening a Google Form prefilled with app version, device and the open wizard (answers go to the user's own Google Sheet).
 - Firebase: a NEW project (e.g. supbar954) on the free Spark plan in the user's existing account; Firebase CLI is installed (`firebase login` must be run by the user). Hosting on Firebase Hosting (HTTPS, which also enables install/offline on iPad). Add a short privacy notice; collect only sign-in name/email, the role property and usage events; no maths content.
+
+## Versions and the changelog (from 2026-12-01, version 0.50.0)
+- The version lives in `package.json` (`version`); vite.config.js injects it as `__APP_VERSION__`; `src/changelog.js` shows it in the top bar chip (tap = changelog dialog, parsed from `CHANGELOG.md`, which is bundled so it also works offline).
+- Scheme: below 1.0 a new feature raises MINOR (0.50.0 -> 0.51.0), a fix raises PATCH (0.50.1). 1.0.0 = first hosted release for users.
+- To release: add the changes under `## [Unreleased]` in CHANGELOG.md while working; when releasing rename it to `## [x.y.z] - date`, add a fresh empty Unreleased block, bump `package.json`, commit, `git tag -a vX.Y.Z -m "..."` and `git push --tags`.
