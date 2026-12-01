@@ -71,7 +71,10 @@ export function buildPanels(box, api) {
         if (!s) return say('Nothing to copy yet');
         try { await navigator.clipboard.writeText(s); say(what + ' copied'); } catch { say('Copy blocked by the browser'); }
       };
+      const zm = [btn('A−', () => api.zoom(-0.1), 'Smaller text'), btn('A+', () => api.zoom(0.1), 'Larger text')];
+      zm.forEach((b) => b.classList.add('stpmonly'));
       row.append(
+        ...zm,
         btn('Answer', () => { const it = api.getItem(); copy(it && !it.err ? it.text : '', 'Answer'); }, 'Copy the answer as plain text'),
         btn('Answer LaTeX', () => { const it = api.getItem(); copy(it && !it.err ? it.tex : '', 'LaTeX'); }, 'Copy the answer as LaTeX'),
         btn('Line LaTeX', () => { const it = api.getItem(); copy(it && !it.err ? `${texOf(it)} = ${it.tex}` : '', 'Line'); }, 'Copy "question = answer" as LaTeX'),
@@ -129,7 +132,7 @@ export function buildPanels(box, api) {
         box.dispatchEvent(new Event('panelschange'));
       });
       bar.append(t);
-      if (on[p.id] || p.id === 'symbols') { const sec = document.createElement('div'); sec.className = 'xsec'; sec.dataset.p = p.id; if (!on[p.id]) sec.dataset.auto = '1'; p.build(sec); body.append(sec); }
+      if (on[p.id] || p.id === 'symbols' || p.id === 'copy') { const sec = document.createElement('div'); sec.className = 'xsec'; sec.dataset.p = p.id; if (!on[p.id]) sec.dataset.auto = '1'; p.build(sec); body.append(sec); }
     }
   }
   draw();
