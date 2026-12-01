@@ -224,7 +224,7 @@ export async function deLin(v) {
     steps.push({ title: 'Read off P(x) and Q(x)', link: 'Compare with the standard form  dy/dx + P(x) y = Q(x).', blocks: [`${BS}frac{dy}{dx} + P(x)${BS},y = Q(x)`, `P(x) = ${color(CF, PT)}${BS}qquad Q(x) = ${color(CG, QT)}`], text: `P=${P}, Q=${Q}` });
 
     const Ip = await dint(P, 'x');
-    if (NONEL.test(Ip)) throw new Error('∫P dx has no elementary answer, so the integrating factor cannot be found in closed form.');
+    if (NONEL.test(Ip)) throw new Error('∫P(x) dx has no elementary answer, so the integrating factor cannot be found in closed form.');
     let mu = await norm(`simplify(exp(${Ip}))`);
     const posX = /abs\(/.test(mu);
     mu = mu.replace(/abs\(([^()]*)\)/g, '$1');
@@ -237,9 +237,9 @@ export async function deLin(v) {
 
     steps.push({
       title: 'Find the integrating factor  I(x)',
-      link: 'The left side is not yet the derivative of one product. The factor I(x) = e^(∫P dx) makes it one, so find it first.',
+      link: 'The left side is not yet the derivative of one product. The factor I(x) = e^(∫P(x) dx) makes it one, so find it first.',
       note: `No constant is needed: any one integrating factor will do. Use e^(ln u) = u.${posX ? ' (Taking x > 0, so |x| = x.)' : ''}`,
-      blocks: [`${BS}int P${BS},dx = ${BS}int ${wrap(color(CF, PT))}${BS},dx = ${IpT}`, `I(x) = e^{${BS}int P${BS},dx} = e^{${IpT}} = ${color(CM, muT)}`],
+      blocks: [`${BS}int P(x)${BS},dx = ${BS}int ${wrap(color(CF, PT))}${BS},dx = ${IpT}`, `I(x) = e^{${BS}int P(x)${BS},dx} = e^{${IpT}} = ${color(CM, muT)}`],
       text: `mu=${mu}`,
     });
 
