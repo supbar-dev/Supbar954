@@ -342,11 +342,17 @@ export async function deSub(v) {
       blocks: [`${BS}frac{dy}{dx} = ${BS}frac{d}{dx}${BS}left(${YT}${BS}right) = ${dydx}`], text: `dy/dx = ${Yx} + (${Yv}) dv/dx`,
     });
     const H = await norm(`simplify((${FY})-(${Yx}))`);
-    const rows = [`${dydx} = ${await T(FY)}`, `${coef}${dvdx} = ${await T(H)}`];
+    const FYT = await T(FY);
+    // the typed right-hand side with every y replaced by its expression in v (shown before it is simplified)
+    const FTsub = FT.replace(/(?<![A-Za-z\\])y(?![A-Za-z])/g, color(CM, wrap(YT)));
+    const rows = [`${dydx} = ${FTsub}`];
+    rows.push(`${dydx} = ${FYT}`);
+    if (!isZ(Yx)) rows.push(`${coef}${dvdx} = ${FYT} - ${wrap(YxT)}`);
+    rows.push(`${coef}${dvdx} = ${await T(H)}`);
     if (Yv !== '1') rows.push(`${dvdx} = ${color(GREEN, GT)}`);
     steps.push({
       title: 'Put y and dy/dx into the equation, then solve for dv/dx',
-      link: 'Replace y and dy/dx in the original equation by what was just found. Then move the terms so that dv/dx is on its own.',
+      link: 'Replace dy/dx and every y in the original equation by what was just found. Simplify the right side, then move the terms so that dv/dx is on its own.',
       note: 'Only x and v should be left. If a y were still there, the substitution would not have helped.',
       blocks: rows, text: `dv/dx = ${G}`,
     });
