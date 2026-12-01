@@ -16,6 +16,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Differential equations (topic 10) are in the menu**, and the two first-order wizards are rewritten in the same connected style as integration. **Separable**: splits dy/dx into f(x) and g(y), separates, integrates both sides, joins them with C, removes the logarithm (also when there are several logarithms, as in dy/dx = y(1 − y)), finds the constant from a given point, and checks the answer in the equation. **Linear**: reads off P and Q, finds the integrating factor μ, shows why μ works with the product rule, integrates, divides by μ, uses the condition and checks the answer. Colours and a connector sentence between the steps.
 
+- **Differential equations by a given substitution**: for dy/dx = F(x, y) with a substitution such as v = y/x, v = x + y or v = 1/y. It writes y in terms of v, differentiates (product or chain rule), replaces y and dy/dx, solves for dv/dx, changes a given condition into v, then solves the equation in v with the separable or linear working and puts y back, with a check in the original equation.
+
 ### Changed
 
 - **A graphing-calculator look for the whole app**, in light and dark. Light (also for the projector) follows the real calculator: a pale body, black round number and arithmetic keys, white round function keys, red letters for the variables, a blue main action, and a black "bezel" for the top bar and the headers of the working area. Dark keeps the same roles on a charcoal body with a dark screen.
@@ -23,6 +25,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ### Fixed
 
+- A wizard that uses another wizard (the substitution one) no longer slips back into degrees halfway through.
 - The graph view no longer shows the topic tiles of the Teacher layout on top of the graph.
 
 ## [0.50.0] - 2026-12-01

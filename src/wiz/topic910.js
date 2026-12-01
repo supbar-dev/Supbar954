@@ -9,7 +9,7 @@ import { toFunction } from '../tofn.js';
 import { realRoots } from './topic1b.js';
 import { hooks } from './hooks.js';
 import { withLinks } from './links.js';
-import { deSep, deLin } from './de.js';
+import { deSep, deLin, deSub } from './de.js';
 import katex from 'katex';
 
 // the same object always has the same colour, from the first step to the last:  u blue, dv orange, du purple, v teal
@@ -888,6 +888,13 @@ export const SPECS = {
     example: { p: '2/x', q: 'x', x0: '1', y0: '2' },
     build: deLin,
   },
+  desub: {
+    title: 'Differential equation  (by a substitution)',
+    intro: 'Rewrites dy/dx = F(x, y) with a given substitution such as v = y/x or v = x + y, solves the new equation in v (separable or linear), then puts y back.',
+    fields: [expr('rhs', 'dy/dx =', '(x+y)/x', 'the right-hand side, in x and y'), expr('sub', 'Substitution  v =', 'y/x', 'a function of x and y, for example y/x, x + y, 1/y or y²'), opt(expr('x0', 'x of a condition (optional)', '1')), opt(expr('y0', 'y of the condition (optional)', '2'))],
+    example: { rhs: '(x+y)/x', sub: 'y/x', x0: '1', y0: '2' },
+    build: deSub,
+  },
   de2: {
     title: 'Second-order equation  (a y″ + b y′ + c y = 0)',
     intro: 'The auxiliary equation, the type of roots and the general solution.',
@@ -907,5 +914,6 @@ export const TESTS = [
   ['desep', { rhs: 'x*y', x0: '0', y0: '2' }], ['desep', { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }],
   ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }], ['delin', { p: '2', q: '4*x', x0: '0', y0: '1' }], ['delin', { p: '1/x', q: '3*x', x0: '', y0: '' }], ['delin', { p: '-2*x', q: 'x', x0: '0', y0: '1' }],
   ['desep', { rhs: 'y*(1-y)', x0: '0', y0: '1/2' }], ['desep', { rhs: 'y/x', x0: '1', y0: '3' }], ['desep', { rhs: 'cos(x)*y', x0: '', y0: '' }], ['desep', { rhs: '2*x*(1+y^2)', x0: '', y0: '' }], ['desep', { rhs: 'x/y', x0: '1', y0: '2' }], ['desep', { rhs: '3*y', x0: '', y0: '' }],
+  ['desub', { rhs: '(x+y)/x', sub: 'y/x', x0: '1', y0: '2' }], ['desub', { rhs: '(x+y)^2', sub: 'x+y', x0: '0', y0: '0' }], ['desub', { rhs: 'x*y^2-y', sub: '1/y', x0: '', y0: '' }], ['desub', { rhs: '(x^2+y^2)/(x*y)', sub: 'y/x', x0: '', y0: '' }],
   ['de2', { a: '1', b: '-3', c: '2' }], ['de2', { a: '1', b: '-2', c: '1' }], ['de2', { a: '1', b: '2', c: '5' }],
 ];

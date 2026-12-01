@@ -18,10 +18,12 @@ export const FACT = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; ret
 export const badVal = (e) => /undef|inf|error/i.test(e);
 
 /** run fn with Giac in radian mode, then put the user's angle unit back */
+let radDepth = 0;                       // nested calls (one wizard using another) must not switch back to degrees early
 export async function inRadians(fn) {
   const was = angleIsRad();
-  await giac('angle_radian(1)');
-  try { return await fn(); } finally { await giac(`angle_radian(${was ? 1 : 0})`); }
+  if (radDepth === 0) await giac('angle_radian(1)');
+  radDepth++;
+  try { return await fn(); } finally { radDepth--; if (radDepth === 0) await giac(`angle_radian(${was ? 1 : 0})`); }
 }
 export const degreeOf = async (poly, v = 'x') => (await giac(`degree(${poly},${v})`)).trim();
 
