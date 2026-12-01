@@ -38,14 +38,15 @@ async function limit(v) {
     const steps = [];
     steps.push({ title: 'The limit', blocks: [`${BS}lim_{x ${BS}to ${aT}${infinite ? '' : dirTex}} ${wrap(fT)}`], text: `lim x->${a} of ${f}` });
 
+    let dne = false;
     let result = (await giac(`limit(${f},x,${a}${dirArg})`)).trim();
     if (!infinite && side === 'both') {
       // the two-sided limit exists only when the two one-sided limits agree
       const l0 = (await giac(`limit(${f},x,${a},-1)`)).trim(), r0 = (await giac(`limit(${f},x,${a},1)`)).trim();
-      if (l0 !== r0) result = 'undef';
+      if (l0 !== r0) { result = 'undef'; dne = true; }
     }
     if (!/undef|inf/i.test(result)) result = await norm(result);
-    const resT = await limTex(result);
+    const resT = dne ? `${BS}text{does not exist}` : await limTex(result);
     const gn = await norm(`normal(${f})`);
     const num = await norm(`numer(${gn})`), den = await norm(`denom(${gn})`);
     const hasDen = (await giac(`degree(${den},x)`)).trim() !== '0';
@@ -75,6 +76,48 @@ async function limit(v) {
             steps.push({ title: 'Simplify and cancel', note: 'After the difference of two squares, a common factor (x − a) appears and cancels.', blocks: [`${wrap(fT)} = ${await texOf(simp)}${BS}quad (x ${BS}neq ${await texOf(a)})`], text: `simplified ${simp}` });
             technique = 'conjugate';
           }
+        }
+        if (!technique && form === '0/0' && /abs\(/.test(f)) {
+          // the modulus means something different on each side of a: rewrite it without the bars, side by side
+          const absIn = (str) => { const out = []; let i = 0; while ((i = str.indexOf('abs(', i)) >= 0) { let d = 0, j = i + 3; for (; j < str.length; j++) { if (str[j] === '(') d++; else if (str[j] === ')' && --d === 0) break; } out.push({ at: i, end: j, u: str.slice(i + 4, j) }); i = j; } return out; };
+          const bars = absIn(f);
+          const an = await numOf(a);
+          const rewrite = async (dir) => {
+            let g = f, shift = 0;
+            for (const b of bars) {
+              const sgn = (await numOf(`subst(${b.u},x=${an + dir * 1e-3})`)) > 0 ? 1 : -1;
+              const rep = sgn > 0 ? `(${b.u})` : `(-(${b.u}))`;
+              g = g.slice(0, b.at + shift) + rep + g.slice(b.end + 1 + shift); shift += rep.length - (b.end + 1 - b.at);
+            }
+            return g;
+          };
+          // the typed function with each |u| replaced by u or by -(u): shown before anything is simplified
+          const typedTex = await texOf(E(v.f));
+          const withoutBars = async (dir) => {
+            let k = 0;
+            const signs = [];
+            for (const b of bars) signs.push((await numOf(`subst(${b.u},x=${an + dir * 1e-3})`)) > 0 ? 1 : -1);
+            return typedTex.replace(/\\left\|((?:(?!\\right\|).)*)\\right\|/g, (mm, inner) => (signs[k++] > 0 ? `${BS}left(${inner}${BS}right)` : `-${BS}left(${inner}${BS}right)`));
+          };
+          const u0T = await texOf(await norm(bars[0].u));
+          steps.push({
+            title: 'The modulus depends on the side', link: 'The bars |…| mean "make it positive". That is a different rule on the two sides of x = a, so look at each side separately.',
+            note: '|u| = u when u ≥ 0 and |u| = −u when u < 0.',
+            blocks: [`${BS}left|${u0T}${BS}right| = ${BS}begin{cases}${u0T} & ${u0T} ${BS}ge 0 ${BS}${BS} -(${u0T}) & ${u0T} < 0${BS}end{cases}`], text: 'modulus cases',
+          });
+          for (const [dir, nm, tex] of [[-1, 'left', `${aT}^{-}`], [1, 'right', `${aT}^{+}`]]) {
+            if ((side === 'left' && dir === 1) || (side === 'right' && dir === -1)) continue;
+            const g = await rewrite(dir);
+            const gs = await norm(`normal(${g})`);
+            const lim = (await giac(`limit(${f},x,${a},${dir})`)).trim();
+            steps.push({
+              title: `The ${nm} side:  x → ${plainA(a)}${dir < 0 ? '⁻' : '⁺'}`,
+              link: dir < 0 ? `A little to the left of ${plainA(a)}, ${plainA(bars[0].u)} is ${(await numOf(`subst(${bars[0].u},x=${an - 1e-3})`)) > 0 ? 'positive' : 'negative'}, so the bars give ${(await numOf(`subst(${bars[0].u},x=${an - 1e-3})`)) > 0 ? 'the same' : 'the opposite'}.` : `A little to the right of ${plainA(a)}, ${plainA(bars[0].u)} is ${(await numOf(`subst(${bars[0].u},x=${an + 1e-3})`)) > 0 ? 'positive' : 'negative'}, so the bars give ${(await numOf(`subst(${bars[0].u},x=${an + 1e-3})`)) > 0 ? 'the same' : 'the opposite'}.`,
+              blocks: [`f(x) = ${await withoutBars(dir)} = ${await texOf(gs)}`, `${BS}lim_{x ${BS}to ${tex}} f(x) = ${color(GREEN, await limTex(await norm(lim)))}`],
+              text: `${nm} limit ${lim}`,
+            });
+          }
+          technique = 'modulus';
         }
         if (!technique && form === '0/0' && hasDen) {
           const nF = await norm(`factor(${num})`), dF = await norm(`factor(${den})`);
@@ -122,7 +165,7 @@ async function limit(v) {
     const pts = await xs;
     const rows = pts.map((x) => `${fx(x, 4)} & ${Number.isFinite(fn(x)) ? fx(fn(x), 6) : text('undefined')}`);
     steps.push({ title: 'A table of values', note: 'The values of f(x) as x gets closer to the point support the answer.', blocks: [`${BS}begin{array}{c|c}x & f(x) ${BS}${BS} ${BS}hline ${rows.join(` ${BS}${BS} `)}${BS}end{array}`], text: 'table of values' });
-    steps.push({ title: 'The limit', blocks: [`${BS}lim_{x ${BS}to ${aT}${infinite ? '' : dirTex}} ${wrap(fT)} = ${color(GREEN, resT)}`], text: `limit = ${result}` });
+    steps.push({ title: 'The limit', blocks: [`${BS}lim_{x ${BS}to ${aT}${infinite ? '' : dirTex}} ${wrap(fT)} = ${color(GREEN, resT)}`], text: dne ? 'limit does not exist' : `limit = ${result}` });
     return steps;
   });
 }
@@ -738,7 +781,10 @@ export const SPECS = {
     title: 'Limit',
     intro: 'Direct substitution, then factorising, rationalising (conjugate), dividing by the highest power (at infinity) or the standard trigonometric limits; one-sided limits and a table of values.',
     fields: [expr('f', 'f(x) =', '(x^2 - 4)/(x - 2)'), expr('a', 'x → ', '2', 'a number, or inf / -inf'), sel('side', 'From', [['both', 'both sides'], ['left', 'the left'], ['right', 'the right']], 'both')],
-    example: { f: '(x^2-4)/(x-2)', a: '2' },
+    examples: [
+      { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }, { f: '(x-2)/(sqrt(x+2)-2)', a: '2', side: 'both' }, { f: '(x^2-9)/abs(x-3)', a: '3', side: 'both' }, { f: 'abs(x)/x', a: '0', side: 'both' },
+      { f: '3/(2*x)-3/(2*x*sqrt(1+x))', a: '0', side: 'both' }, { f: '4*(1+x^2)/(9+x^2)', a: 'inf', side: 'both' }, { f: 'sin(3*x)/x', a: '0', side: 'both' }, { f: '(2*x+1)/(x-3)', a: '3', side: 'right' },
+    ],
     build: limit,
   },
   continuity: {
@@ -837,7 +883,7 @@ export const SPECS = {
 
 export const TESTS = [
   ['limit', { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }], ['limit', { f: '(sqrt(x+1)-1)/x', a: '0', side: 'both' }], ['limit', { f: '(3*x^2+1)/(2*x^2-x)', a: 'inf', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }],
-  ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
+  ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: '(x^2-9)/abs(x-3)', a: '3', side: 'both' }], ['limit', { f: 'abs(x)/x', a: '0', side: 'both' }], ['limit', { f: 'abs(x-2)/(x-2)', a: '2', side: 'right' }], ['limit', { f: '3/(2*x)-3/(2*x*sqrt(1+x))', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }],
   ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
   ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicit', { eq: 'x^2+x*y+y^2=3', x0: '', y0: '', second: 'yes' }], ['implicitstat', { eq: 'x^2+x*y+y^2=3' }], ['implicitstat', { eq: 'x^2+y^2-4*x+6*y-3=0' }], ['implicitstat', { eq: 'x^2/4+y^2=1' }], ['implicitstat', { eq: 'x^3+y^3=3*x*y' }], ['implicitstat', { eq: 'x^2+2*x*y+3*y^2=6' }], ['implicittn', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['tangent', { f: 'x*exp(x)', a: '0' }], ['tangent', { f: 'ln(x)/x', a: '1' }], ['tangent', { f: 'sin(x)+cos(x)', a: 'pi/4' }], ['stationary', { f: 'x^4-4*x^3' }], ['stationary', { f: 'x+4/x' }], ['stationary', { f: 'x*exp(-x)' }], ['implicittn', { eq: 'x^2+y^2=25', x0: '5', y0: '0' }], ['implicittn', { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' }], ['implicittn', { eq: 'y^2=4*x', x0: '1', y0: '2' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],

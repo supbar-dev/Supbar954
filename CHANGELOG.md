@@ -34,8 +34,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Stationary points of a curve F(x, y) = 0** (topic 8): differentiates the equation, then differentiates the relation again (the "show that 2 + 2y′ + 2(y′)² + (x + 2y)y″ = 0" step, using the product rule), finds the stationary points by putting dy/dx = 0 into the curve, and decides their nature from y″ (with the point put in). The implicit differentiation wizard has a new option to show the second relation.
 
+- **Limits with a modulus** (for example the limit of (x² − 9) / |x − 3| as x → 3): the wizard now shows what |u| means on each side of the point (u when u ≥ 0, −u when u < 0), rewrites the function without the bars for the left and for the right, finds each one-sided limit (−6 and 6), and then says "the limit does not exist" in words. Eight examples on the Example button.
+
 ### Fixed
 
+- **Examples with a function in a fraction were read wrongly**: 1/sqrt(x) became 1/s followed by qrt(x), 1/abs(x) became 1/a followed by bs(x), and log10(x) became log 10 times x. They are now read correctly. 470 distinct typed inputs across the wizards were checked.
 - **Examples such as ln(x)/x were read as ln of the fraction x/x** (and sin(x)/x as sin of x/x) when the Example button, or a wizard that opens another one, filled the box. They are now read as the function divided by x. All 234 typed examples in the wizards were checked: each one now means what it says.
 - **Implicit differentiation gave a wrong dy/dx** when the top of the fraction had several terms (for example for x² + y² − 4x + 6y − 3 = 0 it gave −2xy − 6x + 2 over y + 3 instead of (2 − x)/(y + 3)), and so a wrong tangent. Fixed, and the wizard now checks dy/dx against −Fx/Fy.
 - A wizard that uses another wizard (the substitution one) no longer slips back into degrees halfway through.

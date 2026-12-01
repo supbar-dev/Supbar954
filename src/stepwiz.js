@@ -31,9 +31,10 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   const useBoard = () => !!(spec && spec.board !== false && boardOn);
   let preset = {};                 // values a calling wizard asks to start with (the advisor), ascii-math / Giac text
 
-  // The ascii-math reader turns  ln(x)/x  into  ln of the fraction x/x.  Wrap a function call that is followed by "/" in brackets:  (ln(x))/x
+  // The ascii-math reader turns  ln(x)/x  into  ln of the fraction x/x,  and  1/sqrt(x)  into  1/s followed by qrt(x).
+  // Wrap a function call that comes before or after a "/" in brackets:  (ln(x))/x,  1/(sqrt(x))
   const asciiFix = (str) => {
-    const s = String(str);
+    const s = String(str).replace(/(?<![A-Za-z0-9_])log10\(/g, 'log_10(');            // log10(x) is read as log 10 times x otherwise
     let out = '', i = 0;
     while (i < s.length) {
       const m = /^[A-Za-z]+\(/.exec(s.slice(i));
@@ -42,7 +43,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
         while (j < s.length && d > 0) { if (s[j] === '(') d++; else if (s[j] === ')') d--; j++; }
         if (d === 0) {
           const call = m[0] + asciiFix(s.slice(i + m[0].length, j - 1)) + ')';
-          out += /^\s*\//.test(s.slice(j)) ? `(${call})` : call;
+          out += /^\s*\//.test(s.slice(j)) || /\/\s*$/.test(out) ? `(${call})` : call;       // a call before "/" (numerator) or after it (denominator)
           i = j; continue;
         }
       }
