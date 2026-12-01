@@ -7,8 +7,8 @@ import { BS, GREEN, color, text, wrap, isZ, E, giac, norm, texOf, listItems, lin
 const CF = '#1769c9', CG = '#d9731a', CC = '#7b3fc4', CM = '#0e8f8f';
 export const DE_PAINT = {
   desep: { f: [CF, 'the part with x only, f(x)'], g: [CG, 'the part with y only, g(y)'], C: [CC, 'constant of integration'], A: [CC, 'constant A'] },
-  desub: { f: [CF, 'the part with x only, f(x)'], g: [CG, 'the part with v only, g(v)'], P: [CF, 'P(x)'], Q: [CG, 'Q(x)'], '\\mu': [CM, 'integrating factor μ'], C: [CC, 'constant of integration'], A: [CC, 'constant A'] },
-  delin: { P: [CF, 'P(x)'], Q: [CG, 'Q(x)'], '\\mu': [CM, 'integrating factor μ'], C: [CC, 'constant of integration'] },
+  desub: { f: [CF, 'the part with x only, f(x)'], g: [CG, 'the part with v only, g(v)'], P: [CF, 'P(x)'], Q: [CG, 'Q(x)'], I: [CM, 'integrating factor I(x)'], C: [CC, 'constant of integration'], A: [CC, 'constant A'] },
+  delin: { P: [CF, 'P(x)'], Q: [CG, 'Q(x)'], I: [CM, 'integrating factor I(x)'], C: [CC, 'constant of integration'] },
 };
 
 const bad = (t) => /undef|infinity|error|\?/i.test(t);
@@ -230,31 +230,31 @@ export async function deLin(v) {
     mu = mu.replace(/abs\(([^()]*)\)/g, '$1');
     const [IpT, muT] = [await T(Ip), await T(mu)];
     steps.push({
-      title: 'Find the integrating factor  μ',
-      link: 'The left side is not yet a derivative of one product. Multiply by a factor μ(x) that makes it one.',
-      note: `μ = e^(∫P dx). No constant is needed here: any one integrating factor will do. Use e^(ln u) = u.${posX ? ' (Taking x > 0, so |x| = x.)' : ''}`,
-      blocks: [`${BS}int P${BS},dx = ${BS}int ${wrap(color(CF, PT))}${BS},dx = ${IpT}`, `${BS}mu = e^{${BS}int P${BS},dx} = e^{${IpT}} = ${color(CM, muT)}`],
+      title: 'Find the integrating factor  I',
+      link: 'The left side is not yet a derivative of one product. Multiply by a factor I(x) that makes it one.',
+      note: `I = e^(∫P dx). No constant is needed here: any one integrating factor will do. Use e^(ln u) = u.${posX ? ' (Taking x > 0, so |x| = x.)' : ''}`,
+      blocks: [`${BS}int P${BS},dx = ${BS}int ${wrap(color(CF, PT))}${BS},dx = ${IpT}`, `I = e^{${BS}int P${BS},dx} = e^{${IpT}} = ${color(CM, muT)}`],
       text: `mu=${mu}`,
     });
 
     const muP = await norm(`simplify((${mu})*(${P}))`), muQ = await norm(`simplify((${mu})*(${Q}))`);
     const [muPT, muQT] = [await T(muP), await T(muQ)];
     steps.push({
-      title: 'Multiply the whole equation by μ',
-      link: 'Multiply every term on both sides by μ.',
-      blocks: [`${BS}mu${BS}frac{dy}{dx} + ${BS}mu P${BS},y = ${BS}mu Q`, `${color(CM, wrap(muT))}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y = ${muQT}`],
+      title: 'Multiply the whole equation by I',
+      link: 'Multiply every term on both sides by I.',
+      blocks: [`I${BS}frac{dy}{dx} + I${BS}cdot P${BS},y = I${BS}cdot Q`, `${color(CM, wrap(muT))}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y = ${muQT}`],
       text: `(${mu}) y' + (${muP}) y = ${muQ}`,
     });
 
     const dmu = await norm(`simplify(diff(${mu},x))`);
     const same = isZ(await norm(`simplify((${dmu})-(${muP}))`));
     steps.push({
-      title: 'Recognise the left side as the derivative of μy',
-      link: 'Why μ works: differentiate μy with the product rule and compare with the left side of the last step.',
-      note: 'The left side of step 4 is exactly the product rule for μy, because μ′ equals μP.',
+      title: 'Recognise the left side as the derivative of I·y',
+      link: 'Why I works: differentiate I·y with the product rule and compare with the left side of the last step.',
+      note: 'The left side of step 4 is exactly the product rule for I·y, because I′ equals I·P.',
       blocks: [
-        `${BS}frac{d}{dx}(${BS}mu y) = ${BS}mu${BS}frac{dy}{dx} + ${BS}mu' y`,
-        lines([`${BS}mu' &= ${BS}frac{d}{dx}${BS}left(${muT}${BS}right) = ${await T(dmu)}`, `${BS}mu P &= ${muPT}${same ? `${BS}quad ${BS}text{the same }${color(GREEN, BS + 'checkmark')}` : ''}`]),
+        `${BS}frac{d}{dx}(I y) = I${BS}frac{dy}{dx} + I' y`,
+        lines([`I' &= ${BS}frac{d}{dx}${BS}left(${muT}${BS}right) = ${await T(dmu)}`, `I${BS}cdot P &= ${muPT}${same ? `${BS}quad ${BS}text{the same }${color(GREEN, BS + 'checkmark')}` : ''}`]),
         `${BS}frac{d}{dx}${BS}left(${color(CM, wrap(muT))}${BS},y${BS}right) = ${color(CM, wrap(muT))}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y`,
         text('So the left side of step 4 is a derivative, and the equation says:'),
         `${BS}frac{d}{dx}${BS}left(${color(CM, wrap(muT))}${BS},y${BS}right) = ${muQT}`,
@@ -263,12 +263,12 @@ export async function deLin(v) {
     });
 
     const I = await dint(muQ, 'x');
-    if (NONEL.test(I)) throw new Error('∫μQ dx has no elementary answer, so the solution cannot be written in closed form.');
+    if (NONEL.test(I)) throw new Error('∫I·Q dx has no elementary answer, so the solution cannot be written in closed form.');
     const IT = await T(I);
     const parts = /(sin|cos|exp|ln)\(/.test(muQ) && /(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(muQ) && /\*/.test(muQ);
     steps.push({
       title: 'Integrate both sides',
-      link: 'The left side is a derivative, so integrating undoes it: μy equals the integral of the right side.',
+      link: 'The left side is a derivative, so integrating undoes it: I·y equals the integral of the right side.',
       note: parts ? 'This integral is a product: use the By parts wizard if you need to see it worked out.' : undefined,
       blocks: [`${color(CM, wrap(muT))}${BS},y = ${BS}int ${wrap(muQT)}${BS},dx = ${IT} + C`],
       text: `mu y = ${I} + C`,
@@ -276,8 +276,8 @@ export async function deLin(v) {
 
     const Y = await norm(`simplify(((${I})+C)/(${mu}))`);
     steps.push({
-      title: 'Divide by μ to get y',
-      link: 'Divide both sides by μ so that y is on its own.',
+      title: 'Divide by I to get y',
+      link: 'Divide both sides by I so that y is on its own.',
       blocks: [`y = ${BS}frac{${IT} + C}{${wrap(muT)}}`, `y = ${hasPt ? '' : color(GREEN, '')}${await T(Y)}`],
       text: `y = ${Y}`,
     });
@@ -292,7 +292,7 @@ export async function deLin(v) {
       steps.push({ title: 'The particular solution', link: 'Put the value of C back into the general solution.', blocks: [`y = ${color(GREEN, await T(F))}`], text: `y = ${F}` });
     } else {
       steps[steps.length - 1].blocks[1] = `y = ${color(GREEN, await T(Y))}`;
-      steps[steps.length - 1].title = 'Divide by μ: the general solution';
+      steps[steps.length - 1].title = 'Divide by I: the general solution';
     }
     const ok = await holds(`diff(${F},x)+(${P})*(${F})-(${Q})`);
     steps.push({ title: 'Check in the differential equation', link: 'Finally, test the answer: put y and dy/dx into the left side; it must give Q(x).', blocks: [`${BS}frac{dy}{dx} = ${await T(await norm(`diff(${F},x)`))}`, okLine(ok, "dy/dx + P(x) y equals Q(x) ")], text: ok ? 'check ok' : 'check failed' });
