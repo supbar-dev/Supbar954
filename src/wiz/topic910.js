@@ -558,34 +558,118 @@ async function area(v) {
 }
 
 // ---- volume of revolution --------------------------------------------------------------------------------------------------------------------------------------
+// The idea taught here: cut the region into thin strips, spin each strip round the axis to get a thin disc (or a washer: a disc with a hole),
+// and add the volumes.   V = pi * integral of (R^2 - r^2),  R the outer distance from the axis, r the inner one (0 when there is no hole).
 async function volume(v) {
   return inRadians(async () => {
-    const axis = v.axis || 'x';
-    const f = await norm(E(v.f)), a = await norm(E(v.a)), b = await norm(E(v.b));
-    const [fT, aT, bT] = await Promise.all([f, a, b].map(texOf));
+    const axis = v.axis === 'y' ? 'y' : 'x';
+    const d = axis;                                                  // the variable we integrate in, and the "dx" / "dy"
+    const rawF = E(v.f).trim(), rawG = (v.g || '').trim() ? E(v.g).trim() : '0';
+    const toX = async (g) => (axis === 'x' ? g : String(await giac(`subst(${g},y=x)`)).trim());      // the integral is evaluated in x, then written in y
+    const f = await norm(rawF), g = await norm(rawG);
+    const hasInner = g !== '0';
+    const fX = await toX(f), gX = await toX(g);
+    const ff = toFunction(fX, 'x'), gg = toFunction(gX, 'x');
+    const tx = (t) => t;
+    const T = async (q) => tx(tidy(await texOf(q)));
+    // limits: given, or where the two curves meet
+    let lo, hi;
+    if ((v.a || '').trim() && (v.b || '').trim()) { lo = await norm(E(v.a)); hi = await norm(E(v.b)); }
+    else if (hasInner) {
+      // where the curves meet: solve f = g, and keep only the values where the two really are equal (a root of the numerator can be a false one)
+      const cand = [];
+      for (const q of listItems((await giac(`solve((${fX})-(${gX})=0,x)`)).trim())) {
+        const sv = q.replace(/^x=/, '');
+        if (!sv || /undef|error|[^a-z]i([^a-z]|$)/.test(sv)) continue;
+        const nv = await numOf(sv);
+        if (Number.isFinite(nv) && Math.abs(ff(nv) - gg(nv)) < 1e-6 * Math.max(1, Math.abs(ff(nv)))) cand.push({ s: await norm(sv), n: nv });
+      }
+      cand.sort((p, q) => p.n - q.n);
+      if (cand.length < 2) throw new Error('The two curves meet in fewer than two points: give the limits.');
+      lo = cand[0].s; hi = cand[cand.length - 1].s;
+    } else throw new Error('Give the limits (from and to) for the region.');
+    const [lon, hin] = [await numOf(lo), await numOf(hi)];
+    const [loT, hiT] = [await texOf(lo), await texOf(hi)];
+    const mid = (lon + hin) / 2;
+    if (hasInner && ff(mid) * gg(mid) < 0) throw new Error('The two curves are on opposite sides of the axis: split the region into two parts.');
+    const outerIsF = !hasInner || Math.abs(ff(mid)) >= Math.abs(gg(mid));
+    const Rg = outerIsF ? f : g, rg = outerIsF ? g : f;
+    const RX = outerIsF ? fX : gX, rX = outerIsF ? gX : fX;
+    const rad = axis === 'x' ? 'y' : 'x';
+    const [rawFT, rawGT] = [tidy(await texOf(rawF)), tidy(await texOf(rawG))];      // as typed, not recombined
+    const RT = outerIsF ? rawFT : rawGT, rT = outerIsF ? rawGT : rawFT;
     const steps = [];
-    const vv = axis === 'x' ? 'x' : 'y';
-    steps.push({ title: axis === 'x' ? 'The region and the axis' : 'The region and the axis', blocks: [axis === 'x' ? `y = ${fT},${BS}quad x = ${aT} ${text('to')} x = ${bT},${BS}quad ${text('rotated about the x-axis')}` : `x = ${fT},${BS}quad y = ${aT} ${text('to')} y = ${bT},${BS}quad ${text('rotated about the y-axis')}`], text: `${axis}-axis, ${f}, ${a} to ${b}` });
-    steps.push({ title: 'The formula', note: 'Imagine thin discs of radius r and thickness dx (or dy). Each has volume πr² thickness.', blocks: [axis === 'x' ? `V = ${BS}pi ${BS}int_{a}^{b} y^{2}${BS},dx` : `V = ${BS}pi ${BS}int_{c}^{d} x^{2}${BS},dy`], text: 'V = pi * integral of r^2' });
-    const sq = await norm(`expand((${f})^2)`);
-    steps.push({ title: `Square the ${axis === 'x' ? 'y' : 'x'} expression`, blocks: [`${axis === 'x' ? 'y' : 'x'}^{2} = (${fT})^{2} = ${await texOf(sq)}`], text: `${axis}^2=${sq}` });
-    const F = await norm(`integrate(${sq},${vv})`);
-    steps.push({ title: 'Integrate', blocks: [`V = ${BS}pi ${BS}left[${await texOf(F)}${BS}right]_{${aT}}^{${bT}}`], text: `F=${F}` });
-    const val = await norm(`subst(${F},${vv}=${b})-(subst(${F},${vv}=${a}))`);
-    steps.push({ title: 'Evaluate', blocks: [`V = ${BS}pi${BS}left(${await texOf(await norm(`subst(${F},${vv}=${b})`))} - ${wrap(await texOf(await norm(`subst(${F},${vv}=${a})`)))}${BS}right) = ${color(GREEN, `${(await texOf(val)) === '1' ? '' : wrap(await texOf(val))}${BS}pi`)} ${BS}approx ${fx(Math.PI * (await numOf(val)), 5)}${BS}text{ cubic units}`], text: `V = ${val} pi` });
-    const ff = toFunction(f, vv), an = await numOf(a), bn = await numOf(b);
-    if (Number.isFinite(an) && Number.isFinite(bn) && an !== bn) {
-      const w = Math.abs(bn - an), lo = Math.min(an, bn), hi = Math.max(an, bn);
-      const vals = []; for (let i = 0; i <= 60; i++) { const y = ff(lo + (w * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) vals.push(y); }
-      const m = Math.max(...vals.map(Math.abs), 1);
-      const sc = axis === 'x'
-        ? { curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }, { f: (x) => -ff(x), color: '#9db4d4', dash: [5, 4] }], fills: [{ f1: ff, f2: () => 0, x0: lo, x1: hi, color: '#1769c9' }], view: { xmin: lo - w * 0.4 - 0.5, xmax: hi + w * 0.4 + 0.5, ymin: -m * 1.4, ymax: m * 1.4 } }
-        : { param: [{ x: (t) => ff(t), y: (t) => t, t0: lo, t1: hi, color: '#1769c9' }, { x: (t) => -ff(t), y: (t) => t, t0: lo, t1: hi, color: '#9db4d4', dash: [5, 4] }], view: { xmin: -m * 1.4, xmax: m * 1.4, ymin: lo - w * 0.3, ymax: hi + w * 0.3 } };
-      steps.push({ title: 'The region being rotated', note: 'The shaded region (and its reflection, dashed) is spun round the axis to make the solid.', blocks: [`V = ${await texOf(val)}${BS}pi`], widget: plot(sc), text: 'graph' });
+
+    // 1. the region and the axis (with a picture)
+    const w = Math.abs(hin - lon);
+    const vals = []; for (let i = 0; i <= 60; i++) for (const q of [ff, gg]) { const y = q(lon + (w * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) vals.push(y); }
+    const m = Math.max(...vals.map(Math.abs), 1);
+    const scene = axis === 'x'
+      ? { curves: [{ f: ff, color: '#1769c9', label: hasInner ? 'outer' : 'y = f(x)' }, ...(hasInner ? [{ f: gg, color: '#d6342b', label: 'inner' }] : []), { f: (x) => -(outerIsF ? ff : gg)(x), color: '#9db4d4', dash: [5, 4] }], fills: [{ f1: outerIsF ? ff : gg, f2: hasInner ? (outerIsF ? gg : ff) : () => 0, x0: lon, x1: hin, color: '#1769c9' }], view: { xmin: lon - w * 0.4 - 0.5, xmax: hin + w * 0.4 + 0.5, ymin: -m * 1.4, ymax: m * 1.4 } }
+      : { param: [{ x: (t) => ff(t), y: (t) => t, t0: lon, t1: hin, color: '#1769c9' }, ...(hasInner ? [{ x: (t) => gg(t), y: (t) => t, t0: lon, t1: hin, color: '#d6342b' }] : []), { x: (t) => -(outerIsF ? ff : gg)(t), y: (t) => t, t0: lon, t1: hin, color: '#9db4d4', dash: [5, 4] }], view: { xmin: -m * 1.4, xmax: m * 1.4, ymin: lon - w * 0.3, ymax: hin + w * 0.3 } };
+    const curveLines = axis === 'x'
+      ? [`y = ${rawFT}${hasInner ? `,${BS}quad y = ${rawGT}` : ''}`]
+      : [`x = ${rawFT}${hasInner ? `,${BS}quad x = ${rawGT}` : ''}`];
+    steps.push({
+      title: 'The region and the axis', goal: `${text(`spin about the ${axis}-axis`)}`,
+      note: `The region is turned once completely round the ${axis}-axis. The dashed curve is its reflection: together they show the solid.`,
+      blocks: [...curveLines, `${loT} ${BS}le ${d} ${BS}le ${hiT}`], widget: plot(scene), text: `${axis}-axis, ${f}${hasInner ? `, ${g}` : ''}, ${lo} to ${hi}`,
+    });
+
+    // 2. the idea: one thin slice
+    steps.push({
+      title: 'Cut it into thin slices', link: `The solid is hard to measure as one piece. Cut the region into thin strips of width d${d}, at right angles to the ${axis}-axis, and spin one strip.`,
+      note: hasInner ? 'A strip that does not touch the axis leaves a hole in the middle when it spins: the slice is a disc with a hole, a washer.' : 'A strip that reaches the axis spins into a thin disc.',
+      blocks: hasInner
+        ? [`${text('washer: big disc minus the hole')}`, `dV = ${BS}pi R^{2}${BS},d${d} - ${BS}pi r^{2}${BS},d${d} = ${BS}pi${BS}left(R^{2} - r^{2}${BS}right)d${d}`, `${text(`R: from the ${axis}-axis to the outer curve.`)}`, `${text(`r: from the ${axis}-axis to the inner curve.`)}`]
+        : [`${text('disc: area of a circle times thickness')}`, `dV = ${BS}pi R^{2}${BS},d${d}`, `${text(`R: from the ${axis}-axis to the curve.`)}`],
+      text: 'thin slice',
+    });
+    steps.push({
+      title: 'Add up all the slices', link: 'The whole volume is the sum of the thin slices: that sum is an integral.',
+      blocks: [`V = ${BS}pi ${BS}int_{${loT}}^{${hiT}} ${hasInner ? `${BS}left(R^{2} - r^{2}${BS}right)` : 'R^{2}'}${BS},d${d}`], text: 'V = pi integral (R^2 - r^2)',
+    });
+
+    // 3. R and r from this region
+    steps.push({
+      title: hasInner ? 'Read R and r from the picture' : 'Read R from the picture', link: `Use the picture: which curve is further from the ${axis}-axis?`,
+      note: hasInner ? 'R belongs to the curve further from the axis, r to the one nearer. Check by trying one value between the limits.' : undefined,
+      blocks: hasInner ? [`R = ${RT}${BS}qquad ${text('(outer)')}`, `r = ${rT}${BS}qquad ${text('(inner)')}`] : [`R = ${RT}`], text: `R=${Rg}, r=${rg}`,
+    });
+    const R2 = await norm(`expand((${RX})^2)`), r2 = await norm(`expand((${rX})^2)`);
+    const integrandX = hasInner ? await norm(`simplify((${RX})^2-(${rX})^2)`) : R2;
+    const integrandRaw = hasInner ? `(${RX})^2-(${rX})^2` : `(${RX})^2`;
+    steps.push({
+      title: hasInner ? 'Square both and subtract' : 'Square R', link: 'The integral needs R² (and r²).',
+      blocks: hasInner ? [`R^{2} = ${BS}left(${RT}${BS}right)^{2} = ${await T(await toYIfNeeded(R2, axis))}`, `r^{2} = ${BS}left(${rT}${BS}right)^{2} = ${await T(await toYIfNeeded(r2, axis))}`, `R^{2} - r^{2} = ${color(GREEN, await T(await toYIfNeeded(integrandX, axis)))}`] : [`R^{2} = ${BS}left(${RT}${BS}right)^{2} = ${color(GREEN, await T(await toYIfNeeded(R2, axis)))}`],
+      text: `R^2-r^2 = ${integrandX}`,
+    });
+    steps.push({
+      title: 'Set up the integral', link: `Put R² ${hasInner ? '− r² ' : ''}and the limits into V = π ∫ … d${d}.`,
+      blocks: [`V = ${BS}pi ${BS}int_{${loT}}^{${hiT}} ${wrap(await T(await toYIfNeeded(integrandX, axis)))}${BS},d${d}`], text: 'set up',
+    });
+
+    // 4. integrate (the definite-integral working), written in x or y
+    const di = await defInt({ f: integrandRaw.replace(/\^2/g, '^2'), a: lo, b: hi });
+    const word = (t) => (axis === 'x' || !t ? t : t.replace(/\bx\b/g, 'y'));
+    for (const st of di.slice(1)) {
+      if (/^The area under the curve$/.test(st.title)) continue;
+      steps.push({ ...st, title: word(st.title), link: word(st.link), note: word(st.note), blocks: (st.blocks || []).map((q) => (axis === 'x' ? q : relabel(q, 'y'))), widget: undefined });
     }
+
+    // 5. the volume
+    const Fi = await norm(`integrate(${integrandX},x)`);
+    const val = await norm(`simplify(subst(${Fi},x=${hi})-subst(${Fi},x=${lo}))`);        // F(b) − F(a): Giac's own definite integral is unreliable here
+    const valT = tidy(await texOf(val));
+    const vn = Math.PI * (await numOf(val));
+    steps.push({
+      title: 'The volume', link: 'The integral is the sum of the thin slices; multiply by π.',
+      blocks: [`V = ${BS}pi ${BS}times ${wrap(valT)} = ${color(GREEN, `${valT === '1' ? '' : wrap(valT)}${BS}pi`)} ${BS}approx ${fx(vn, 5)}${BS}text{ cubic units}`], text: `V = ${val} pi`,
+    });
     return steps;
   });
 }
+async function toYIfNeeded(g, axis) { return axis === 'x' ? g : String(await giac(`subst(${g},x=y)`)).trim(); }
 
 // ---- differential equations ---------------------------------------------------------------------------------------------------------------------------------------------
 // ---- rational integrands: partial fractions, then integrate each fraction ----------------------------------------------------------------
@@ -843,9 +927,17 @@ export const SPECS = {
   },
   volume: {
     title: 'Volume of revolution',
-    intro: 'A region rotated about the x-axis (V = π∫y²dx) or the y-axis (V = π∫x²dy).',
-    fields: [sel('axis', 'Rotated about the', [['x', 'x-axis   (y = f(x))'], ['y', 'y-axis   (x = f(y))']], 'x'), expr('f', 'The curve  f =', 'sqrt(x)', 'for the y-axis write x as a function of y, using the letter y'), expr('a', 'From', '0'), expr('b', 'To', '4')],
-    example: { f: 'sqrt(x)', a: '0', b: '4' },
+    intro: 'A region spun once round the x-axis or the y-axis. The region is cut into thin slices, each spins into a disc (or a washer, a disc with a hole), and the slices are added: V = π ∫ (R² − r²).',
+    fields: [
+      sel('axis', 'Rotated about the', [['x', 'x-axis   (y = f(x))'], ['y', 'y-axis   (x = f(y))']], 'x'),
+      expr('f', 'Outer curve  (the one further from the axis)', 'sqrt(x)', 'for the y-axis write x as a function of y, using the letter y'),
+      opt(expr('g', 'Inner curve  (optional: leave empty if the region reaches the axis)', 'x^2')),
+      opt(expr('a', 'From (optional if two curves meet)', '0')), opt(expr('b', 'To', '4')),
+    ],
+    examples: [
+      { axis: 'x', f: 'sqrt(x)', g: '', a: '0', b: '4' }, { axis: 'x', f: '2', g: '2/sqrt(4-x^2)', a: '', b: '' }, { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' },
+      { axis: 'y', f: 'sqrt(y)', g: '', a: '0', b: '4' }, { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }, { axis: 'x', f: 'exp(x)', g: '', a: '0', b: '1' },
+    ],
     build: volume,
   },
   desep: {
@@ -886,7 +978,7 @@ export const TESTS = [
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
   ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
-  ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }],
+  ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }], ['volume', { axis: 'x', f: '2', g: '2/sqrt(4-x^2)', a: '', b: '' }], ['volume', { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' }], ['volume', { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }],
   ['desep', { rhs: 'x*y', x0: '0', y0: '2' }], ['desep', { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }],
   ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }], ['delin', { p: '2', q: '4*x', x0: '0', y0: '1' }], ['delin', { p: '1/x', q: '3*x', x0: '', y0: '' }], ['delin', { p: '-2*x', q: 'x', x0: '0', y0: '1' }],
   ['desep', { rhs: 'y*(1-y)', x0: '0', y0: '1/2' }], ['desep', { rhs: 'y/x', x0: '1', y0: '3' }], ['desep', { rhs: 'cos(x)*y', x0: '', y0: '' }], ['desep', { rhs: '2*x*(1+y^2)', x0: '', y0: '' }], ['desep', { rhs: 'x/y', x0: '1', y0: '2' }], ['desep', { rhs: '3*y', x0: '', y0: '' }],

@@ -38,6 +38,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Newton-Raphson explained, not only calculated**: it now starts with "Does f(x) = 0 have a root there?" (the Intermediate Value Theorem: f(a) and f(b) have opposite signs and f is continuous), then shows where the formula comes from (the tangent at xₙ meets the x-axis where x = xₙ − f(xₙ)/f′(xₙ)), works the first step with the numbers in, repeats, and stops when two values agree to the decimal places asked for. The interval and the number of decimal places can be given; six examples.
 
+- **Volume of revolution, taught from the slice**: the wizard now shows the region with its reflection, cuts it into thin slices, explains that a slice spins into a disc (or a washer, a disc with a hole), adds the slices as V = π ∫ (R² − r²), reads R and r from the picture, squares and subtracts, then integrates with the full definite-integral working (partial fractions included). It handles a region between a curve and a line or between two curves (the limits are found where they meet), about the x-axis or the y-axis. The specimen question (the region between y = 2 and y = 2/√(4 − x²) about the x-axis) works end to end.
+
 ### Fixed
 
 - **Examples with a function in a fraction were read wrongly**: 1/sqrt(x) became 1/s followed by qrt(x), 1/abs(x) became 1/a followed by bs(x), and log10(x) became log 10 times x. They are now read correctly. 470 distinct typed inputs across the wizards were checked.
