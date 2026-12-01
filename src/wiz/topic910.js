@@ -352,6 +352,15 @@ async function integParts(v) {
     const pieces = [];                     // u·v pieces of the answer, with the sign they carry
     const rounds = [];                     // the integral left over after each round (LaTeX)
     let integrand = f, u = await norm(E(v.u)), uRaw = E(v.u).trim(), sign = 1, round = 0, remainder = null, cyc = null;
+    steps.push({
+      title: 'Where integration by parts comes from', goal: `${BS}int ${wrap(fT)}${BS},dx`,
+      note: 'It is the product rule read backwards. When an integrand is a product that no standard integral covers, parts turns it into a different integral that is easier.',
+      blocks: [
+        `${BS}frac{d}{dx}(uv) = u${BS}frac{dv}{dx} + v${BS}frac{du}{dx}`,
+        `${text('integrate both sides:')}${BS}quad uv = ${BS}int u${BS}frac{dv}{dx}${BS},dx + ${BS}int v${BS}frac{du}{dx}${BS},dx`,
+        `${text('rearrange:')}${BS}quad ${color(GREEN, `${BS}int u${BS},dv = uv - ${BS}int v${BS},du`)}`,
+      ], text: 'int u dv = uv - int v du',
+    });
     for (;;) {
       round++;
       const uT = tidy(await texOf(uRaw));

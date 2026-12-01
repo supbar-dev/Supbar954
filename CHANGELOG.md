@@ -54,6 +54,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Trigonometric limits worked, not only named**: for limits such as sin 3x / x, tan 2x / sin 5x, (1 − cos 2x) / x² and x / sin 2x as x → 0, the wizard lists the standard limits, rewrites the expression so that each angle sits under its trigonometric function (sin 3x / x = 3 · sin 3x / 3x), and lets x → 0 so each standard limit becomes 1.
 
+- **Where the formulas come from**: **Integration by parts** now starts from the product rule (d(uv) = u dv + v du, integrate both sides, rearrange). The **Maclaurin / Taylor series** wizard shows how the coefficients a_k = f⁽ᵏ⁾(0)/k! come out of assuming a power series and differentiating. The **binomial series** wizard ends with a check against repeated differentiation.
+
 ### Fixed
 
 - **Powers of trigonometric functions were drawn wrongly** in many wizards: sin²x showed as sin with a hat over the 2 (Giac's LaTeX used an accent instead of a power). They now show as sin²x.

@@ -495,6 +495,14 @@ async function maclaurin(v) {
       text: `${taylor ? 'Taylor' : 'Maclaurin'} series of ${f}`,
     });
 
+    steps.push({
+      title: 'Where the formula comes from', link: taylor ? 'Assume f(x) can be written as a power series in (x − a), then find its coefficients by differentiating and putting x = a.' : 'Assume f(x) can be written as a power series, then find its coefficients by differentiating and putting x = 0.',
+      note: taylor ? 'For a = 0 this is the Maclaurin series.' : 'Each derivative removes one power of x, so putting x = 0 leaves only one coefficient.',
+      blocks: taylor
+        ? [`f(x) = a_0 + a_1(x-a) + a_2(x-a)^{2} + a_3(x-a)^{3} + ${BS}cdots`, `x = a:${BS}quad a_0 = f(a)`, `${BS}text{differentiate, then } x = a:${BS}quad a_1 = f'(a),${BS}quad 2a_2 = f''(a),${BS}quad 6a_3 = f'''(a)`, `a_k = ${BS}frac{f^{(k)}(a)}{k!}`]
+        : [`f(x) = a_0 + a_1x + a_2x^{2} + a_3x^{3} + ${BS}cdots`, `x = 0:${BS}quad a_0 = f(0)`, `f'(x) = a_1 + 2a_2x + 3a_3x^{2} + ${BS}cdots ${BS}quad ${BS}Rightarrow ${BS}quad a_1 = f'(0)`, `f''(x) = 2a_2 + 6a_3x + ${BS}cdots ${BS}quad ${BS}Rightarrow ${BS}quad a_2 = ${BS}frac{f''(0)}{2!}`, `f'''(x) = 6a_3 + ${BS}cdots ${BS}quad ${BS}Rightarrow ${BS}quad a_3 = ${BS}frac{f'''(0)}{3!}`, `a_k = ${BS}frac{f^{(k)}(0)}{k!}`],
+      text: 'a_k = f^(k)(0)/k!',
+    });
     const ders = [f];
     for (let k = 1; k <= N; k++) ders.push(await norm(`diff(${f},x,${k})`));
     const dT = await Promise.all(ders.map(texOf));
@@ -600,6 +608,15 @@ async function binomialSeries(v) {
         text: `|x| < ${lim}`,
       });
     }
+    let okb = true;
+    for (let k = 0; k <= N && okb; k++) {
+      const want = await norm(`subst(diff((${a}+(${b})*x)^(${n}),x,${k}),x=0)/${FACT(k)}`);
+      if (badVal(want) || (await norm(`normal((${want})-(${coefs[k]}))`)) !== '0') okb = false;
+    }
+    steps.push({
+      title: 'Check', link: 'Compare each coefficient with the one found by differentiating (a + bx)ⁿ repeatedly at x = 0.',
+      blocks: [okb ? `${text('The coefficients agree with repeated differentiation ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: okb ? 'check ok' : 'check failed',
+    });
     return steps;
   });
 }
