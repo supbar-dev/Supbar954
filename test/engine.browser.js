@@ -5,7 +5,7 @@ import { latexToGiac } from '../src/latex.js';
 
 const cases = [
   // [input, regex the plain-text result must match, options]
-  ['integrate(x*sin(x),x)', /^-x\*cos\(x\)\+sin\(x\)$/],   // calculus must not pick up degree factors
+  ['integrate(x*sin(x),x)', /^-x\*cos\(x\)\+sin\(x\)\+C$/],   // calculus must not pick up degree factors
   ['diff(sin(x),x)', /^cos\(x\)$/],
   ['log(100)', /^2$/],   // plain log is base 10 (STPM), ln is natural
   ['logb(8,2)', /^3$/],

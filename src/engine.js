@@ -200,6 +200,10 @@ export async function evaluate(input, { mode = 'exact', ans = null } = {}) {
   const asg = expr.match(/^([A-Za-z][A-Za-z0-9_]*)\s*:=/);
 
   let code = expr;
+  // an indefinite integral: tidy the antiderivative (6*x^2/2 -> 3x^2) and add the constant of integration
+  const im = expr.match(/^integrate[(](.*)[)]$/);
+  const indef = !!im && splitTop(im[1]).length === 2;
+  if (indef) code = `normal(${expr})`;
   if (mode === 'approx' && !asg && !/^ifactor[(]/.test(expr)) code = `approx(${expr},${APPROX_DIGITS})`;
   // Calculus runs in radians (Giac refuses limit/taylor/series in degree mode, and
   // integrate/diff would pick up 180/pi factors); the user's angle unit is restored after.
@@ -222,6 +226,7 @@ export async function evaluate(input, { mode = 'exact', ans = null } = {}) {
 
   const text = unKhi(out);
   const tex = (await toTex(out)) || text;
+  if (indef && !/^(undef|\+?infinity)/.test(out)) return { text: `${text}+C`, tex: `${tex} + C`, assigned: asg && asg[1] };
   return { text, tex, assigned: asg && asg[1] };
 }
 
