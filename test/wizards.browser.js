@@ -3,6 +3,8 @@
 import katex from 'katex';
 import { initEngine } from '../src/engine.js';
 import { STEP_WIZARDS, ALL_TESTS } from '../src/stepwizards.js';
+import { PAINT, paintSteps } from '../src/wiz/paint.js';
+import { withLinks } from '../src/wiz/links.js';
 
 const only = new URLSearchParams(location.search).get('only') || '';
 const out = [];
@@ -14,7 +16,7 @@ for (const [id, v, note] of ALL_TESTS) {
   const tag = `${id} ${JSON.stringify(v)}`;
   if (!spec) { out.push(`FAIL ${tag}: no such wizard`); bad++; continue; }
   try {
-    const steps = await spec.build(v);
+    const steps = paintSteps(withLinks(await spec.build(v)), PAINT[spec.id]);    // exactly what the app shows
     if (!steps.length) throw new Error('no steps');
     for (const [i, s] of steps.entries()) {
       if (!s.title) throw new Error(`step ${i + 1} has no title`);

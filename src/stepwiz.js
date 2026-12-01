@@ -10,6 +10,7 @@
 //
 //   createStepWiz(box, { onDone(items), onClose() }) -> { open(spec), close(), isOpen(), key(token) }
 import { withLinks } from './wiz/links.js';
+import { PAINT, paintSteps } from './wiz/paint.js';
 import katex from 'katex';
 import { latexToGiac } from './latex.js';
 import { isUserFunction } from './engine.js';
@@ -190,7 +191,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     if (spec.fields.some((f) => !values[f.key] && !f.optional)) { note('Please fill in every box.'); host.querySelector('.bad')?.focus(); return; }
     working = true; note('Working out the steps…');
     try {
-      steps = withLinks(await spec.build(values));
+      steps = paintSteps(withLinks(await spec.build(values)), PAINT[spec.id]);
       at = 0;
       drawSteps();
     } catch (e) { note(String(e.message || e).slice(0, 140)); }
@@ -231,6 +232,20 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     if (m && m[1].length <= 170) return { conn: m[1].replace(/[.:]$/, ''), rest: m[2] };
     return n.length <= 170 ? { conn: n.replace(/[.:]$/, ''), rest: '' } : { conn: '', rest: n };
   };
+  /** "colour key": the symbols of this wizard that occur in the steps, each in its colour, with what it means */
+  const legendEl = () => {
+    if (!steps.legend || !steps.legend.length) return null;
+    const box2 = el('div', 'plegend');
+    box2.append(el('span', 'pleglab', 'Colour key'));
+    for (const { tok, colour, meaning } of steps.legend) {
+      const item = el('span', 'plegitem');
+      const k = el('span', 'plegtok');
+      try { katex.render(`${BS}textcolor{${colour}}{${tok}}`, k, { throwOnError: false }); } catch { k.textContent = tok; }
+      item.append(k, el('span', 'plegmean', meaning));
+      box2.append(item);
+    }
+    return box2;
+  };
   const renderBlocks = (st, into) => {
     for (const b of st.blocks) {
       const d = el('div', 'rmat adjblock');
@@ -250,6 +265,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     const form = el('div', 'wform');
     const s = steps[at];
     form.append(el('div', 'adjprog', `Step ${at + 1} of ${steps.length}  ·  ${s.title}`));
+    { const lg = legendEl(); if (lg) form.append(lg); }
     // where this step comes from: the result of the previous step, faded, with the reason for the move
     const pv = at > 0 ? steps[at - 1] : null;
     const cs = pv && pv.blocks.length ? connectorOf(s) : { conn: '', rest: s.note || '' };
@@ -282,6 +298,8 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       try { katex.render(goal, d, { throwOnError: true, displayMode: false }); } catch { d.textContent = goal; }
       g.append(d); body.append(g);
     }
+    const lg = legendEl();
+    if (lg) body.append(lg);
     steps.slice(0, at + 1).forEach((st, i) => {
       const cur = i === at;
       const cs = i > 0 ? connectorOf(st) : { conn: '', rest: st.note || '' };

@@ -587,3 +587,10 @@ body.present #rowops .katex{font-size:1.25em}
 .pgoal{position:sticky;top:-12px;z-index:3;display:flex;align-items:center;gap:12px;padding:8px 16px;margin:-12px -4vw 4px;background:var(--bg);border-bottom:2px solid var(--acc);box-shadow:0 6px 10px -8px #0006}
 .pgoallab{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
 .pgoaltex{font-size:1.05em}
+
+/* colour key under the goal bar / progress line */
+.plegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:6px 14px;margin:2px 0 6px;border:1px dashed var(--line2);border-radius:10px;font-size:14px;color:var(--dim)}
+.pleglab{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.plegitem{display:inline-flex;align-items:center;gap:6px}
+.plegtok{font-size:1.15em}
+.plegmean{color:var(--fg)}

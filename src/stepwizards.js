@@ -2,6 +2,7 @@
 // Every wizard returns a list of explained steps: { title, note?, blocks: [LaTeX], text, tex }.
 // Maths is done by Giac (via norm/texOf); the explanation text is written here.
 import { hooks } from './wiz/hooks.js';
+import { Q } from './wiz/paint.js';
 import { giac, preprocess, angleIsRad } from './engine.js';
 import { norm, texOf } from './rowopsym.js';
 import { createGraph3D } from './graph3d.js';
@@ -49,7 +50,7 @@ async function quadratic(v) {
 
   steps.push({
     title: 'Write in the form ax² + bx + c = 0',
-    blocks: [`${lT} = ${rT}`, `${pT} = 0`, `a = ${color(BLUE, aT)},${BS}quad b = ${color(BLUE, bT)},${BS}quad c = ${color(BLUE, cT)}`],
+    blocks: [`${lT} = ${rT}`, `${pT} = 0`, `a = ${aT},${BS}quad b = ${bT},${BS}quad c = ${cT}`],
     text: `a=${a}, b=${b}, c=${c}`,
   });
 
@@ -57,7 +58,7 @@ async function quadratic(v) {
   const DT = await texOf(D);
   steps.push({
     title: 'The discriminant  D = b² − 4ac',
-    blocks: [`D = b^{2} - 4ac = ${wrap(bT)}^{2} - 4${BS}cdot ${wrap(aT)}${BS}cdot ${wrap(cT)} = ${color(ORANGE, DT)}`],
+    blocks: [`D = b^{2} - 4ac = ${color(Q.b, wrap(bT))}^{2} - 4${BS}cdot ${color(Q.a, wrap(aT))}${BS}cdot ${color(Q.c, wrap(cT))} = ${color(Q.D, DT)}`],
     text: `D=${D}`,
   });
 
@@ -65,7 +66,7 @@ async function quadratic(v) {
   const nature = sgn === '1' ? 'D > 0: two distinct real roots' : sgn === '0' ? 'D = 0: two equal real roots (one repeated root)' : 'D < 0: no real roots (a pair of complex conjugate roots)';
   steps.push({
     title: 'Nature of the roots', note: 'The sign of the discriminant decides how many real roots there are.',
-    blocks: [`D = ${DT} ${BS}quad ${BS}Rightarrow ${BS}quad ${text(nature)}`], text: nature,
+    blocks: [`D = ${color(Q.D, DT)} ${BS}quad ${BS}Rightarrow ${BS}quad ${text(nature)}`], text: nature,
   });
 
   const s = await norm(`sqrt(${D})`);
@@ -74,7 +75,7 @@ async function quadratic(v) {
     title: 'Quadratic formula',
     blocks: [
       `x = ${BS}frac{-b ${BS}pm ${BS}sqrt{b^{2}-4ac}}{2a} = ${BS}frac{-b ${BS}pm ${BS}sqrt{D}}{2a}`,
-      `x = ${BS}frac{-${wrap(bT)} ${BS}pm ${BS}sqrt{${DT}}}{2${BS}cdot ${wrap(aT)}} = ${BS}frac{${await texOf(await norm(`-(${b})`))} ${BS}pm ${sT}}{${await texOf(await norm(`2*(${a})`))}}`,
+      `x = ${BS}frac{-${color(Q.b, wrap(bT))} ${BS}pm ${BS}sqrt{${color(Q.D, DT)}}}{2${BS}cdot ${color(Q.a, wrap(aT))}} = ${BS}frac{${await texOf(await norm(`-(${b})`))} ${BS}pm ${sT}}{${await texOf(await norm(`2*(${a})`))}}`,
     ],
     text: 'x=(-b±√D)/(2a)',
   });
@@ -1350,3 +1351,4 @@ export const ALL_TESTS = [
 hooks.partial = partial;
 const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_T12, M_T1318, M_SOLVE];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
+for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;   // the colour key (wiz/paint.js) is looked up by id
