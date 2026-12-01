@@ -1,6 +1,7 @@
 // Topics 7 and 8: limits, continuity, differentiation (rules, implicit, first principles, tangent and normal,
 // stationary points with the graph).
 import { firstPrinciples } from './firstp.js';
+import { implicitStationary, implicitSecond } from './implicitstat.js';
 import {
   BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms, splitTop,
 } from './common.js';
@@ -422,6 +423,8 @@ async function implicit(v) {
       }
       if (seen) steps.push({ title: 'Check', link: 'A quick check of dy/dx at a few values of x and y.', note: 'The result is compared with −Fx/Fy, the formula with partial derivatives.', blocks: [agree ? `${text('Agrees with the CAS ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: agree ? 'check ok' : 'check failed' });
     }
+    steps.rel = { A, B, L, R, dydx, Lr, Rr };
+    if (v.second === 'yes') steps.push(...(await implicitSecond(steps)));
     if ((v.x0 || '').trim() && (v.y0 || '').trim()) {
       const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
       const onC = await norm(`simplify(subst((${L})-(${R}),[x,y]=[${x0},${y0}]))`);
@@ -440,6 +443,7 @@ async function implicit(v) {
       });
       steps.push(...(await tnLines(x0, y0, m)).steps);
     }
+    steps.rel = { A, B, L, R, dydx, Lr, Rr };
     return steps;
   });
 }
@@ -775,12 +779,21 @@ export const SPECS = {
   implicit: {
     title: 'Implicit differentiation',
     intro: 'Differentiates both sides of an equation in x and y, solves for dy/dx and (optionally) finds the tangent and normal at a point.',
-    fields: [expr('eq', 'Equation', 'x^2 + y^2 = 25'), opt(expr('x0', 'x of a point (optional)', '3')), opt(expr('y0', 'y of the point (optional)', '4'))],
+    fields: [expr('eq', 'Equation', 'x^2 + y^2 = 25'), opt(expr('x0', 'x of a point (optional)', '3')), opt(expr('y0', 'y of the point (optional)', '4')), sel('second', 'Also differentiate again (the relation with d²y/dx²)?', [['no', 'No'], ['yes', 'Yes']], 'no')],
     examples: [
       { eq: 'x^2+y^2=25', x0: '3', y0: '4' }, { eq: 'x^2+x*y+y^2=7', x0: '', y0: '' }, { eq: 'y^2=4*x', x0: '1', y0: '2' }, { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' },
       { eq: 'x^2/4+y^2=2', x0: '2', y0: '1' }, { eq: 'x*exp(y)=3', x0: '', y0: '' }, { eq: 'sin(x)+cos(y)=1', x0: '', y0: '' },
     ],
     build: implicit,
+  },
+  implicitstat: {
+    title: 'Stationary points of a curve  F(x, y) = 0',
+    intro: 'Differentiates the equation, then differentiates again to get the relation with d²y/dx², finds the stationary points (dy/dx = 0 put into the curve) and decides their nature from the second derivative.',
+    fields: [expr('eq', 'Equation of the curve', 'x^2 + x y + y^2 = 3')],
+    examples: [
+      { eq: 'x^2+x*y+y^2=3' }, { eq: 'x^2+y^2-4*x+6*y-3=0' }, { eq: 'x^2/4+y^2=1' }, { eq: 'x^3+y^3=3*x*y' }, { eq: 'x^2-x*y+y^2=3' }, { eq: 'x^2+2*x*y+3*y^2=6' },
+    ],
+    build: (v) => implicitStationary(v, implicit),
   },
   implicittn: {
     title: 'Tangent and normal to a curve  F(x, y) = 0',
@@ -827,7 +840,7 @@ export const TESTS = [
   ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }],
   ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
-  ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicittn', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['tangent', { f: 'x*exp(x)', a: '0' }], ['tangent', { f: 'ln(x)/x', a: '1' }], ['tangent', { f: 'sin(x)+cos(x)', a: 'pi/4' }], ['stationary', { f: 'x^4-4*x^3' }], ['stationary', { f: 'x+4/x' }], ['stationary', { f: 'x*exp(-x)' }], ['implicittn', { eq: 'x^2+y^2=25', x0: '5', y0: '0' }], ['implicittn', { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' }], ['implicittn', { eq: 'y^2=4*x', x0: '1', y0: '2' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
+  ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicit', { eq: 'x^2+x*y+y^2=3', x0: '', y0: '', second: 'yes' }], ['implicitstat', { eq: 'x^2+x*y+y^2=3' }], ['implicitstat', { eq: 'x^2+y^2-4*x+6*y-3=0' }], ['implicitstat', { eq: 'x^2/4+y^2=1' }], ['implicitstat', { eq: 'x^3+y^3=3*x*y' }], ['implicitstat', { eq: 'x^2+2*x*y+3*y^2=6' }], ['implicittn', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['tangent', { f: 'x*exp(x)', a: '0' }], ['tangent', { f: 'ln(x)/x', a: '1' }], ['tangent', { f: 'sin(x)+cos(x)', a: 'pi/4' }], ['stationary', { f: 'x^4-4*x^3' }], ['stationary', { f: 'x+4/x' }], ['stationary', { f: 'x*exp(-x)' }], ['implicittn', { eq: 'x^2+y^2=25', x0: '5', y0: '0' }], ['implicittn', { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' }], ['implicittn', { eq: 'y^2=4*x', x0: '1', y0: '2' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
   ['parametricdiff', { x: 'cos(t)', y: 'sin(t)', t0: 'pi/4' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '2' }], ['parametricdiff', { x: 'exp(t)', y: 'exp(-t)', t0: '0' }], ['deriv', { f: 'sin(x)/x' }], ['deriv', { f: 'exp(x^2)*cos(x)' }], ['deriv', { f: 'tan(2*x)+1/x^2' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: 'x^2*ln(x)' }], ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }], ['firstprinciples', { f: 'sqrt(x)' }], ['firstprinciples', { f: 'sin(x)' }], ['firstprinciples', { f: 'cos(2*x)' }], ['firstprinciples', { f: '1/(x+1)' }], ['firstprinciples', { f: 'sqrt(2*x+1)' }], ['firstprinciples', { f: 'x/(x+1)' }], ['firstprinciples', { f: '1/x^2' }], ['firstprinciples', { f: '3*x^2-5*x+2' }],
   ['tangent', { f: 'x^3-3*x+1', a: '2' }], ['tangent', { f: 'x^2-4*x+3', a: '2' }],
   ['stationary', { f: 'x^3-3*x+1' }], ['stationary', { f: 'x^4-2*x^2' }], ['stationary', { f: 'x^3' }],

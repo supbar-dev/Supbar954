@@ -32,6 +32,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Tangent and normal now read the same everywhere**: y = f(x), F(x, y) = 0 and parametric curves all show the formula, the numbers in, the expanded line and the answer, for the tangent and for the normal (with a vertical or horizontal tangent handled). Parametric differentiation also shows the gradient with the value of t put in. More examples (parametric: six, plain differentiation: ten).
 
+- **Stationary points of a curve F(x, y) = 0** (topic 8): differentiates the equation, then differentiates the relation again (the "show that 2 + 2y′ + 2(y′)² + (x + 2y)y″ = 0" step, using the product rule), finds the stationary points by putting dy/dx = 0 into the curve, and decides their nature from y″ (with the point put in). The implicit differentiation wizard has a new option to show the second relation.
+
 ### Fixed
 
 - **Examples such as ln(x)/x were read as ln of the fraction x/x** (and sin(x)/x as sin of x/x) when the Example button, or a wizard that opens another one, filled the box. They are now read as the function divided by x. All 234 typed examples in the wizards were checked: each one now means what it says.
