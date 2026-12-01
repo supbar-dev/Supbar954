@@ -477,3 +477,19 @@ body.wiz-keys #rowops .wform{flex:1;min-height:0}
 .wmgrid .wmcell{font-size:19px;min-width:0;width:100%;box-sizing:border-box;text-align:center}
 .wmcell::part(virtual-keyboard-toggle),.wmcell::part(menu-toggle),body.wiz-dock #wizdock .wfm::part(virtual-keyboard-toggle),body.wiz-dock #wizdock .wfm::part(menu-toggle){display:none}
 #rowops .wtitle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* number-line sign chart (inequality wizard) */
+.nl{width:100%;padding:6px 0 4px;font-size:16px}
+.nlrow{display:grid;grid-template-columns:minmax(90px,24%) 1fr;align-items:center;min-height:38px;border-bottom:1px solid var(--line2)}
+.nlrow.nlres{border-bottom:2px solid var(--fg);font-weight:700}
+.nllab{padding-right:8px;text-align:right;overflow:hidden}
+.nltrack{position:relative;height:38px;margin-right:14px}
+.nlguide{position:absolute;top:0;bottom:0;border-left:1.5px dashed var(--line2)}
+.nlcell{position:absolute;top:50%;transform:translate(-50%,-50%);font-weight:700;background:transparent;white-space:nowrap}
+.nlcrit{font-weight:600}
+.nlpos{color:#1b8a3a;font-size:20px}.nlneg{color:#d9731a;font-size:20px}.nlz{background:var(--panel);padding:0 3px}.nlx{color:#c0392b;background:var(--panel);padding:0 3px}
+.nlsol .nltrack{height:54px}
+.nlaxis{position:absolute;left:0;right:0;top:50%;border-top:2px solid var(--fg)}
+.nlseg{position:absolute;top:calc(50% - 4px);height:8px;background:#1769c9;border-radius:4px;opacity:.85}
+.nldot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid #1769c9;background:var(--panel);border-radius:50%;box-sizing:border-box}
+.nldot.closed{background:#1769c9}

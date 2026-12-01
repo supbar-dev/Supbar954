@@ -3,6 +3,7 @@
 import {
   BS, GREEN, ORANGE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf,
 } from './common.js';
+import { numberLine } from './numline.js';
 
 const cpx = (s) => /(^|[^A-Za-z_])i([^A-Za-z_]|$)/.test(s) || /undef|error/i.test(s);
 const sortUniq = (rs) => {
@@ -104,6 +105,44 @@ function splitRel(s) {
 const opTex = { '<': '<', '>': '>', '<=': BS + 'le', '>=': BS + 'ge', '=': '=' };
 const opWord = { '<': 'negative', '>': 'positive', '<=': 'negative or zero', '>=': 'positive or zero' };
 
+/** data for the number-line chart: one row per factor, a row for the whole expression, and the solution line */
+async function buildChart(sa, g, op) {
+  const want = op === '>' || op === '>=' ? 1 : -1;
+  const crit = [];
+  for (const c of sa.crit) crit.push({ tex: await texOf(c.s), kind: c.kind, n: c.n });
+  const critIdx = (n) => crit.findIndex((c) => Math.abs(c.n - n) < 1e-9);
+  const tps = [];
+  for (const p of sa.pieces) tps.push(p.tp);
+  const rows = [];
+  const prod = sa.pieces.map(() => 1);
+  for (const [poly, isDen] of [[sa.num, false], [sa.den, true]]) {
+    if (isDen && isZ(await norm(`degree(${poly},x)`))) continue;
+    const fl = listItems(await giac(`factors(${poly})`)).filter((_, i) => i % 2 === 0);
+    for (const f0 of fl) {
+      const f = await norm(f0);
+      if (isZ(await norm(`degree(${f},x)`))) continue;
+      const signs = [];
+      for (const tp of tps) signs.push(Math.sign(await numOf(`subst(${f},x=${tp})`)));
+      signs.forEach((s, j) => { prod[j] *= s; });
+      const marks = {};
+      for (const r of await realRoots(f)) { const i = critIdx(r.n); if (i >= 0) marks[i] = isDen ? 'x' : '0'; }
+      rows.push({ tex: isDen ? `${BS}text{÷ }(${await texOf(f)})` : `(${await texOf(f)})`, signs, marks });
+    }
+  }
+  // a constant factor (such as −2) flips every sign at once
+  const flip = sa.pieces.map((p, j) => p.sg * prod[j]);
+  if (flip.some((s) => s !== 1)) rows.unshift({ tex: BS + 'text{constant}', signs: flip, marks: {} });
+  const marks = {};
+  crit.forEach((c, i) => { marks[i] = c.kind === 'pole' ? 'x' : '0'; });
+  const tpN = [];
+  for (const tp of tps) tpN.push(await numOf(tp));
+  return {
+    crit, rows,
+    result: { tex: await texOf(g), signs: sa.pieces.map((p) => p.sg), marks },
+    solution: { tex: 'x', seg: tpN.map((x) => member(sa.set, x)), dot: crit.map((c) => c.kind === 'zero' && member(sa.set, c.n)) },
+  };
+}
+
 async function ineq(v) {
   const { l, op, r } = splitRel(E(v.q));
   if (op === '=') throw new Error('Use < , > , ≤ or ≥. For an equation use the quadratic or equation wizards.');
@@ -131,16 +170,28 @@ async function ineq(v) {
     title: 'The critical values', note: 'The expression can only change sign where the numerator is 0 or the denominator is 0.',
     blocks: [sa.crit.length ? lines(critLines) : text('There are no real critical values, so the expression has the same sign for every x.')], text: `critical values ${sa.crit.map((c) => c.s).join(', ') || 'none'}`,
   });
-  const rows = [];
-  for (const p of sa.pieces) {
-    const lo = p.a.n === -Infinity ? `-${BS}infty` : await texOf(p.a.s), hi = p.b.n === Infinity ? BS + 'infty' : await texOf(p.b.s);
-    const sgn = p.sg > 0 ? color(GREEN, '+') : p.sg < 0 ? color(ORANGE, '-') : '0';
-    rows.push(`${lo} < x < ${hi}${BS}quad &${BS}text{try } x = ${await texOf(p.tp)}:${BS}quad g = ${await texOf(p.val)}${BS}quad ${sgn}`);
+  const line = v.method === 'line';
+  let chart = null;
+  if (line) {
+    chart = await buildChart(sa, g, op);
+    steps.push({
+      title: 'Sign chart on the number line',
+      note: 'Mark the critical values on a number line. For each factor write + or − in every interval (0 where the factor is 0, ✕ where the denominator is 0). Multiply the signs down each column to get the sign of the whole expression.',
+      blocks: [], text: sa.pieces.map((p) => (p.sg > 0 ? '+' : '-')).join(' '),
+      widget: (w) => numberLine(w, chart, { factors: true, solution: false }),
+    });
+  } else {
+    const rows = [];
+    for (const p of sa.pieces) {
+      const lo = p.a.n === -Infinity ? `-${BS}infty` : await texOf(p.a.s), hi = p.b.n === Infinity ? BS + 'infty' : await texOf(p.b.s);
+      const sgn = p.sg > 0 ? color(GREEN, '+') : p.sg < 0 ? color(ORANGE, '-') : '0';
+      rows.push(`${lo} < x < ${hi}${BS}quad &${BS}text{try } x = ${await texOf(p.tp)}:${BS}quad g = ${await texOf(p.val)}${BS}quad ${sgn}`);
+    }
+    steps.push({
+      title: 'Test a value in each interval', note: 'Choose any x inside each interval and look only at the sign of the result.',
+      blocks: [`${BS}begin{aligned}${rows.map((x) => x.replace('&', '&')).join(` ${BS}${BS} `)}${BS}end{aligned}`], text: sa.pieces.map((p) => (p.sg > 0 ? '+' : '-')).join(' '),
+    });
   }
-  steps.push({
-    title: 'Test a value in each interval', note: 'Choose any x inside each interval and look only at the sign of the result.',
-    blocks: [`${BS}begin{aligned}${rows.map((x) => x.replace('&', '&')).join(` ${BS}${BS} `)}${BS}end{aligned}`], text: sa.pieces.map((p) => (p.sg > 0 ? '+' : '-')).join(' '),
-  });
   const setT = setTex(sa.set);
   const edgeNote = [];
   if (op === '<=' || op === '>=') edgeNote.push('Zeros of the numerator are included because the inequality allows equality.');
@@ -148,6 +199,7 @@ async function ineq(v) {
   steps.push({
     title: `Choose the intervals where the expression is ${opWord[op]}`, note: edgeNote.join(' '),
     blocks: [`x ${BS}in ${color(GREEN, setT)}`], text: `x in ${sa.set.map((iv) => `${iv.loC ? '[' : '('}${iv.loT},${iv.hiT}${iv.hiC ? ']' : ')'}`).join(' U ') || 'empty'}`,
+    ...(line ? { widget: (w) => numberLine(w, chart, { factors: false, solution: true }) } : {}),
   });
   // check the original inequality at the test points and at the end points
   let ok = true;
@@ -349,9 +401,9 @@ async function explog(v) {
 export const SPECS = {
   ineq: {
     title: 'Inequality  (sign analysis)',
-    intro: 'Solves an inequality in x, polynomial or fraction: everything to one side, factorise, critical values, a sign test in every interval, and the solution in interval notation.',
-    fields: [expr('q', 'Inequality', '(x + 1)/(x - 2) >= 3', 'Use < , > , ≤ or ≥')],
-    example: { q: '(x+1)/(x-2) >= 3' },
+    intro: 'Solves an inequality in x, polynomial or fraction: everything to one side, factorise, critical values, a sign test in every interval (or a number-line sign chart, your choice of method), and the solution in interval notation.',
+    fields: [expr('q', 'Inequality', '(x + 1)/(x - 2) >= 3', 'Use < , > , ≤ or ≥'), sel('method', 'Method', [['table', 'Test a value in each interval'], ['line', 'Number line (sign chart)']], 'table')],
+    example: { q: '(x+1)/(x-2) >= 3', method: 'line' },
     build: ineq,
   },
   modulus: {
@@ -371,7 +423,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['ineq', { q: '(x+1)/(x-2) >= 3' }], ['ineq', { q: 'x^2 - x - 6 < 0' }], ['ineq', { q: 'x^3 - 4*x > 0' }], ['ineq', { q: '1/x <= 2' }], ['ineq', { q: 'x^2 + 1 > 0' }],
+  ['ineq', { q: '(x+1)/(x-2) >= 3' }], ['ineq', { q: 'x^2 - x - 6 < 0' }], ['ineq', { q: 'x^3 - 4*x > 0' }], ['ineq', { q: '1/x <= 2' }], ['ineq', { q: 'x^2 + 1 > 0' }], ['ineq', { q: '(x+1)/(x-2) >= 3', method: 'line' }], ['ineq', { q: '-2*x^2 + 2 > 0', method: 'line' }], ['ineq', { q: 'x^3 - 4*x > 0', method: 'line' }], ['ineq', { q: 'x^2 + 1 > 0', method: 'line' }],
   ['modulus', { q: 'abs(2*x-1)=x+3' }], ['modulus', { q: 'abs(x-2)<3' }], ['modulus', { q: 'abs(x+1)>=2*x-3' }], ['modulus', { q: 'abs(x)=-2' }],
   ['explog', { q: '2^(2*x)-5*2^x+4=0' }], ['explog', { q: '3^(x+1)=7' }], ['explog', { q: 'exp(2*x)=5' }],
   ['explog', { q: 'ln(x)+ln(x-2)=ln(3)' }], ['explog', { q: 'log10(x)+log10(x-3)=1' }],
