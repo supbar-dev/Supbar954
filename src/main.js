@@ -139,7 +139,9 @@ function setProfile(p) {
   setWizardLimits({ maxVec: p === 'stpm' ? 3 : 5, maxMat: p === 'stpm' ? 3 : 5 });
   try { localStorage.setItem('cas-profile', p); } catch {}
   $('profile').textContent = PROFILES[p].name;
+  document.body.classList.toggle('prof-stpm', p === 'stpm');
   menu.close();
+  if (typeof fitSoon === 'function') fitSoon();
   if (typeof renderPad2 === 'function') renderPad2();
 }
 
@@ -432,6 +434,7 @@ buildPanels($('extras'), {
   proxy: (id) => $(id).click(),
 });
 $('extras').hidden = false;
+document.body.classList.toggle('prof-stpm', profile === 'stpm');
 
 // The key area never scrolls: if the keys are taller than the room they have, shrink them (CSS var --kscale)
 function fitKeys() {

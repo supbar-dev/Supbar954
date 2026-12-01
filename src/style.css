@@ -494,3 +494,7 @@ body.wiz-keys #rowops .wform{flex:1;min-height:0}
 .nldot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid #1769c9;background:var(--panel);border-radius:50%;box-sizing:border-box}
 .nldot.closed{background:#1769c9}
 .nlcell.nltext{font-weight:500;font-size:15px}
+
+/* STPM954: the second key block already carries the topics, the functions and the Greek letters, so those panels are hidden */
+body.prof-stpm .xtab[data-p="topics"],body.prof-stpm .xtab[data-p="symbols"],body.prof-stpm .xtab[data-p="shortcuts"],
+body.prof-stpm .xsec[data-p="topics"],body.prof-stpm .xsec[data-p="symbols"],body.prof-stpm .xsec[data-p="shortcuts"]{display:none}

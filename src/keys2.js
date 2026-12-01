@@ -13,6 +13,8 @@ const EXTRA = [
   ['log', 'log10(|)'], ['logₐ', 'logb(|,)'], ['nCr', 'nCr(|,)'], ['nPr', 'nPr(|,)'],
   ['2×2', '[[|,],[,]]'], ['3×3', '[[|,,],[,,],[,,]]'], ['csolve', 'csolve(|,x)'], ['|x|', 'abs(|)'],
 ];
+// STPM954 keeps only the functions the syllabus uses (the rest are still on the keys as 2nd functions)
+const STPM_FUNCS = new Set(['sin⁻¹', 'cos⁻¹', 'tan⁻¹', '√', 'π', 'eˣ', 'ˣ', 'log', 'logₐ', '|x|', 'abs', '∞', 'n!', 'nCr', 'nPr', 'solve', 'factor', 'expand', 'd/dx', '∫dx', '∫ab', 'lim', 'Σ', 'det', 'inv', 'taylor']);
 const GREEK = ['θ', 'α', 'β', 'γ', 'λ', 'μ', 'σ', 'φ'];
 
 /** every second function of the key layout, de-duplicated */
@@ -48,8 +50,9 @@ export function buildBlock2(box, { profile, layout, syllabus, onKey, onTopic }) 
     }));
   }
   head('Functions');
-  for (const [l, i] of secondFunctions(layout)) key(l, () => onKey(i));
-  for (const [l, i] of EXTRA) key(l, () => onKey(i), 'extra');
+  const keep = ([l]) => profile !== 'stpm' || STPM_FUNCS.has(l) || /^e.?$/.test(l) && l !== 'e';
+  for (const [l, i] of secondFunctions(layout).filter(keep)) key(l, () => onKey(i));
+  for (const [l, i] of EXTRA.filter(keep)) key(l, () => onKey(i), 'extra');
   head('Greek letters');
   for (const g of GREEK) key(g, () => onKey(g), 'greek');
 }

@@ -111,7 +111,7 @@ export function buildPanels(box, api) {
     bar.innerHTML = ''; body.innerHTML = '';
     for (const p of PANELS) {
       const t = document.createElement('button');
-      t.type = 'button'; t.className = 'xtab' + (on[p.id] ? ' on' : ''); t.textContent = p.name;
+      t.type = 'button'; t.className = 'xtab' + (on[p.id] ? ' on' : ''); t.textContent = p.name; t.dataset.p = p.id;
       t.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         on[p.id] = !on[p.id];
@@ -120,7 +120,7 @@ export function buildPanels(box, api) {
         box.dispatchEvent(new Event('panelschange'));
       });
       bar.append(t);
-      if (on[p.id]) { const sec = document.createElement('div'); sec.className = 'xsec'; p.build(sec); body.append(sec); }
+      if (on[p.id]) { const sec = document.createElement('div'); sec.className = 'xsec'; sec.dataset.p = p.id; p.build(sec); body.append(sec); }
     }
   }
   draw();
