@@ -46,7 +46,7 @@ const noX = (t) => !/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(t) && !/undef|infinity|
 const tidy = (t) => t
   .replace(/\ln\left\(\left\|x\right\|\right\)/g, `${BS}ln|x|`)
   .replace(/\ln\left\(x\right\)/g, `${BS}ln|x|`)
-  .replace(/(\d)\s*\cdot\s*(?=[a-z])/g, '$1 ');
+  .replace(/([\da-z}])\s*\\cdot\s*(?=[a-z]|\\left\()/g, '$1 ');
 const lnAbs = tidy;
 const coefTex = async (a) => (a === '1' ? '' : a === '-1' ? '-' : (/[+-]/.test(a.slice(1)) ? `(${await texOf(a)})` : await texOf(a)));
 
@@ -164,32 +164,64 @@ async function integBasic(v) {
 }
 
 // ---- substitution ----------------------------------------------------------------------------------------------------------------------------------
+/** replace the typed substitution expression by u inside the typed integrand ("2x(x^2+1)^3", "x^2+1" -> "2x(u)^3"), or null */
+function withU(rawF, rawU) {
+  const rf = rawF.replace(/\s/g, ''), ru = rawU.replace(/\s/g, '');
+  for (const pat of [`(${ru})`, ru]) {
+    if (!rf.includes(pat)) continue;
+    const out = rf.split(pat).join(/^[A-Za-z0-9]+$/.test(ru) ? 'u' : '(u)');
+    try { if (parseGiac(out)) return out.replace(/\(u\)/g, 'u'); } catch { /* try next */ }
+  }
+  return null;
+}
+
 async function integSub(v) {
   return inRadians(async () => {
-    const f = await norm(E(v.f)), g = await norm(E(v.u));
+    const rawF = E(v.f).trim(), rawU = E(v.u).trim();
+    const f = await norm(rawF), g = await norm(rawU);
     const lo = (v.a || '').trim() ? await norm(E(v.a)) : '', hi = (v.b || '').trim() ? await norm(E(v.b)) : '';
     const definite = !!(lo && hi);
-    const [fT, gT] = await Promise.all([f, g].map(texOf));
+    const fT = tidy(await texOf(rawF)), gT = tidy(await texOf(rawU));
+    const [loT, hiT] = definite ? [await texOf(lo), await texOf(hi)] : ['', ''];
+    const I = (body, a = loT, b = hiT) => (definite ? `${BS}int_{${a}}^{${b}} ${body}` : `${BS}int ${body}`);
     const steps = [];
-    steps.push({ title: 'The integral and the substitution', blocks: [definite ? `${BS}int_{${await texOf(lo)}}^{${await texOf(hi)}} ${wrap(fT)}${BS},dx` : `${BS}int ${wrap(fT)}${BS},dx`, `u = ${gT}`], text: `integral of ${f}, u=${g}` });
+    steps.push({
+      title: 'The integral and the substitution', note: 'Let u be the inside function (the bracket, the power or the exponent) whose derivative also appears in the integrand.',
+      blocks: [I(`${wrap(fT)}${BS},dx`), `${BS}text{Let } u = ${gT}`], text: `integral of ${f}, u=${g}`,
+    });
     const gp = await norm(`diff(${g},x)`);
-    steps.push({ title: 'Differentiate u', note: 'du/dx = u′, so dx = du / u′ (or du = u′ dx).', blocks: [`${BS}frac{du}{dx} = ${await texOf(gp)} ${BS}Rightarrow dx = ${BS}frac{du}{${wrap(await texOf(gp))}}`], text: `du/dx=${gp}` });
+    const gpT = tidy(await texOf(gp));
+    steps.push({ title: 'Differentiate u', note: 'From du/dx = u′ we get du = u′ dx, so dx = du / u′.', blocks: [`${BS}frac{du}{dx} = ${gpT}`, `du = ${wrap(gpT)}${BS},dx ${BS}quad ${BS}Rightarrow ${BS}quad dx = ${BS}frac{du}{${wrap(gpT)}}`], text: `du/dx=${gp}` });
     const sols = listItems((await giac(`solve(u=${g},x)`)).trim()).filter((q) => q && !/error/i.test(q));
-    let h = null, used = '';
+    let h = null;
     for (const s of sols) {
       const xs = await norm(s.replace(/^x=/, ''));
       const cand = await norm(`simplify(subst((${f})/(${gp}),x=${xs}))`);
-      if (!/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(cand)) { h = cand; used = xs; break; }
+      if (!/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(cand)) { h = cand; break; }
     }
     if (h === null) throw new Error('That substitution does not remove all the x from the integral. Try a different u (usually the inside of a bracket, a power or an exponent).');
-    steps.push({ title: 'Rewrite the integral in terms of u', note: 'Replace u′dx by du and every remaining x by its expression in u. Every x must disappear.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${BS}int ${await texOf(h)}${BS},du`], text: `integral becomes ${h} du` });
+    const hT = tidy(await texOf(h));
+    const fu = withU(rawF, rawU);
+    if (fu) {
+      steps.push({
+        title: 'Substitute for u and dx', note: 'Replace the expression by u and dx by du / u′. Whatever x is left must cancel.',
+        blocks: [lines([I(`${wrap(fT)}${BS},dx`), `&= ${I(`${wrap(tidy(await texOf(fu)))}${BS}cdot ${BS}frac{du}{${wrap(gpT)}}`)}`, `&= ${I(`${hT}${BS},du`)}`])], text: `integral becomes ${h} du`,
+      });
+    } else {
+      steps.push({ title: 'Rewrite the integral in terms of u', note: 'Replace u′dx by du and every remaining x by its expression in u. Every x must disappear.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${BS}int ${hT}${BS},du`], text: `integral becomes ${h} du` });
+    }
     let uLo = '', uHi = '';
     if (definite) {
       uLo = await norm(`subst(${g},x=${lo})`); uHi = await norm(`subst(${g},x=${hi})`);
-      steps.push({ title: 'Change the limits', note: 'Because the variable changes, the limits change too: use u = g(x).', blocks: [`x = ${await texOf(lo)} ${BS}Rightarrow u = ${await texOf(uLo)},${BS}quad x = ${await texOf(hi)} ${BS}Rightarrow u = ${await texOf(uHi)}`], text: `limits ${uLo} to ${uHi}` });
+      steps.push({
+        title: 'Change the limits', note: 'Because the variable changes, the limits change too: u = g(x) at each limit. (Then there is no need to put x back.)',
+        blocks: [lines([`x = ${loT} ${BS}quad &${BS}Rightarrow ${BS}quad u = ${await texOf(uLo)}`, `x = ${hiT} ${BS}quad &${BS}Rightarrow ${BS}quad u = ${await texOf(uHi)}`])], text: `limits ${uLo} to ${uHi}`,
+      });
     }
     const Fu = await dint(h, 'u');
-    steps.push({ title: 'Integrate with respect to u', blocks: [definite ? `${BS}int_{${await texOf(uLo)}}^{${await texOf(uHi)}} ${await texOf(h)}${BS},du = ${BS}left[${await texOf(Fu)}${BS}right]_{${await texOf(uLo)}}^{${await texOf(uHi)}}` : `${BS}int ${await texOf(h)}${BS},du = ${await texOf(Fu)} + C`], text: `F(u)=${Fu}` });
+    const FuT = tidy(await texOf(Fu));
+    const uLoT = definite ? await texOf(uLo) : '', uHiT = definite ? await texOf(uHi) : '';
+    steps.push({ title: 'Integrate with respect to u', blocks: [definite ? `${I(`${hT}${BS},du`, uLoT, uHiT)} = ${BS}left[${FuT}${BS}right]_{${uLoT}}^{${uHiT}}` : `${BS}int ${hT}${BS},du = ${FuT} + C`], text: `F(u)=${Fu}` });
     if (definite) {
       const val = await norm(`subst(${Fu},u=${uHi})-(subst(${Fu},u=${uLo}))`);
       const chk = await norm(`integrate(${f},x,${lo},${hi})`);
@@ -197,34 +229,95 @@ async function integSub(v) {
       steps.push({ title: 'Check', blocks: [okLine(isZ(await norm(`simplify((${val})-(${chk}))`)) || Math.abs((await numOf(val)) - (await numOf(chk))) < 1e-8)], text: 'check ok' });
       return steps;
     }
-    const back = await norm(`subst(${Fu},u=${g})`);
-    steps.push({ title: 'Put x back', note: 'Replace u by g(x) so that the answer is in terms of x.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${await texOf(back)} + C`)}`], text: `F(x) = ${back} + C` });
-    const ok = await sameFn(`diff(${back},x)`, f);
+    // put x back WITHOUT letting the CAS expand the bracket again: (x^2+1)^4/4, not a long polynomial
+    const backRaw = String(await giac(`subst(${Fu},u=(${rawU}))`)).trim();
+    const backT = tidy(await texOf(backRaw));
+    steps.push({ title: 'Put x back', note: 'Replace u by g(x) so that the answer is in terms of x.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${backT} + C`)}`], text: `F(x) = ${backRaw} + C` });
+    const ok = await sameFn(`diff(${backRaw},x)`, f);
     steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
     return steps;
   });
 }
 
 // ---- by parts -------------------------------------------------------------------------------------------------------------------------------------------
+/** the u for a second round: the polynomial factor, with the exponential / trig factor left as dv; null if not of that shape */
+async function nextU(expr) {
+  const m = expr.match(/(exp|sin|cos)\(([^()]*)\)/);
+  if (!m) return null;
+  const poly = await norm(`simplify((${expr})/(${m[0]}))`);
+  const deg = await norm(`degree(${poly},x)`);
+  return /^\d+$/.test(deg) && Number(deg) >= 1 && !/exp|sin|cos|ln/.test(poly) ? poly : null;
+}
+/** the terms of an integrand that is a sum of standard terms a·x^n, a·e^(kx), a·sin(kx), a·cos(kx); null otherwise */
+async function standardTerms(expr) {
+  const ex = String(await giac(`expand(${expr})`)).trim();
+  const ast = parseGiac(ex);
+  if (!ast) return null;
+  const out = [];
+  for (const t of terms(ast)) {
+    const g = await norm(t.sign < 0 ? `-(${printGiac(t.n)})` : printGiac(t.n));
+    if (!(await classify(g))) return null;
+    out.push(g);
+  }
+  return out;
+}
+
 async function integParts(v) {
   return inRadians(async () => {
-    const f = await norm(E(v.f)), u = await norm(E(v.u));
-    const [fT, uT] = await Promise.all([f, u].map(texOf));
+    const rawF = E(v.f).trim();
+    const f = await norm(rawF);
+    const fT = tidy(await texOf(rawF));
     const steps = [];
-    steps.push({ title: 'The integral and the choice of u', note: 'Choose u by LIATE: Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential (the first in the list is u).', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${BS}int u${BS},dv`, `u = ${uT}`], text: `u=${u}` });
-    const dv = await norm(`simplify((${f})/(${u}))`);
-    const du = await norm(`diff(${u},x)`);
-    const vv = await dint(dv);
-    steps.push({ title: 'Find du and v', blocks: [`dv = ${await texOf(dv)}${BS},dx ${BS}Rightarrow v = ${BS}int ${await texOf(dv)}${BS},dx = ${await texOf(vv)}`, `du = ${await texOf(du)}${BS},dx`], text: `du=${du}, v=${vv}` });
-    steps.push({ title: 'The by-parts formula', note: '∫u dv = uv − ∫v du', blocks: [`${BS}int u${BS},dv = uv - ${BS}int v${BS},du = ${wrap(uT)}${BS}cdot ${wrap(await texOf(vv))} - ${BS}int ${wrap(await texOf(vv))}${BS}cdot ${wrap(await texOf(du))}${BS},dx`], text: 'uv - integral of v du' });
-    const vdu = await norm(`simplify((${vv})*(${du}))`);
-    const second = await dint(vdu);
-    steps.push({ title: 'Integrate the remaining integral', note: 'If it is still a product, use parts again.', blocks: [`${BS}int ${await texOf(vdu)}${BS},dx = ${await texOf(second)}`], text: `second integral ${second}` });
-    const total = await norm(`(${u})*(${vv})-(${second})`);
-    const whole = await dint(f);
-    steps.push({ title: 'The answer', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${await texOf(await norm(`factor(${total})`))} + C`)}`], text: `F(x) = ${total} + C` });
+    const pieces = [];                     // u·v pieces of the answer, with the sign they carry
+    let integrand = f, u = await norm(E(v.u)), uRaw = E(v.u).trim(), sign = 1, round = 0, remainder = null;
+    for (;;) {
+      round++;
+      const uT = tidy(await texOf(uRaw));
+      const dv = await norm(`simplify((${integrand})/(${u}))`);
+      const du = await norm(`diff(${u},x)`);
+      const vv = await dint(dv);
+      const dvT = tidy(await texOf(dv)), duT = tidy(await texOf(du)), vT = tidy(await texOf(vv));
+      const head = round === 1 ? '' : ' (again)';
+      const intT = round === 1 ? `${BS}int ${wrap(fT)}${BS},dx` : `${BS}int ${wrap(tidy(await texOf(integrand)))}${BS},dx`;
+      steps.push({
+        title: `Choose u and dv${head}`, note: round === 1 ? 'Choose u by LIATE: Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential (the first in the list is u). Everything else, with dx, is dv.' : 'The remaining integral is still a product, so use parts again: the polynomial factor is u.',
+        blocks: [lines([intT, `u &= ${uT} ${BS}qquad dv = ${dvT}${BS},dx`])], text: `u=${u}, dv=${dv}`,
+      });
+      steps.push({
+        title: `Differentiate u and integrate dv${head}`, blocks: [lines([`du &= ${duT}${BS},dx`, `v &= ${BS}int ${wrap(dvT)}${BS},dx = ${vT}`])], text: `du=${du}, v=${vv}`,
+      });
+      const vdu = await norm(`simplify((${vv})*(${du}))`);
+      const vduT = tidy(await texOf(vdu));
+      const uvT = tidy(await texOf(`(${uRaw})*(${vv})`));
+      pieces.push({ s: sign, tex: uvT, expr: `(${u})*(${vv})` });
+      steps.push({
+        title: `Apply  ∫u dv = uv − ∫v du${head}`, blocks: [lines([`${intT} &= uv - ${BS}int v${BS},du`, `&= ${uvT} - ${BS}int ${vduT}${BS},dx`])], text: 'uv - integral of v du',
+      });
+      remainder = await standardTerms(vdu);
+      integrand = vdu;
+      if (remainder || round >= 3) break;
+      const u2 = await nextU(vdu);
+      if (!u2) { remainder = null; break; }
+      u = u2; uRaw = u2; sign = -sign;
+    }
+    // the last integral is a standard one
+    const second = await dint(integrand);
+    const rows = [];
+    if (remainder) for (const g of remainder) { const { row } = await termRow(g, await dint(g)); rows.push(row); }
+    else rows.push(`${BS}int ${tidy(await texOf(integrand))}${BS},dx &= ${tidy(await texOf(second))}`);
+    steps.push({ title: 'Integrate the remaining integral', note: 'It is now a standard integral.', blocks: [lines(rows)], text: `second integral ${second}` });
+    // assemble:  Σ ± u v   ± second   (the last integral carries the sign opposite to the last piece)
+    const parts = [...pieces, { s: -pieces[pieces.length - 1].s, tex: tidy(await texOf(second)), expr: `(${second})` }];
+    const longT = parts.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${wrap(p.tex)}`).join(' ').trim();
+    const total = await norm(parts.map((p) => `${p.s < 0 ? '-' : '+'}(${p.expr})`).join(''));
+    const fac = await norm(`factor(${total})`);
+    const facT = tidy(await texOf(fac));
+    const sameForm = facT.replace(/\s/g, '') === longT.replace(/\s/g, '');
+    steps.push({
+      title: 'The answer', note: 'Put the pieces together and add C. Take out the common factor if you wish.',
+      blocks: [lines([`${BS}int ${wrap(fT)}${BS},dx &= ${longT} + C`, ...(sameForm ? [] : [`&= ${color(GREEN, `${facT} + C`)}`])])], text: `F(x) = ${total} + C`,
+    });
     const ok = await sameFn(`diff(${total},x)`, f);
-    void whole;
     steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
     return steps;
   });
@@ -485,7 +578,7 @@ export const SPECS = {
 export const TESTS = [
   ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
-  ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }],
+  ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
   ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
   ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }],
