@@ -171,29 +171,101 @@ async function limit(v) {
 }
 
 // ---- continuity ------------------------------------------------------------------------------------------------------------------------
+// The idea taught: f is continuous at a point when three things agree: the left-hand limit, the right-hand limit and the value f(a).
+// Two or three pieces; an unknown constant k can be found at a join.
 async function continuity(v) {
   return inRadians(async () => {
-    const f1 = await norm(E(v.f1)), f2 = await norm(E(v.f2));
-    const a = await norm(E(v.a));
-    const unknown = (v.k || '').trim() ? (v.k || '').trim() : /(^|[^A-Za-z_])k([^A-Za-z_]|$)/.test(`${f1}${f2}`) ? 'k' : '';
-    const [f1T, f2T, aT] = await Promise.all([f1, f2, a].map(texOf));
+    const pieces = [await norm(E(v.f1)), await norm(E(v.f2))];
+    const joins = [await norm(E(v.a))];
+    if ((v.f3 || '').trim() && (v.b || '').trim()) { pieces.push(await norm(E(v.f3))); joins.push(await norm(E(v.b))); }
+    // does the join point belong to the piece on its left or on its right?
+    const owner = [v.ina === 'f1' ? 0 : 1, v.inb === 'f2' ? 1 : 2];
+    const unknown = (v.k || '').trim() ? (v.k || '').trim() : /(^|[^A-Za-z_])k([^A-Za-z_]|$)/.test(pieces.join(' ')) ? 'k' : '';
+    const T = async (g) => cdotOff(await texOf(g));
+    const [pT, jT] = [await Promise.all(pieces.map(T)), await Promise.all(joins.map(T))];
     const steps = [];
-    steps.push({ title: 'The function', note: 'A function defined in two pieces is continuous at x = a when the left-hand limit, the right-hand limit and f(a) are all equal.', blocks: [`f(x) = ${BS}begin{cases}${f1T} & x < ${aT} ${BS}${BS} ${f2T} & x ${BS}ge ${aT}${BS}end{cases}`], text: `f = ${f1} for x<${a}, ${f2} for x>=${a}` });
-    const L = await norm(`limit(${f1},x,${a},-1)`), R = await norm(`limit(${f2},x,${a},1)`), val = await norm(`subst(${f2},x=${a})`);
-    steps.push({ title: 'The one-sided limits and f(a)', blocks: [`${BS}lim_{x ${BS}to ${aT}^{-}} f(x) = ${await texOf(L)}`, `${BS}lim_{x ${BS}to ${aT}^{+}} f(x) = ${await texOf(R)}`, `f(${aT}) = ${await texOf(val)}`], text: `left ${L}, right ${R}, f(a)=${val}` });
-    if (unknown) {
-      const eq = await norm(`normal((${L})-(${R}))`);
-      const sol = listItems((await giac(`solve(${eq}=0,${unknown})`)).trim()).filter((q) => q && !/error/i.test(q));
-      const ks = [];
-      for (const s of sol) ks.push(await norm(s.replace(new RegExp(`^${unknown}=`), '')));
-      steps.push({ title: `Choose ${unknown} so that the function is continuous`, note: 'Make the left-hand limit equal to the right-hand limit and solve.', blocks: [`${await texOf(L)} = ${await texOf(R)}`, ks.length ? `${unknown} = ${color(GREEN, (await Promise.all(ks.map(texOf))).join(`${BS}quad ${text('or')}${BS}quad `))}` : text('no value of the constant makes it continuous')], text: ks.length ? ks.map((q) => `${unknown}=${q}`).join(' or ') : 'none' });
-      return steps;
+
+    // 1. the function
+    const cond = (i) => {                                              // the condition on piece i
+      const lo = i === 0 ? null : { x: jT[i - 1], inc: owner[i - 1] === i };
+      const hi = i === pieces.length - 1 ? null : { x: jT[i], inc: owner[i] === i };
+      const l = lo ? `${lo.x} ${lo.inc ? BS + 'le' : '<'} x` : '';
+      const h = hi ? `x ${hi.inc ? BS + 'le' : '<'} ${hi.x}` : '';
+      return lo && hi ? `${l} ${hi.inc ? BS + 'le' : '<'} ${hi.x}` : lo ? l : h;
+    };
+    steps.push({
+      title: 'The function', goal: `f(x)`,
+      note: 'A function defined in pieces can break where one piece ends and the next begins. Each join has to be tested.',
+      blocks: [`f(x) = ${BS}begin{cases}${pT.map((t, i) => `${t} & ${cond(i)}`).join(` ${BS}${BS} `)}${BS}end{cases}`], text: `f in ${pieces.length} pieces`,
+    });
+    steps.push({
+      title: 'What "continuous" means', link: 'To test a join, compare what the function does just before it, just after it, and at it.',
+      note: 'f is continuous at x = a when the left-hand limit, the right-hand limit and f(a) are all equal.',
+      blocks: [`${BS}lim_{x ${BS}to a^{-}} f(x) = ${BS}lim_{x ${BS}to a^{+}} f(x) = f(a)`], text: 'three things agree',
+    });
+
+    // 2. each join
+    const results = [];
+    let kSol = null;
+    for (let j = 0; j < joins.length; j++) {
+      const aJ = joins[j], aT = jT[j];
+      const left = pieces[j], right = pieces[j + 1], atP = pieces[owner[j]];
+      const oneSide = async (expr, side, name) => {
+        const lim = (await giac(`limit(${expr},x,${aJ},${side === 'left' ? -1 : 1})`)).trim();
+        const direct = (await giac(`subst(${expr},x=${aJ})`)).trim();
+        const okDirect = !/undef|inf|error/i.test(direct) && direct;
+        steps.push({
+          title: `${name}: x → ${plainP(aJ)}${side === 'left' ? '⁻' : '⁺'}`,
+          link: side === 'left' ? 'Just before the join the function is given by the left piece.' : 'Just after the join the function is given by the right piece.',
+          blocks: [`${BS}lim_{x ${BS}to ${aT}^{${side === 'left' ? '-' : '+'}}} ${wrap(await T(expr))} = ${okDirect ? `${atX(await T(expr), aT)} = ` : ''}${color(GREEN, await limTex(await norm(lim)))}`],
+          text: `${name} limit ${lim}`,
+        });
+        if (!okDirect) {
+          // the working for the limit (factorise, conjugate, ...): the limit wizard's own steps
+          const sub = await limit({ f: expr, a: aJ, side });
+          const at = sub.findIndex((st) => /direct substitution/i.test(st.title));
+          steps[steps.length - 1].blocks.unshift(text('Direct substitution gives 0/0: work on the fraction first.'));
+          for (const st of sub.slice(at + 1, sub.length - 2)) steps.push({ ...st, title: `${name}: ${st.title}`, widget: undefined });
+        }
+        return await norm(lim);
+      };
+      const L = await oneSide(left, 'left', `Left-hand limit at x = ${plainP(aJ)}`);
+      const R = await oneSide(right, 'right', `Right-hand limit at x = ${plainP(aJ)}`);
+      const val = await norm(`subst(${atP},x=${aJ})`);
+      steps.push({
+        title: `The value f(${plainP(aJ)})`, link: `At the join itself the function takes the value of the piece that includes x = ${plainP(aJ)}.`,
+        blocks: [`f(${aT}) = ${atX(await T(atP), aT)} = ${color(GREEN, await limTex(val))}`], text: `f(a)=${val}`,
+      });
+      const unk = unknown && (hasSym(L, unknown) || hasSym(R, unknown) || hasSym(val, unknown));
+      if (unk && !kSol) {
+        // two of the three are equal: make the third equal too
+        const eq = await norm(`normal((${L})-(${R}))`);
+        let sol = listItems((await giac(`solve(${eq}=0,${unknown})`)).trim()).filter((q) => q && !/error/i.test(q));
+        if (!sol.length) sol = listItems((await giac(`solve((${R})-(${val})=0,${unknown})`)).trim()).filter((q) => q && !/error/i.test(q));
+        const ks = [];
+        for (const q of sol) ks.push(await norm(q.replace(new RegExp(`^${unknown}=`), '')));
+        steps.push({
+          title: `Choose ${unknown} so that f is continuous at x = ${plainP(aJ)}`, link: 'All three must be equal. Make the left-hand limit equal to the right-hand limit (and f(a)), and solve.',
+          blocks: [`${await T(L)} = ${await T(R)}${isZ(await norm(`(${R})-(${val})`)) || hasSym(val, unknown) ? '' : ` = ${await T(val)}`}`, ks.length ? `${unknown} = ${color(GREEN, (await Promise.all(ks.map(T))).join(`${BS}quad ${text('or')}${BS}quad `))}` : text('no value of the constant makes it continuous')],
+          text: ks.length ? ks.map((q) => `${unknown}=${q}`).join(' or ') : 'none',
+        });
+        if (ks.length) kSol = ks[0];
+        results.push({ aJ, L, R, val, solved: true });
+      } else {
+        const Lv = kSol ? await norm(`subst(${L},${unknown}=${kSol})`) : L, Rv = kSol ? await norm(`subst(${R},${unknown}=${kSol})`) : R, vv = kSol ? await norm(`subst(${val},${unknown}=${kSol})`) : val;
+        const same = isZ(await norm(`simplify((${Lv})-(${Rv}))`)) && isZ(await norm(`simplify((${Rv})-(${vv}))`));
+        steps.push({
+          title: `Compare at x = ${plainP(aJ)}`, link: 'Are the three values equal?',
+          blocks: [`${await limTex(Lv)} ${isZ(await norm(`(${Lv})-(${Rv})`)) ? '=' : BS + 'neq'} ${await limTex(Rv)} ${isZ(await norm(`(${Rv})-(${vv})`)) ? '=' : BS + 'neq'} ${await limTex(vv)}`, same ? `${text(`left = right = f(${plainP(aJ)}), so f is continuous at x = ${plainP(aJ)} `)}${color(GREEN, BS + 'checkmark')}` : text(`The values are not all equal, so f is not continuous at x = ${plainP(aJ)}.`)],
+          text: same ? 'continuous' : 'not continuous',
+        });
+        results.push({ aJ, L, R, val, same });
+      }
     }
-    const same = isZ(await norm(`(${L})-(${R})`)) && isZ(await norm(`(${R})-(${val})`));
-    steps.push({ title: 'Conclusion', blocks: [same ? `${text('left limit = right limit = f(a), so f is continuous at x = ')}${aT} ${color(GREEN, BS + 'checkmark')}` : `${text('The values are not all equal, so f is not continuous at x = ')}${aT}`], text: same ? 'continuous' : 'not continuous' });
     return steps;
   });
 }
+const hasSym = (g, k) => new RegExp(`(^|[^A-Za-z_])${k}([^A-Za-z_]|$)`).test(g);
 
 // ---- derivative with the rules --------------------------------------------------------------------------------------------------------
 const PRIME = { sin: (u) => `cos(${u})`, cos: (u) => `-sin(${u})`, tan: (u) => `1/cos(${u})^2`, exp: (u) => `exp(${u})`, ln: (u) => `1/(${u})`, sqrt: (u) => `1/(2*sqrt(${u}))`, asin: (u) => `1/sqrt(1-(${u})^2)`, acos: (u) => `-1/sqrt(1-(${u})^2)`, atan: (u) => `1/(1+(${u})^2)`, sinh: (u) => `cosh(${u})`, cosh: (u) => `sinh(${u})`, tanh: (u) => `1-tanh(${u})^2`, log10: (u) => `1/((${u})*ln(10))`, abs: (u) => `(${u})/abs(${u})` };
@@ -788,12 +860,26 @@ export const SPECS = {
     build: limit,
   },
   continuity: {
-    title: 'Continuity of a function in two pieces',
-    intro: 'Left-hand limit, right-hand limit and f(a) at the join; or find the constant k that makes the function continuous.',
-    fields: [expr('f1', 'f(x) for x < a', 'x^2 + k'), expr('f2', 'f(x) for x ≥ a', '3x - 1'), expr('a', 'a =', '2'), opt(expr('k', 'Constant to find (optional)', 'k'))],
-    example: { f1: 'x^2+k', f2: '3*x-1', a: '2' },
+    title: 'Continuity of a function in pieces',
+    intro: 'Tests each join of a function defined in two or three pieces: the left-hand limit, the right-hand limit and the value f(a), with the working for any limit that is 0/0; or finds the constant k that makes the function continuous.',
+    fields: [
+      expr('f1', 'First piece  f(x) =', 'x^2 + k'), expr('a', 'Join at x = a', '0'), expr('f2', 'Second piece  f(x) =', '3x - 1'),
+      sel('ina', 'x = a belongs to', [['f2', 'the second piece (x ≥ a)'], ['f1', 'the first piece (x ≤ a)']], 'f2'),
+      opt(expr('b', 'Second join at x = b  (optional)', '3')), opt(expr('f3', 'Third piece  f(x) =  (optional)', 'x + 4')),
+      sel('inb', 'x = b belongs to', [['f3', 'the third piece (x ≥ b)'], ['f2', 'the second piece (x ≤ b)']], 'f3'),
+      opt(expr('k', 'Constant to find (optional)', 'k')),
+    ],
+    examples: [
+      { f1: 'x^2+2*x+5', a: '0', f2: '3*exp(x)+k', ina: 'f2', b: '', f3: '', inb: 'f3', k: 'k' },
+      { f1: 'exp(-x)+k', a: '0', f2: '(1-sqrt(1+x))/x', ina: 'f1', b: '3', f3: '(x^2-4*x+3)/(x-3)', inb: 'f2', k: 'k' },
+      { f1: 'x^2+k', a: '2', f2: '3*x-1', ina: 'f2', b: '', f3: '', inb: 'f3', k: 'k' },
+      { f1: '(x^2-4)/(x-2)', a: '2', f2: '4', ina: 'f2', b: '', f3: '', inb: 'f3', k: '' },
+      { f1: 'sin(x)/x', a: '0', f2: '1', ina: 'f2', b: '', f3: '', inb: 'f3', k: '' },
+      { f1: 'x+1', a: '1', f2: '3-x', ina: 'f2', b: '', f3: '', inb: 'f3', k: '' },
+    ],
     build: continuity,
   },
+
   deriv: {
     title: 'Differentiation  (rules)',
     intro: 'Finds dy/dx term by term: the sum is split, simple terms use the power rule, and every other term gets its own working (product, quotient, chain, exponential, logarithmic, trigonometric rules), then the derivatives are collected.',
@@ -884,7 +970,7 @@ export const SPECS = {
 export const TESTS = [
   ['limit', { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }], ['limit', { f: '(sqrt(x+1)-1)/x', a: '0', side: 'both' }], ['limit', { f: '(3*x^2+1)/(2*x^2-x)', a: 'inf', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }],
   ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: '(x^2-9)/abs(x-3)', a: '3', side: 'both' }], ['limit', { f: 'abs(x)/x', a: '0', side: 'both' }], ['limit', { f: 'abs(x-2)/(x-2)', a: '2', side: 'right' }], ['limit', { f: '3/(2*x)-3/(2*x*sqrt(1+x))', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
-  ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }],
+  ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }], ['continuity', { f1: 'x^2+2*x+5', a: '0', f2: '3*exp(x)+k', ina: 'f2', k: 'k' }], ['continuity', { f1: 'exp(-x)+k', a: '0', f2: '(1-sqrt(1+x))/x', ina: 'f1', b: '3', f3: '(x^2-4*x+3)/(x-3)', inb: 'f2', k: 'k' }], ['continuity', { f1: '(x^2-4)/(x-2)', a: '2', f2: '4', ina: 'f2', k: '' }], ['continuity', { f1: 'x+1', a: '1', f2: '3-x', ina: 'f2', k: '' }],
   ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
   ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicit', { eq: 'x^2+x*y+y^2=3', x0: '', y0: '', second: 'yes' }], ['implicitstat', { eq: 'x^2+x*y+y^2=3' }], ['implicitstat', { eq: 'x^2+y^2-4*x+6*y-3=0' }], ['implicitstat', { eq: 'x^2/4+y^2=1' }], ['implicitstat', { eq: 'x^3+y^3=3*x*y' }], ['implicitstat', { eq: 'x^2+2*x*y+3*y^2=6' }], ['implicittn', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['tangent', { f: 'x*exp(x)', a: '0' }], ['tangent', { f: 'ln(x)/x', a: '1' }], ['tangent', { f: 'sin(x)+cos(x)', a: 'pi/4' }], ['stationary', { f: 'x^4-4*x^3' }], ['stationary', { f: 'x+4/x' }], ['stationary', { f: 'x*exp(-x)' }], ['implicittn', { eq: 'x^2+y^2=25', x0: '5', y0: '0' }], ['implicittn', { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' }], ['implicittn', { eq: 'y^2=4*x', x0: '1', y0: '2' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
   ['parametricdiff', { x: 'cos(t)', y: 'sin(t)', t0: 'pi/4' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '2' }], ['parametricdiff', { x: 'exp(t)', y: 'exp(-t)', t0: '0' }], ['deriv', { f: 'sin(x)/x' }], ['deriv', { f: 'exp(x^2)*cos(x)' }], ['deriv', { f: 'tan(2*x)+1/x^2' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: 'x^2*ln(x)' }], ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }], ['firstprinciples', { f: 'sqrt(x)' }], ['firstprinciples', { f: 'sin(x)' }], ['firstprinciples', { f: 'cos(2*x)' }], ['firstprinciples', { f: '1/(x+1)' }], ['firstprinciples', { f: 'sqrt(2*x+1)' }], ['firstprinciples', { f: 'x/(x+1)' }], ['firstprinciples', { f: '1/x^2' }], ['firstprinciples', { f: '3*x^2-5*x+2' }],

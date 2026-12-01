@@ -50,6 +50,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Area between curves, taught from the strip**: the region is drawn first, the limits come from where the curves meet (checked, so a false root is dropped), a thin strip is explained (height = upper − lower, width dx), the upper curve is tested in each part (the curves may cross, as with x³ and x, and the region is then split), and each integral is worked with the full definite-integral working. Seven examples.
 
+- **Continuity of a function in two or three pieces**: starts from what "continuous" means (the left-hand limit, the right-hand limit and f(a) agree), then tests each join in turn. Each one-sided limit is shown (with the factorising or conjugate working when the fraction is 0/0, taken from the limit wizard), then f(a), then either finds the constant k or compares the three values. You say which piece the join point belongs to. Both the specimen-style question (find k) and the Kelantan one (find k, then test the second join) work.
+
 ### Fixed
 
 - **Powers of trigonometric functions were drawn wrongly** in many wizards: sin²x showed as sin with a hat over the 2 (Giac's LaTeX used an accent instead of a power). They now show as sin²x.
