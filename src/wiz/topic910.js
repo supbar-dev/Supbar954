@@ -1,5 +1,5 @@
 // Topics 9 and 10: integration (standard integrals, substitution, by parts, definite integrals, area, volume of revolution)
-// and first-order and second-order differential equations.
+// and the separable, linear and substitution differential equations (the first-order ones in the syllabus; see de.js).
 import {
   BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms,
 } from './common.js';
@@ -588,32 +588,6 @@ async function volume(v) {
 }
 
 // ---- differential equations ---------------------------------------------------------------------------------------------------------------------------------------------
-const cx = async (m) => (await texOf(await norm(`(${m})*x`))).replace(/([\da-z}])\s*\\cdot\s*(?=[a-z])/g, '$1 ');
-async function de2nd(v) {
-  return inRadians(async () => {
-    const a = await norm(E(v.a)), b = await norm(E(v.b)), c = await norm(E(v.c));
-    if (isZ(a)) throw new Error('a must not be 0.');
-    const [aT, bT, cT] = await Promise.all([a, b, c].map(texOf));
-    const steps = [];
-    steps.push({ title: 'The equation', blocks: [`${wrap(aT)}y'' + ${wrap(bT)}y' + ${wrap(cT)}y = 0`], text: `${a}y''+${b}y'+${c}y=0` });
-    steps.push({ title: 'The auxiliary equation', note: 'Try y = e^{mx}: then y′ = m e^{mx}, y″ = m² e^{mx}, and e^{mx} ≠ 0 can be divided out.', blocks: [`${wrap(aT)}m^{2} + ${wrap(bT)}m + ${wrap(cT)} = 0`], text: 'auxiliary equation' });
-    const D = await norm(`(${b})^2-4*(${a})*(${c})`), sg = await norm(`sign(${D})`);
-    steps.push({ title: 'The discriminant', note: 'D > 0: two real roots.  D = 0: equal roots.  D < 0: complex roots.', blocks: [`D = b^{2} - 4ac = ${await texOf(D)} ${BS}Rightarrow ${text(sg === '1' ? 'two different real roots' : sg === '0' ? 'one repeated root' : 'a pair of complex roots')}`], text: `D=${D}` });
-    const roots = listItems((await giac(`solve(${a}*m^2+${b}*m+${c}=0,m)`)).trim()).map((q) => q.replace(/^m=/, ''));
-    const rs = await Promise.all(roots.map(norm));
-    let gen;
-    if (sg === '1') { gen = `y = A e^{${await cx(rs[0])}} + B e^{${await cx(rs[1])}}`; steps.push({ title: 'The roots', blocks: [`m_{1} = ${await texOf(rs[0])},${BS}quad m_{2} = ${await texOf(rs[1])}`], text: `m=${rs.join(', ')}` }); }
-    else if (sg === '0') { gen = `y = (A + Bx) e^{${await cx(rs[0])}}`; steps.push({ title: 'The repeated root', blocks: [`m = ${await texOf(rs[0])}`], text: `m=${rs[0]}` }); }
-    else {
-      const al = await norm(`-(${b})/(2*(${a}))`), be = await norm(`sqrt(-(${D}))/(2*abs(${a}))`);
-      gen = `y = ${isZ(al) ? '' : `e^{${await cx(al)}}`}(A${BS}cos(${await cx(be)}) + B${BS}sin(${await cx(be)}))`;
-      steps.push({ title: 'The complex roots  α ± iβ', blocks: [`m = ${await texOf(al)} ${BS}pm ${await texOf(be)}i,${BS}quad ${BS}alpha = ${await texOf(al)},${BS}quad ${BS}beta = ${await texOf(be)}`], text: `alpha=${al}, beta=${be}` });
-    }
-    steps.push({ title: 'The general solution', note: sg === '1' ? 'y = A e^{m₁x} + B e^{m₂x}' : sg === '0' ? 'y = (A + Bx) e^{mx}' : 'y = e^{αx}(A cos βx + B sin βx)', blocks: [color(GREEN, gen)], text: gen });
-    return steps;
-  });
-}
-
 // ---- rational integrands: partial fractions, then integrate each fraction ----------------------------------------------------------------
 /** rename x to the variable v inside LaTeX (not inside \text{...}) */
 const relabel = (t, v) => (v === 'x' ? t : t.replace(/,dx/g, `,d${v}`).split(/(\\text\{[^}]*\})/).map((seg, i) => (i % 2 ? seg : seg.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, `$1${v}`))).join(''));
@@ -904,13 +878,6 @@ export const SPECS = {
     ],
     build: deSub,
   },
-  de2: {
-    title: 'Second-order equation  (a y″ + b y′ + c y = 0)',
-    intro: 'The auxiliary equation, the type of roots and the general solution.',
-    fields: [expr('a', 'a =', '1'), expr('b', 'b =', '-3'), expr('c', 'c =', '2')],
-    examples: [{ a: '1', b: '-3', c: '2' }, { a: '1', b: '-2', c: '1' }, { a: '1', b: '2', c: '5' }, { a: '4', b: '0', c: '9' }, { a: '2', b: '3', c: '-2' }, { a: '1', b: '0', c: '-4' }],
-    build: de2nd,
-  },
 };
 
 export const TESTS = [
@@ -924,5 +891,4 @@ export const TESTS = [
   ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }], ['delin', { p: '2', q: '4*x', x0: '0', y0: '1' }], ['delin', { p: '1/x', q: '3*x', x0: '', y0: '' }], ['delin', { p: '-2*x', q: 'x', x0: '0', y0: '1' }],
   ['desep', { rhs: 'y*(1-y)', x0: '0', y0: '1/2' }], ['desep', { rhs: 'y/x', x0: '1', y0: '3' }], ['desep', { rhs: 'cos(x)*y', x0: '', y0: '' }], ['desep', { rhs: '2*x*(1+y^2)', x0: '', y0: '' }], ['desep', { rhs: 'x/y', x0: '1', y0: '2' }], ['desep', { rhs: '3*y', x0: '', y0: '' }],
   ['desub', { rhs: '(x+y)/x', sub: 'y/x', x0: '1', y0: '2' }], ['desub', { rhs: '(x+y)^2', sub: 'x+y', x0: '0', y0: '0' }], ['desub', { rhs: 'x*y^2-y', sub: '1/y', x0: '', y0: '' }], ['desub', { rhs: '(x^2+y^2)/(x*y)', sub: 'y/x', x0: '', y0: '' }],
-  ['de2', { a: '1', b: '-3', c: '2' }], ['de2', { a: '1', b: '-2', c: '1' }], ['de2', { a: '1', b: '2', c: '5' }],
 ];
