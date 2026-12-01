@@ -10,7 +10,30 @@ export const text = (t) => String(t).split(/([≠≥≤⇒→×·])/).filter((p)
 export const wrap = (t) => (/[+\-]/.test(t) ? `${BS}left(${t}${BS}right)` : t);
 export const isRat = (e) => /^-?\d+(\/\d+)?$/.test(e);
 export const isZ = (e) => e === '0';
-export const E = (s) => preprocess(String(s));
+/** the e^x key gives e^(u) / e^u: write it as exp(u) so every wizard meets one form */
+export function expForm(s) {
+  let out = '', i = 0;
+  while (i < s.length) {
+    const m = /(^|[^A-Za-z_0-9.])e\^/.exec(s.slice(i));
+    if (!m) { out += s.slice(i); break; }
+    const at = i + m.index + m[1].length;          // position of the 'e'
+    out += s.slice(i, at);
+    let j = at + 2, arg;
+    if (s[j] === '(') {
+      let depth = 0, k = j;
+      for (; k < s.length; k++) { if (s[k] === '(') depth++; else if (s[k] === ')' && --depth === 0) break; }
+      if (k >= s.length) { out += s.slice(at); break; }          // unbalanced: leave it to the parser
+      arg = s.slice(j + 1, k); j = k + 1;
+    } else {
+      const w = /^-?[A-Za-z0-9.]+/.exec(s.slice(j));
+      if (!w) { out += 'e^'; i = at + 2; continue; }
+      arg = w[0]; j += w[0].length;
+    }
+    out += `exp(${expForm(arg)})`; i = j;
+  }
+  return out;
+}
+export const E = (s) => expForm(preprocess(String(s)));
 export const splitTop = (str) => { const out = []; let d = 0, cur = ''; for (const ch of str) { if ('([{'.includes(ch)) d++; if (')]}'.includes(ch)) d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
 export const listItems = (s) => { const m = String(s).trim().replace(/^list/, ''); return m.startsWith('[') ? splitTop(m.slice(1, -1)).map((x) => x.trim()).filter(Boolean) : [m]; };
 export const subTex = (tex, v, by) => tex.replace(new RegExp(`(?<![A-Za-z\\\\])${v}(?![A-Za-z])`, 'g'), `${BS}left(${by}${BS}right)`);

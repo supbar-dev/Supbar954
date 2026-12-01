@@ -336,7 +336,7 @@ export const SPECS = {
     intro: 'Eliminates the parameter, finds dy/dx and d²y/dx² and draws the curve.',
     fields: [expr('x', 'x =', 't^2'), expr('y', 'y =', '2t'), opt(expr('t0', 't from (optional)', '-3')), opt(expr('t1', 't to (optional)', '3'))],
     example: { x: 't^2', y: '2t' },
-    build: parametric,
+    build: (v) => inRadians(() => parametric(v)),
   },
   polarcurve: {
     title: 'Polar curve  r = f(θ)',

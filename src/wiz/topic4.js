@@ -139,10 +139,13 @@ async function cxDeMoivre(v) {
     const ang = await inRadians(async () => norm(`((${p.th})+2*${k}*pi)/${n}`));
     const val = await inRadians(async () => norm(`(${rho})*(cos(${ang})+i*sin(${ang}))`));
     const [ra, rb] = await reim(val);
-    const [an, bn] = await Promise.all([ra, rb].map(numOf));
+    const [an, bn] = await inRadians(async () => Promise.all([ra, rb].map(numOf)));   // sin(pi/20) must be read in radians
     pts.push([an, bn]);
-    outs.push(`${await norm(`evalf(${ra})`)}+${await norm(`evalf(${rb})`)}i`);
-    rows.push(`z_{${k}} &= ${await texOf(rho) === '1' ? '' : wrap(await texOf(rho))}${BS}left(${BS}cos ${wrap(await texOf(ang))} + i${BS}sin ${wrap(await texOf(ang))}${BS}right) ${BS}approx ${color(GREEN, `${fix(an, 4)} ${bn < 0 ? '-' : '+'} ${fix(Math.abs(bn), 4)}i`)}`);
+    outs.push(`${ra}+(${rb})i`);
+    const exT = await abi(ra, rb), dec = `${fix(an, 4)} ${bn < 0 ? '-' : '+'} ${fix(Math.abs(bn), 4)}i`;
+    // exact form first; with the decimal when it has a surd; decimal only when it still contains cos / sin
+    const shown = /cos|sin/.test(`${ra} ${rb}`) || exT.length > 40 ? `${BS}approx ${dec}` : /sqrt|pi/.test(`${ra} ${rb}`) ? `${exT} ${BS}approx ${dec}` : exT;
+    rows.push(`z_{${k}} &= ${await texOf(rho) === '1' ? '' : wrap(await texOf(rho))}${BS}left(${BS}cos ${wrap(await texOf(ang))} + i${BS}sin ${wrap(await texOf(ang))}${BS}right) = ${color(GREEN, shown)}`);
   }
   steps.push({ title: `The ${n} roots`, note: 'The roots are equally spaced around a circle: the angle between neighbours is 2π/n.', blocks: [lines(rows)], text: outs.join('; ') });
   const rN = pts.length ? Math.hypot(pts[0][0], pts[0][1]) : 1;
@@ -156,7 +159,7 @@ async function cxDeMoivre(v) {
     }),
     text: 'Argand diagram of the roots',
   });
-  const chk = await numOf(`abs(subst(${'z^' + n}-(${z}),z=${pts[0][0]}+${pts[0][1]}*i))`);
+  const chk = await inRadians(async () => numOf(`abs(subst(${'z^' + n}-(${z}),z=${pts[0][0]}+${pts[0][1]}*i))`));
   steps.push({ title: 'Check', note: 'Raising the first root to the power n gives back w.', blocks: [Math.abs(chk) < 1e-6 ? `${text('(z')}_{0})^{${n}} = w ${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: Math.abs(chk) < 1e-6 ? 'check ok' : 'check failed' });
   return steps;
 }
@@ -216,6 +219,6 @@ export const SPECS = {
 export const TESTS = [
   ['cxarith', { op: 'add', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'mul', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'div', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'sub', z: '5*i', w: '2' }],
   ['cxpolar', { z: '-1+sqrt(3)*i' }], ['cxpolar', { z: '3-3*i' }], ['cxpolar', { z: '-2' }], ['cxpolar', { z: '4*i' }],
-  ['cxdemoivre', { mode: 'pow', z: '1+i', n: '8' }], ['cxdemoivre', { mode: 'pow', z: 'sqrt(3)+i', n: '6' }], ['cxdemoivre', { mode: 'roots', z: '8', n: '3' }], ['cxdemoivre', { mode: 'roots', z: '-1+sqrt(3)*i', n: '4' }],
+  ['cxdemoivre', { mode: 'pow', z: '1+i', n: '8' }], ['cxdemoivre', { mode: 'pow', z: 'sqrt(3)+i', n: '6' }], ['cxdemoivre', { mode: 'roots', z: '8', n: '3' }], ['cxdemoivre', { mode: 'roots', z: '1+i', n: '5' }], ['cxdemoivre', { mode: 'roots', z: '-1+sqrt(3)*i', n: '4' }],
   ['cxsqrt', { z: '3+4*i' }], ['cxsqrt', { z: '-5+12*i' }], ['cxsqrt', { z: '-4' }],
 ];

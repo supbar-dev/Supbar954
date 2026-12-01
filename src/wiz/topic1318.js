@@ -47,7 +47,7 @@ async function prob2(v) {
   if (pab < -1e-12 || pab > Math.min(pa, pb) + 1e-12) throw new Error('These probabilities are not consistent (P(A ∩ B) must be between 0 and the smaller of P(A), P(B)).');
   const un = pa + pb - pab;
   steps.push({ title: 'The union', note: 'Addition rule: P(A ∪ B) = P(A) + P(B) − P(A ∩ B).', blocks: [`P(A${BS}cup B) = ${r(pa)} + ${r(pb)} - ${r(pab)} = ${ans(r(un))}`, `P(A${BS}cup B)' = 1 - ${r(un)} = ${r(1 - un)}`], text: `P(AuB)=${un}` });
-  steps.push({ title: 'Conditional probabilities', note: 'P(A | B) = P(A ∩ B) ÷ P(B).', blocks: [`P(A${BS}mid B) = ${BS}frac{${r(pab)}}{${r(pb)}} = ${ans(r(pab / pb))}`, `P(B${BS}mid A) = ${BS}frac{${r(pab)}}{${r(pa)}} = ${ans(r(pab / pa))}`], text: `P(A|B)=${pab / pb}` });
+  steps.push({ title: 'Conditional probabilities', note: 'P(A | B) = P(A ∩ B) ÷ P(B).', blocks: [`P(A${BS}mid B) = ${BS}frac{${r(pab)}}{${r(pb)}} = ${ans(r(pab / pb))}`, `P(B${BS}mid A) = ${BS}frac{${r(pab)}}{${r(pa)}} = ${ans(r(pab / pa))}`], text: `P(A|B)=${r(pab / pb)}` });
   const ind = Math.abs(pab - pa * pb) < 1e-9;
   steps.push({ title: 'Independent?', note: 'A and B are independent exactly when P(A ∩ B) = P(A)P(B).', blocks: [`P(A)P(B) = ${r(pa * pb)},${BS}quad P(A${BS}cap B) = ${r(pab)} ${BS}Rightarrow ${text(ind ? 'independent' : 'not independent')}`, pab === 0 ? text('mutually exclusive (and so not independent unless one has probability 0)') : ' '].filter((x) => x.trim()), text: ind ? 'independent' : 'not independent' });
   return steps;
@@ -161,7 +161,7 @@ async function normalDist(v) {
   else { a = await num(v.a); lab = `P(X > ${r(a)})`; }
   const za = Number.isFinite(a) ? (a - mu) / sd : -Infinity, zb = Number.isFinite(b) ? (b - mu) / sd : Infinity;
   const zl = Number.isFinite(za) ? `${r(za, 4)} < ` : '', zr = Number.isFinite(zb) ? ` < ${r(zb, 4)}` : '';
-  steps.push({ title: 'Standardise', blocks: [`${lab} = P(${zl}Z${zr})`], text: `z from ${za} to ${zb}` });
+  steps.push({ title: 'Standardise', blocks: [`${lab} = P(${zl}Z${zr})`], text: `z from ${Number.isFinite(za) ? r(za) : '-∞'} to ${Number.isFinite(zb) ? r(zb) : '∞'}` });
   const pa = Number.isFinite(za) ? S.pnorm(za) : 0, pb = Number.isFinite(zb) ? S.pnorm(zb) : 1, area = pb - pa;
   steps.push({ title: 'Use the standard normal  Φ', note: 'Φ(z) = P(Z < z). Area between = Φ(upper) − Φ(lower); P(Z > z) = 1 − Φ(z).', blocks: [`${lab} = ${Number.isFinite(zb) ? `${BS}Phi(${r(zb, 4)}) = ${r(pb, 5)}` : '1'}${Number.isFinite(za) ? ` - ${BS}Phi(${r(za, 4)}) = ${r(pb, 5)} - ${r(pa, 5)}` : ''} = ${ans(r(area, 5))}`], text: `${lab}=${area}` });
   steps.push({ title: 'Graph', note: 'The shaded area is the probability.', blocks: [`${lab} = ${r(area, 4)}`], widget: bell(mu, sd, a, b, Number.isFinite(a) ? a : -1e9, Number.isFinite(b) ? b : 1e9, 'N'), text: 'graph' });

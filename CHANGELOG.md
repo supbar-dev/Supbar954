@@ -10,6 +10,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ### Changed
 
+- **Audit fixes**: the parametric wizard now works in radians (x = 3cos t, y = 2sin t gave 'no Cartesian equation' in Deg mode; dy/dx would also have been wrong); every wizard reads e^x typed with the keypad as exp(x) (the series wizard refused `e^(x) sin x`); probability and normal-distribution history text no longer shows float noise or 'Infinity'; the series estimate/integral history text shows decimals. The Area and Volume wizards are not blocked by the new 'not a standard integral' message.
+- **De Moivre roots show exact values** (for example −1 + √3 i, with the decimal beside it); roots with no tidy exact form show the decimal only. Fixed: for angles such as π/20 the decimals were worked out in degrees (1 + i, n = 5 gave a wrong first root and 'check failed').
 - **3D graphs follow the school picture**: x runs left/right, y up/down and z forward/backward (toward you); the floor grid is the x-z plane. Planes are drawn as a rectangle lying in the plane, not the cut through the axes box. Buttons: Front (x-y), Top (x-z), Side (y-z).
 - **Fixed**: the Standard integrals and Definite integral wizards now say so when the integrand is not a standard integral (for example x e^x) instead of showing a misleading working; the technique advisor recognises e^x typed with the e^x key (it recommended nothing for x e^x). The wizard tiles are now all one size.
 - **Fixed**: the angles with the axes in the vector-line wizard were converted to degrees twice (2020.5 instead of 35.3).

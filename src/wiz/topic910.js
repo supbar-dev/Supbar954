@@ -504,7 +504,7 @@ async function defInt(v) {
     const w = await termWork(rawF, f, fT, [aT, bT]);
     let FT = w.sumTex, Fraw = w.sumRaw;
     const ri = !w.allStandard && (await rationalParts(f)) ? await rationalIntegral(f, 'x') : null;
-    if (!w.allStandard && !ri) throw new Error(notStandard(rawF));
+    if (!w.allStandard && !ri && v.strict) throw new Error(notStandard(rawF));   // only the Definite integral wizard is strict; area and volume call this too
     if (ri) {
       if (ri.kind !== 'quad') steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: 'rational function' });
       steps.push(...ri.steps);
@@ -1059,7 +1059,7 @@ export const SPECS = {
       { f: 'x^2+1', a: '0', b: '3' }, { f: '3*x^2-4*x+5+2/x', a: '1', b: '2' }, { f: 'exp(2*x)+cos(x)', a: '0', b: 'pi/2' }, { f: '1/(x^2-1)', a: '2', b: '3' }, { f: '(x+1)^2', a: '-1', b: '2' }, { f: 'sin(x)', a: '0', b: 'pi' }, { f: '(2*x-4)/(x^2-2*x+5)', a: '1', b: '3' },
     ],
     board: true,
-    build: async (v) => withLinks(await defInt(v)),
+    build: async (v) => withLinks(await defInt({ ...v, strict: true })),
   },
   area: {
     title: 'Area between curves',
