@@ -30,6 +30,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Differentiation from first principles, worked for each kind of function**: polynomials (expand f(x + h)), fractions such as 1/x, 1/(x + 1) and x/(x + 1) (common denominator, expand the top, cancel h), square roots (multiply by the conjugate, cancel h), and sin or cos of kx (compound-angle formula, then the standard limits). Before, every function went through the polynomial steps, which does not work for these. Functions outside these kinds (exponential, logarithmic) get a clear message. Ten examples on the Example button.
 
+- **Tangent and normal now read the same everywhere**: y = f(x), F(x, y) = 0 and parametric curves all show the formula, the numbers in, the expanded line and the answer, for the tangent and for the normal (with a vertical or horizontal tangent handled). Parametric differentiation also shows the gradient with the value of t put in. More examples (parametric: six, plain differentiation: ten).
+
 ### Fixed
 
 - **Examples such as ln(x)/x were read as ln of the fraction x/x** (and sin(x)/x as sin of x/x) when the Example button, or a wizard that opens another one, filled the box. They are now read as the function divided by x. All 234 typed examples in the wizards were checked: each one now means what it says.

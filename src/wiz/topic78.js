@@ -438,26 +438,7 @@ async function implicit(v) {
           : [`${BS}frac{dy}{dx} = ${dydxT}`, `m = ${BS}left.${BS}frac{dy}{dx}${BS}right|_{(${x0T},${y0T})} = ${atXY(dydxT)} = ${color(GREEN, await T(m))}`],
         text: `m=${m}`,
       });
-      if (vertical) {
-        steps.push({ title: 'The tangent', link: 'A vertical line through the point has the equation x = constant.', blocks: [color(GREEN, `x = ${x0T}`)], text: 'tangent vertical' });
-        steps.push({ title: 'The normal', link: 'The normal is perpendicular to a vertical tangent, so it is horizontal.', blocks: [color(GREEN, `y = ${y0T}`)], text: 'normal horizontal' });
-      } else {
-        const mT = await T(m);
-        const mx = await norm(`expand((${m})*(x-(${x0})))`), tang = await norm(`expand((${m})*(x-(${x0}))+(${y0}))`);
-        steps.push({
-          title: 'The tangent', link: `A line through (${plainP(x0)}, ${plainP(y0)}) with gradient m has the equation y − y₁ = m(x − x₁).`,
-          blocks: [`y - y_{1} = m(x - x_{1})`, `y - ${wrap(y0T)} = ${wrap(mT)}(x - ${wrap(x0T)})`, `y - ${wrap(y0T)} = ${await T(mx)}`, color(GREEN, `y = ${await T(tang)}`)], text: `tangent y=${tang}`,
-        });
-        if (isZ(m)) steps.push({ title: 'The normal', link: 'The gradient is 0, so the tangent is horizontal and the normal is vertical.', blocks: [color(GREEN, `x = ${x0T}`)], text: `normal x=${x0}` });
-        else {
-          const nm = await norm(`-1/(${m})`), nmT = await T(nm);
-          const nx = await norm(`expand((${nm})*(x-(${x0})))`), norml = await norm(`expand((${nm})*(x-(${x0}))+(${y0}))`);
-          steps.push({
-            title: 'The normal', link: 'The normal is perpendicular to the tangent, so the two gradients multiply to −1: m × m_normal = −1.',
-            blocks: [`m_{normal} = -${BS}frac{1}{m} = -${BS}frac{1}{${wrap(mT)}} = ${nmT}`, `y - ${wrap(y0T)} = ${wrap(nmT)}(x - ${wrap(x0T)})`, `y - ${wrap(y0T)} = ${await T(nx)}`, color(GREEN, `y = ${await T(norml)}`)], text: `normal y=${norml}`,
-          });
-        }
-      }
+      steps.push(...(await tnLines(x0, y0, m)).steps);
     }
     return steps;
   });
@@ -511,14 +492,11 @@ async function parametricDiff(v) {
         steps.push({ title: 'The tangent and the normal', note: isZ(dyt) ? 'Both dx/dt and dy/dt are 0 here, so the gradient is not defined by this method.' : 'dx/dt = 0 and dy/dt ≠ 0: the tangent is vertical and the normal is horizontal.', blocks: isZ(dyt) ? [text('No tangent can be found from dy/dx here.')] : [color(GREEN, `x = ${x0T}`) + `${BS}quad ${text('(tangent)')}`, color(GREEN, `y = ${y0T}`) + `${BS}quad ${text('(normal)')}`], text: 'vertical tangent' });
       } else {
         const m = await norm(`(${dyt})/(${dxt})`), mT = await texOf(m);
-        const tang = await norm(`expand((${m})*(x-(${x0}))+(${y0}))`);
-        steps.push({ title: 'The gradient and the tangent', note: 'y − y₁ = m(x − x₁)', blocks: [`m = ${BS}frac{dy/dt}{dx/dt} = ${color(GREEN, mT)}`, `y - ${wrap(y0T)} = ${wrap(mT)}(x - ${wrap(x0T)}) ${BS}Rightarrow ${color(GREEN, `y = ${await texOf(tang)}`)}`], text: `m=${m}, tangent y=${tang}` });
-        if (isZ(m)) steps.push({ title: 'The normal', note: 'The tangent is horizontal, so the normal is vertical.', blocks: [color(GREEN, `x = ${x0T}`)], text: `normal x=${x0}` });
-        else {
-          const nm = await norm(`-1/(${m})`), nT = await texOf(nm);
-          const norml = await norm(`expand((${nm})*(x-(${x0}))+(${y0}))`);
-          steps.push({ title: 'The normal', note: 'The normal is perpendicular to the tangent: its gradient is −1/m.', blocks: [`m_{normal} = -${BS}frac{1}{${wrap(mT)}} = ${nT}`, `y - ${wrap(y0T)} = ${wrap(nT)}(x - ${wrap(x0T)}) ${BS}Rightarrow ${color(GREEN, `y = ${await texOf(norml)}`)}`], text: `normal y=${norml}` });
-        }
+        steps.push({
+          title: 'The gradient at this point', link: 'The gradient of the tangent is dy/dx = (dy/dt) ÷ (dx/dt), now with the value of t put in.',
+          blocks: [`m = ${BS}frac{dy/dt}{dx/dt} = ${BS}frac{${await texOf(dyt)}}{${await texOf(dxt)}} = ${color(GREEN, mT)}`], text: `m=${m}`,
+        });
+        steps.push(...(await tnLines(x0, y0, m)).steps);
       }
     }
     // check against the CAS: d/dt(y) / d/dt(x)
@@ -608,6 +586,34 @@ async function diffRouter(v) {
   return steps;
 }
 
+// ---- the tangent and the normal at a point, from the gradient m: used by y = f(x), F(x, y) = 0 and parametric curves ---------------------------
+/** [tangent step, normal step] for the point (x0, y0) and gradient m (Giac text; "undef"/inf means a vertical tangent) -> { steps, tang, norml } */
+async function tnLines(x0, y0, m) {
+  const T = async (g) => cdotOff(await texOf(g));
+  const [x0T, y0T] = [await T(x0), await T(y0)];
+  const P = `(${plainA(x0)}, ${plainA(y0)})`;
+  const steps = [];
+  if (/undef|inf/.test(m)) {
+    steps.push({ title: 'The tangent', link: 'The gradient is not defined, so the tangent is vertical: a vertical line has the equation x = constant.', blocks: [color(GREEN, `x = ${x0T}`)], text: 'tangent vertical' });
+    steps.push({ title: 'The normal', link: 'The normal is perpendicular to a vertical tangent, so it is horizontal.', blocks: [color(GREEN, `y = ${y0T}`)], text: 'normal horizontal' });
+    return { steps, tang: null, norml: null };
+  }
+  const mT = await T(m);
+  const mx = await norm(`expand((${m})*(x-(${x0})))`), tang = await norm(`expand((${m})*(x-(${x0}))+(${y0}))`);
+  steps.push({
+    title: 'The tangent', link: `A line through ${P} with gradient m has the equation y − y₁ = m(x − x₁).`,
+    blocks: [`y - y_{1} = m(x - x_{1})`, `y - ${wrap(y0T)} = ${wrap(mT)}(x - ${wrap(x0T)})`, `y - ${wrap(y0T)} = ${await T(mx)}`, color(GREEN, `y = ${await T(tang)}`)], text: `tangent y=${tang}`,
+  });
+  if (isZ(m)) { steps.push({ title: 'The normal', link: 'The gradient is 0, so the tangent is horizontal and the normal is vertical.', blocks: [color(GREEN, `x = ${x0T}`)], text: `normal x=${x0}` }); return { steps, tang, norml: null }; }
+  const nm = await norm(`-1/(${m})`), nmT = await T(nm);
+  const nx = await norm(`expand((${nm})*(x-(${x0})))`), norml = await norm(`expand((${nm})*(x-(${x0}))+(${y0}))`);
+  steps.push({
+    title: 'The normal', link: 'The normal is perpendicular to the tangent, so the two gradients multiply to −1: m × m_normal = −1.',
+    blocks: [`m_{normal} = -${BS}frac{1}{m} = -${BS}frac{1}{${wrap(mT)}} = ${nmT}`, `y - ${wrap(y0T)} = ${wrap(nmT)}(x - ${wrap(x0T)})`, `y - ${wrap(y0T)} = ${await T(nx)}`, color(GREEN, `y = ${await T(norml)}`)], text: `normal y=${norml}`,
+  });
+  return { steps, tang, norml };
+}
+
 // ---- tangent and normal to y = f(x) -------------------------------------------------------------------------------------------------------------
 async function tangentNormal(v) {
   return inRadians(async () => {
@@ -631,24 +637,9 @@ async function tangentNormal(v) {
       title: 'The gradient of the tangent', link: 'The gradient of the tangent at P is dy/dx there: put x = ' + plainA(a) + ' into dy/dx.',
       blocks: [`${BS}frac{dy}{dx} = ${dT}`, `m = ${BS}left.${BS}frac{dy}{dx}${BS}right|_{x=${aT}} = ${atX(dT, aT)} = ${color(GREEN, mT)}`], text: `m=${m}`,
     });
-    const mx = await norm(`expand((${m})*(x-(${a})))`);
-    const tang = await norm(`expand((${m})*(x-(${a}))+(${y0}))`);
-    const mxT = await T(mx), tangT = await T(tang);
-    steps.push({
-      title: 'The tangent', link: `A line through P(${plainA(a)}, ${plainA(y0)}) with gradient m has the equation y − y₁ = m(x − x₁).`,
-      blocks: [`y - y_{1} = m(x - x_{1})`, `y - ${wrap(y0T)} = ${wrap(mT)}(x - ${wrap(aT)})`, `y - ${wrap(y0T)} = ${mxT}`, color(GREEN, `y = ${tangT}`)], text: `tangent y=${tang}`,
-    });
-    let norml;
-    if (isZ(m)) { norml = null; steps.push({ title: 'The normal', link: 'The gradient is 0, so the tangent is horizontal and the normal is vertical.', blocks: [color(GREEN, `x = ${aT}`)], text: `normal x=${a}` }); }
-    else {
-      const nm = await norm(`-1/(${m})`), nmT = await T(nm);
-      const nx = await norm(`expand((${nm})*(x-(${a})))`);
-      norml = await norm(`expand((${nm})*(x-(${a}))+(${y0}))`);
-      steps.push({
-        title: 'The normal', link: 'The normal is perpendicular to the tangent, so the two gradients multiply to −1: m × m_normal = −1.',
-        blocks: [`m_{normal} = -${BS}frac{1}{m} = -${BS}frac{1}{${wrap(mT)}} = ${nmT}`, `y - ${wrap(y0T)} = ${wrap(nmT)}(x - ${wrap(aT)})`, `y - ${wrap(y0T)} = ${await T(nx)}`, color(GREEN, `y = ${await T(norml)}`)], text: `normal y=${norml}`,
-      });
-    }
+    const tn = await tnLines(a, y0, m);
+    steps.push(...tn.steps);
+    const tang = tn.tang, norml = tn.norml;
     const [an, yn, mn] = await Promise.all([a, y0, m].map(numOf));
     if ([an, yn, mn].every(Number.isFinite)) {
       const ff = toFunction(f, 'x'), tf = toFunction(tang, 'x');
@@ -757,7 +748,10 @@ export const SPECS = {
     title: 'Differentiation  (rules)',
     intro: 'Finds dy/dx term by term: the sum is split, simple terms use the power rule, and every other term gets its own working (product, quotient, chain, exponential, logarithmic, trigonometric rules), then the derivatives are collected.',
     fields: [expr('f', 'y =', 'x^2 sin(3x)', 'e.g. x^3 e^(2x),  (x^2+1)/(x-1),  ln(1 + x^2),  sqrt(1 - x^2)')],
-    example: { f: '3*x^2*sin(2*x) - 4*x + 1/x' },
+    examples: [
+      { f: '3*x^2*sin(2*x) - 4*x + 1/x' }, { f: 'x^3*exp(2*x)' }, { f: '(x^2+1)/(x-1)' }, { f: 'ln(1+x^2)' }, { f: 'sqrt(1-x^2)' },
+      { f: 'x^2*ln(x)' }, { f: 'exp(x^2)*cos(x)' }, { f: 'tan(2*x)+1/x^2' }, { f: '(2*x+1)^5' }, { f: 'sin(x)/x' },
+    ],
     build: deriv,
   },
   diffrouter: {
@@ -772,7 +766,10 @@ export const SPECS = {
     title: 'Parametric differentiation',
     intro: 'dy/dx = (dy/dt) ÷ (dx/dt), with dx/dt and dy/dt worked out term by term; optionally d²y/dx² and the tangent and normal at a value of t.',
     fields: [expr('x', 'x =', 't^2', 'in terms of t'), expr('y', 'y =', 't^3 - 3t', 'in terms of t'), opt(expr('t0', 'Value of t for a point (optional)', '2')), sel('second', 'Also find d²y/dx²?', [['no', 'No'], ['yes', 'Yes']], 'no')],
-    example: { x: 't^2', y: 't^3-3*t', t0: '2' },
+    examples: [
+      { x: 't^2', y: 't^3-3*t', t0: '2' }, { x: '3*t', y: 't^2', t0: '1' }, { x: 'cos(t)', y: 'sin(t)', t0: 'pi/4' }, { x: 't+1/t', y: 't-1/t', t0: '2' },
+      { x: 'exp(t)', y: 'exp(-t)', t0: '0' }, { x: 't^2', y: '2*t', t0: '1' },
+    ],
     build: parametricDiff,
   },
   implicit: {
@@ -831,7 +828,7 @@ export const TESTS = [
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }],
   ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],
   ['implicit', { eq: 'x^2+y^2=25', x0: '3', y0: '4' }], ['implicittn', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['tangent', { f: 'x*exp(x)', a: '0' }], ['tangent', { f: 'ln(x)/x', a: '1' }], ['tangent', { f: 'sin(x)+cos(x)', a: 'pi/4' }], ['stationary', { f: 'x^4-4*x^3' }], ['stationary', { f: 'x+4/x' }], ['stationary', { f: 'x*exp(-x)' }], ['implicittn', { eq: 'x^2+y^2=25', x0: '5', y0: '0' }], ['implicittn', { eq: 'x^3+y^3=9*x*y', x0: '2', y0: '4' }], ['implicittn', { eq: 'y^2=4*x', x0: '1', y0: '2' }], ['implicit', { eq: 'x*y+y^2=x^3', x0: '', y0: '' }],
-  ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }], ['firstprinciples', { f: 'sqrt(x)' }], ['firstprinciples', { f: 'sin(x)' }], ['firstprinciples', { f: 'cos(2*x)' }], ['firstprinciples', { f: '1/(x+1)' }], ['firstprinciples', { f: 'sqrt(2*x+1)' }], ['firstprinciples', { f: 'x/(x+1)' }], ['firstprinciples', { f: '1/x^2' }], ['firstprinciples', { f: '3*x^2-5*x+2' }],
+  ['parametricdiff', { x: 'cos(t)', y: 'sin(t)', t0: 'pi/4' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '2' }], ['parametricdiff', { x: 'exp(t)', y: 'exp(-t)', t0: '0' }], ['deriv', { f: 'sin(x)/x' }], ['deriv', { f: 'exp(x^2)*cos(x)' }], ['deriv', { f: 'tan(2*x)+1/x^2' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: 'x^2*ln(x)' }], ['firstprinciples', { f: 'x^3-2*x' }], ['firstprinciples', { f: '1/x' }], ['firstprinciples', { f: 'sqrt(x)' }], ['firstprinciples', { f: 'sin(x)' }], ['firstprinciples', { f: 'cos(2*x)' }], ['firstprinciples', { f: '1/(x+1)' }], ['firstprinciples', { f: 'sqrt(2*x+1)' }], ['firstprinciples', { f: 'x/(x+1)' }], ['firstprinciples', { f: '1/x^2' }], ['firstprinciples', { f: '3*x^2-5*x+2' }],
   ['tangent', { f: 'x^3-3*x+1', a: '2' }], ['tangent', { f: 'x^2-4*x+3', a: '2' }],
   ['stationary', { f: 'x^3-3*x+1' }], ['stationary', { f: 'x^4-2*x^2' }], ['stationary', { f: 'x^3' }],
 ];
