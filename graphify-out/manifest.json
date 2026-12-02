@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "src/stepwizards.js": {
-    "mtime": 1796173369.491835,
-    "seen": 1796173406.7284327,
-    "ast_hash": "2db1ff99fe8e10f48281b5b25a7eb114",
+    "mtime": 1796174456.8369222,
+    "seen": 1796174684.3194885,
+    "ast_hash": "9ed173576d332ef8d9bd226398e8cdfe",
     "semantic_hash": ""
   },
   "src/tofn.js": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "NOTES.md": {
-    "mtime": 1796171676.1439004,
-    "seen": 1796171679.3205516,
-    "ast_hash": "8666de9303452c66ccc16ef426c9e668",
+    "mtime": 1796178310.987151,
+    "seen": 1796178335.1683369,
+    "ast_hash": "e3a46590cde5e0eee9b3ff6ea7bd10d0",
     "semantic_hash": ""
   },
   "index.html": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "src/wiz/autoseries.js": {
-    "mtime": 1796172874.2257276,
-    "seen": 1796172888.9030495,
-    "ast_hash": "454225b1edcc5009f8bae93bfb64869d",
+    "mtime": 1796173917.5253901,
+    "seen": 1796173937.76061,
+    "ast_hash": "ab6c73e7805fd3d23701b787ab963b30",
     "semantic_hash": ""
   },
   "src/wiz/de.js": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796173404.1646707,
-    "seen": 1796173406.7284327,
-    "ast_hash": "64adec30dc363f7adf04b72a6bdd6e1d",
+    "mtime": 1796174681.4910223,
+    "seen": 1796174684.3194885,
+    "ast_hash": "d6b5642cdf18b869b890b1facccbe6c7",
     "semantic_hash": ""
   },
   "README.md": {
@@ -387,6 +387,12 @@
     "mtime": 1796171545.402099,
     "seen": 1796171679.3205516,
     "ast_hash": "b0f00709f701fd84912f5482e72752f0",
+    "semantic_hash": ""
+  },
+  "src/wiz/macrel.js": {
+    "mtime": 1796174653.2036583,
+    "seen": 1796174684.3194885,
+    "ast_hash": "b48e699a34bd0643d58ae9bddb48baaf",
     "semantic_hash": ""
   },
   "package-lock.json": {

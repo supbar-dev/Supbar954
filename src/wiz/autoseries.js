@@ -9,6 +9,14 @@ const hasX = (t) => /(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(t);
 const bad = (t) => /undef|infinity|error|\?/i.test(t);
 const cdotOff = (t) => t.replace(/([\da-z}])\s*\\cdot\s*(?=[a-z(]|\\left\()/g, '$1 ');
 const T = async (g) => cdotOff(await texOf(g));
+const negT = (t) => (t.startsWith(`${BS}frac{-`) ? `-${BS}frac{${t.slice(`${BS}frac{-`.length)}` : t);          // minus one over six becomes minus one sixth
+/** u as tidy LaTeX: -x/2 as minus x over 2 */
+const uTex = async (g) => {
+  const n = await norm(`numer(${g})`), d = await norm(`denom(${g})`);
+  if (d === '1' || /undef|error/i.test(n + d)) return negT(await T(g));
+  const nT = await T(n), neg = nT.startsWith('-');
+  return `${neg ? '-' : ''}${BS}frac{${neg ? nT.slice(1) : nT}}{${await T(d)}}`;
+};
 const strip = (n) => (n.t === 'paren' ? strip(n.x) : n);
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = (k) => String(k).split('').map((c) => SUP[c] || c).join('');
@@ -164,7 +172,7 @@ export async function autoSeries(v) {
       const res = await scale(res0, await norm(`(${b0})^(${q})`));
       const uG = await norm(`(${printGiac(baseNode)})/(${b0})-1`);
       used.push({ key: 'bin', uG, argG: printGiac(baseNode), q });
-      events.push({ kind: 'std', key: 'bin', u: w, res, uG, q, b0, lhsT: `${BS}left(${await T(await norm(printGiac(baseNode)))}${BS}right)^{${await T(await norm(q))}}` });
+      events.push({ kind: 'std', key: 'bin', u: w, res, uG, q, b0, baseT: await T(await norm(printGiac(baseNode))), lhsT: `${BS}left(${await T(await norm(printGiac(baseNode)))}${BS}right)^{${await T(await norm(q))}}` });
       return res;
     };
     /** 1 / (denominator node) as a series: write the denominator as d0 (1 + w), then use (1 + w)^(-1) */
@@ -177,7 +185,7 @@ export async function autoSeries(v) {
       const res = await scale(res0, await norm(`1/(${d0})`));
       const uG = await norm(`(${printGiac(denNode)})/(${d0})-1`);
       used.push({ key: 'bin', uG, argG: printGiac(denNode), q: '-1', recip: true });
-      events.push({ kind: 'std', key: 'bin', u: w, res, uG, q: '-1', b0: d0, recip: true, lhsT: `${BS}frac{1}{${await T(await norm(printGiac(denNode)))}}` });
+      events.push({ kind: 'std', key: 'bin', u: w, res, uG, q: '-1', b0: d0, recip: true, baseT: await T(await norm(printGiac(denNode))), lhsT: `${BS}frac{1}{${await T(await norm(printGiac(denNode)))}}` });
       return res;
     };
 
@@ -200,7 +208,7 @@ export async function autoSeries(v) {
     });
 
     // put u into the standard series: first with the brackets, then with each power of u worked out
-    const substWork = async (ev, uT) => {
+    const substWork = async (ev, uT, lhs = ev.lhsT) => {
       const m = ev.u.findIndex((c) => !isZ(c));                    // the lowest power of x in u
       if (m < 1) return [];
       const cf = ev.key === 'bin' ? binCoef(ev.q) : STD[ev.key].coef;
@@ -217,26 +225,64 @@ export async function autoSeries(v) {
       for (const { k, c } of terms) {
         const neg = c.startsWith('-'), ca = neg ? await norm(c.slice(1)) : c;
         const fac = ev.key === 'ln' ? String(k) : ev.key === 'bin' ? null : `${k}!`;       // the denominator of the standard term
-        let a, b;
+        let a, b, flip = false;
         if (k === 0) { a = '1'; b = '1'; }
         else {
           const pw = await norm(`expand((${ev.uG})^${k})`);
-          const pwT = await T(pw);
+          let pwT = negT(await T(pw));
+          if (pwT.startsWith('-') && !/[+-]/.test(pwT.slice(1))) { pwT = pwT.slice(1); flip = true; }          // a negative single term: absorb its sign
           if ((pwT.match(/[+-]/g) || []).length > 3) okB = false;
           const num = k === 1 ? uw : `${uw}^{${k}}`, numB = k === 1 ? pwT : wrap2(pwT);
           if (fac && fac !== '1' && fac !== '1!') { a = `${BS}frac{${num}}{${fac}}`; b = `${BS}frac{${pwT}}{${ev.key === 'ln' ? k : FACT(k)}}`; }       // k! worked out in the second line
           else if (fac) { a = num; b = pwT; }
           else { const cT = await T(ca); a = `${ca === '1' ? '' : `${cT}${BS}cdot `}${num}`; b = `${ca === '1' ? '' : `${cT}${BS}cdot `}${numB}`; }
         }
-        const sg = (arr, t) => arr.push({ neg, t });
-        sg(A, a); sg(B, b);
+        A.push({ neg, t: a }); B.push({ neg: flip ? !neg : neg, t: b });
       }
       const join = (arr) => arr.map((x, i) => (i === 0 ? (x.neg ? '-' : '') + x.t : `${x.neg ? '-' : '+'} ${x.t}`)).join(' ');
-      const out = [`${ev.lhsT} = ${join(A)} + ${BS}cdots`];
+      const out = [`${lhs} = ${join(A)} + ${BS}cdots`];
       if (okB) out.push(`= ${join(B)} + ${BS}cdots`);
       return out;
     };
     const wrap2 = (t) => (/[+-]/.test(t) ? `${BS}left(${t}${BS}right)` : t);
+
+    // the product of two series, one power of x at a time: x^k comes from x^i in the first series meeting x^(k-i) in the second
+    const productRows = async (a, b, res) => {
+      const one = async (c, k) => seriesTex([...Array(k).fill('0'), c], false);               // the single term  c x^k
+      const par = (t) => (/^-|\+| - /.test(t) ? `${BS}left(${t}${BS}right)` : t);
+      const rows = [];
+      const top = Math.min(N, res.length - 1);
+      for (let k = 0; k <= top; k++) {
+        const pairs = [];
+        for (let i = 0; i <= k; i++) {
+          const j = k - i;
+          if (i < a.length && j < b.length && !isZ(a[i]) && !isZ(b[j])) pairs.push([i, j]);
+        }
+        if (!pairs.length) continue;
+        const prods = [], vals = [];
+        for (const [i, j] of pairs) {
+          prods.push(`${par(await one(a[i], i))}${BS}cdot ${par(await one(b[j], j))}`);
+          vals.push(await norm(`(${a[i]})*(${b[j]})`));
+        }
+        const negFrac = (t) => (t.startsWith(`${BS}frac{-`) ? `-${BS}frac{${t.slice(`${BS}frac{-`.length)}` : t);        // -1 over 6 becomes minus 1 over 6
+        const sumT = (await Promise.all(vals.map((c) => T(c)))).map(negFrac).map((t, n) => (n === 0 ? t : /^-/.test(t) ? ` - ${t.slice(1)}` : ` + ${t}`)).join('');
+        const resT = isZ(res[k]) ? '0' : await one(res[k], k);
+        rows.push(`${BS}text{the }x^{${k}}${BS}text{ terms:}${BS};&${prods.join(' + ')}`);
+        rows.push(`&${BS}quad = ${pairs.length > 1 || k > 0 ? `${BS}left(${sumT}${BS}right)x^{${k}}` : sumT} = ${color(GREEN, resT)}`);
+      }
+      return rows.length ? lines(rows) : text('no terms');
+    };
+
+    /** the blocks of a standard-series step. When a constant was taken out of the bracket (1/(2 - x) = (1/2)(1 - x/2)^-1) show that first and put it back at the end. */
+    const stdBlocks = async (ev, uT, formula, isBin) => {
+      if (!(isBin && ev.b0 && ev.b0 !== '1')) return [formula, `u = ${uT}`, ...(await substWork(ev, uT)), `${ev.lhsT} = ${color(GREEN, await seriesTex(ev.res))}`];
+      const b0T = await T(ev.b0), qT = await T(await norm(ev.q));
+      const inner = `${BS}left(1 ${uT.startsWith('-') ? `- ${uT.slice(1)}` : `+ ${uT}`}${BS}right)`;
+      const fac = ev.recip ? `${BS}frac{1}{${b0T}}` : await T(await norm(`(${ev.b0})^(${ev.q})`));
+      const lead = [`${ev.baseT} = ${b0T}${inner}`, ev.recip ? `${ev.lhsT} = ${BS}frac{1}{${b0T}}${inner}^{-1}` : `${ev.lhsT} = ${b0T}^{${qT}}${inner}^{${qT}}`];
+      const res0 = await scale(ev.res, await norm(`1/(${ev.recip ? `1/(${ev.b0})` : `(${ev.b0})^(${ev.q})`})`));
+      return [...lead, formula, `u = ${uT}`, ...(await substWork(ev, uT, `${inner}^{${qT}}`)), `${ev.lhsT} = ${fac}${BS}left(${await seriesTex(res0)}${BS}right) = ${color(GREEN, await seriesTex(ev.res))}`];
+    };
 
     // 2. the working, in the order it happened
     let lawStep = 0;
@@ -245,49 +291,48 @@ export async function autoSeries(v) {
         steps.push({ title: 'Use a law of logarithms', link: 'The logarithm of a fraction is not a standard series, but ln A − ln B is made of two ln(1 + u) series.', blocks: [ev.tex, ev.now], text: 'log law' });
         lawStep++;
       } else if (ev.kind === 'std') {
-        const uT = await T(ev.uG);
+        const uT = await uTex(ev.uG);
         const isBin = ev.key === 'bin';
         const formula = isBin ? (ev.q === '-1' ? `(1+u)^{-1} = 1 - u + u^{2} - u^{3} + ${BS}cdots` : `(1+u)^{n} = 1 + nu + ${BS}frac{n(n-1)}{2!}u^{2} + ${BS}cdots,${BS}quad n = ${await T(await norm(ev.q))}`) : STD[ev.key].tex;
         steps.push({
           title: isBin ? `${ev.recip ? 'Reciprocal' : 'Power'} with (1 + u)ⁿ,  u = ${plainTxt(uT)}` : `${STD[ev.key].name} with u = ${plainTxt(uT)}`,
           link: isBin ? `The constant is taken out so that the bracket reads 1 + u, then the binomial series is used${ev.recip ? ' with n = −1' : ''}.` : 'Put u into the standard series, expand, and keep the powers up to the one you need.',
           note: isBin && ev.b0 && ev.b0 !== '1' ? `The constant ${plainTxt(await T(ev.b0))} is taken out first, so that the bracket starts with 1.` : undefined,
-          blocks: [formula, `u = ${uT}`, ...(await substWork(ev, uT)), `${ev.lhsT} = ${color(GREEN, await seriesTex(ev.res))}`],
+          blocks: await stdBlocks(ev, uT, formula, isBin),
           text: `${ev.key} series`,
         });
       } else if (ev.kind === 'mul') {
-        // the product, one power of x at a time: x^k comes from x^i in the first series meeting x^(k-i) in the second
-        const one = async (c, k) => seriesTex([...Array(k).fill('0'), c], false);               // the single term  c x^k
-        const par = (t) => (/^-|\+| - /.test(t) ? `${BS}left(${t}${BS}right)` : t);
-        const rows = [];
-        const top = Math.min(N, ev.res.length - 1);
-        for (let k = 0; k <= top; k++) {
-          const pairs = [];
-          for (let i = 0; i <= k; i++) {
-            const j = k - i;
-            if (i < ev.a.length && j < ev.b.length && !isZ(ev.a[i]) && !isZ(ev.b[j])) pairs.push([i, j]);
-          }
-          if (!pairs.length) continue;
-          const prods = [], vals = [];
-          for (const [i, j] of pairs) {
-            prods.push(`${par(await one(ev.a[i], i))}${BS}cdot ${par(await one(ev.b[j], j))}`);
-            vals.push(await norm(`(${ev.a[i]})*(${ev.b[j]})`));
-          }
-          const negFrac = (t) => (t.startsWith(`${BS}frac{-`) ? `-${BS}frac{${t.slice(`${BS}frac{-`.length)}` : t);        // -1 over 6 becomes minus 1 over 6
-          const sumT = (await Promise.all(vals.map((c) => T(c)))).map(negFrac).map((t, n) => (n === 0 ? t : /^-/.test(t) ? ` - ${t.slice(1)}` : ` + ${t}`)).join('');
-          const resT = isZ(ev.res[k]) ? '0' : await one(ev.res[k], k);
-          rows.push(`${BS}text{the }x^{${k}}${BS}text{ terms:}${BS};&${prods.join(' + ')}`);
-          rows.push(`&${BS}quad = ${pairs.length > 1 || k > 0 ? `${BS}left(${sumT}${BS}right)x^{${k}}` : sumT} = ${color(GREEN, resT)}`);
-        }
         steps.push({
           title: 'Multiply the two series',
           link: 'The function is a product (or a quotient written as a product): multiply the two series, but only collect the powers up to the one wanted.',
           note: 'Do not expand everything at once. Take one power of x at a time: x^k can only come from a term x^i in the first series meeting a term x^(k − i) in the second (the powers add up to k). Powers of x that no pair can make are left out.',
-          blocks: [`${BS}left(${await seriesTex(ev.a)}${BS}right)${BS}left(${await seriesTex(ev.b)}${BS}right)`, rows.length ? lines(rows) : text('no terms'), `= ${color(GREEN, await seriesTex(ev.res))}`],
+          blocks: [`${BS}left(${await seriesTex(ev.a)}${BS}right)${BS}left(${await seriesTex(ev.b)}${BS}right)`, await productRows(ev.a, ev.b, ev.res), `= ${color(GREEN, await seriesTex(ev.res))}`],
           text: 'product',
         });
       } else if (ev.kind === 'pow') {
-        steps.push({ title: `Multiply out the power ${ev.qT}`, blocks: [`${BS}left(${await seriesTex(ev.b)}${BS}right)^{${ev.qT}} = ${color(GREEN, await seriesTex(ev.res))}`], text: 'power' });
+        // a whole-number power is repeated multiplication: show each multiplication the same way (up to the fourth power)
+        const q = Number(ev.qT);
+        const baseS = `${BS}left(${await seriesTex(ev.b)}${BS}right)`;
+        if (q >= 2 && q <= 4) {
+          const blocks = [];
+          let cur = ev.b;
+          for (let i = 2; i <= q; i++) {
+            const nxt = await mul(cur, ev.b);
+            const prev = i === 2 ? baseS : `${BS}left(${await seriesTex(cur)}${BS}right)`;
+            blocks.push(`${BS}left(${ev.bT}${BS}right)^{${i}} = ${prev}${baseS}`);
+            blocks.push(await productRows(cur, ev.b, nxt));
+            blocks.push(`= ${color(GREEN, await seriesTex(nxt))}`);
+            cur = nxt;
+          }
+          steps.push({
+            title: `Multiply out the power ${ev.qT}`,
+            link: q === 2 ? 'A square is the series multiplied by itself: multiply the two copies, one power of x at a time.' : `A power is repeated multiplication: (…)^${q} is ${q - 1} multiplications of the series, done one after the other.`,
+            note: 'Each multiplication is done one power of x at a time (the powers of the two terms add up to k). Terms above the wanted power are never needed.',
+            blocks, text: 'power',
+          });
+        } else {
+          steps.push({ title: `Multiply out the power ${ev.qT}`, blocks: [`${BS}left(${await seriesTex(ev.b)}${BS}right)^{${ev.qT}} = ${color(GREEN, await seriesTex(ev.res))}`], text: 'power' });
+        }
       }
     }
 
@@ -387,6 +432,7 @@ export const AUTOSERIES_SPEC = {
   build: autoSeries,
 };
 export const AUTOSERIES_TESTS = [
+  ['autoseries', { f: 'sin(x)^2', n: '5', use: 'none' }], ['autoseries', { f: '(exp(x)-1)^3', n: '5', use: 'none' }], ['autoseries', { f: 'exp(x)/(2-x)', n: '4', use: 'none' }], ['autoseries', { f: 'sqrt(4+x)', n: '3', use: 'none' }], ['autoseries', { f: '1/(2+3*x)', n: '3', use: 'none' }],
   ['autoseries', { f: 'sin(x^3)/(1+x^3)', n: '9', use: 'integral', a: '0', b: '0.4' }], ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'value', c: '1/10' }],
   ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'limit', k: '1' }], ['autoseries', { f: 'sin(2*x)*cos(2*x)', n: '5', use: 'none' }],
   ['autoseries', { f: 'exp(x)*sin(x)', n: '4', use: 'none' }], ['autoseries', { f: 'sqrt(1+2*x)', n: '4', use: 'value', c: '0.1' }],

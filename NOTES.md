@@ -1,8 +1,28 @@
 # Supbar954 — project notes
 
-Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-01 (evening). **Start with the section 'HANDOVER: start here' just below.**
+Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-02 (evening). **Start with the section 'HANDOVER: start here' just below.**
 
-## HANDOVER: start here (end of 2026-12-01)
+## HANDOVER: start here (end of 2026-12-02)
+
+**Two projects now.** (1) **Supbar954** (this repo, syllabus-bound, step-by-step first). (2) **SupbarMath**, a NEW separate repo at `C:\Users\User\ClaudeProjects\SupbarMath` (answer first, optional Show steps, Nspire-style numbered menus, HP Prime style keypad, every multi-input function is a wizard, graphs with slope fields). SupbarMath has its own `README.md` and `NOTES.md` (read that one when working on it). It has **no git remote yet**: ask the user before creating a GitHub repo.
+
+**State of Supbar954.** v0.50.0, everything under `## [Unreleased]` in CHANGELOG.md. Repo private, nothing deployed. Everything up to the Maclaurin work is committed and pushed (origin/main). `/wizards.html` was 421 ok / 0 failed at the last full run; `/audit.html` 686 cases (known noise only: stdseries/polarconv/maclaurin example-format artefacts, and two sailboat 'huge fraction' flags that are exact values). Dev servers: Supbar954 `npm run dev` on 5173; SupbarMath `npx vite --port 5180` (or its `start.bat`).
+
+**Done on 2026-12-02 in Supbar954.**
+- DE 'Which method?' advisor (`wiz/deadvice.js`): type y' / dy/dx equation, tests separable / linear / substitution, warns when a linear equation has no closed form (still recommends linear), opens the wizard with values filled in. DE keypad keys: dy/dx, prime, =, v. Math field accepts the prime; handed-over values like 2/x^2 keep their meaning (`asciiFix` brackets denominators with powers).
+- 'Rates and modelling' wizard (`wiz/demodel.js`, topic 10, menu 'Applied'): cooling/warming and boat-to-wind-speed (y = S + A e^(mt)), growth/decay, limited growth (logistic, partial fractions). Gives model, show-that, A, k, value at a time, time and FURTHER time, integral (distance), sketch, check. Checked by hand against Kedah Q6 (40 min), the sailboat (v = 20 - 20(3/4)^t, s(8) = 97.44) and a logistic example. Trial-paper survey is in the memory file `reference-trial-papers`.
+- Series wizards: 'Multiply the two series' shows the working power by power; standard-series steps show u put in, then each power worked out; squares/cubes and reciprocal/root-of-bracket steps show the constant taken out and put back; 'Combine two standard series' hands over to 'type f(x)' when the inside is not a polynomial (e^(sin x)).
+- Maclaurin: when the derivatives get long (`isHeavy`) the wizard names the function y and differentiates a short relation (`wiz/macrel.js`): roots/powers (y^2 = sin^2 x + 9, 2yy' = sin 2x ...) and first-order relations found by substituting y into f' (e^(sin x): y' = y cos x; tan x: y' = 1 + y^2; ln(1 + sin x): (1 + sin x)y' = cos x). Direct method kept for short functions and Taylor about a != 0. **The Maclaurin work (macrel.js, stepwizards.js, autoseries.js power/quotient steps, CHANGELOG) is committed in the commit that carries this note.**
+
+**Next steps for Supbar954, in order** (unchanged list from before, still open): Term 1 older wizards concept pass; Term 3 remainder (specimen Q6/Q7/Q8, binomial 'between'); Term 2 leftovers; real-iPad pass; hosting only when told. Ideas raised today: the steps that still jump from a long expression to a result (look for more, as with the multiply step); the Maclaurin y-method could also be offered as a button on the direct wizard.
+
+**Gotchas learned today (add to the list below).**
+- Tooling: the Bash tool chokes on heredocs that contain many quotes/backslashes ('unexpected EOF'): write files with the editor tool, or write a .py script with the editor tool and run it. Python `str.replace` scripts lose backslashes unless raw strings are used; JS regexes written through them silently break (`\(` in a template literal is `(`): build regexes with `new RegExp('...[(]...')`. Files may contain real unicode characters where I wrote `\uXXXX`.
+- The browser JS tool blocks output that looks like a query string (strip `= & ?`). Chrome windows change size between sessions: re-screenshot before clicking coordinates.
+- Giac `simplify` rewrites trig/exp into half-angle tan(x/2) forms: use plain `diff` + `normal`/`tcollect` when a relation must stay readable. `texOf` prints, it does not evaluate. MathLive stores y' as a superscript prime and y(0) as `y\left(0\right)` (read as a product: fix with a regex).
+- Giac `arcLen` crashed the wasm engine (use the integral of sqrt(1 + f'^2)); assigning `y=...` inside Giac makes `y` assigned and breaks `desolve` ('Dependent variable assigned').
+
+## Earlier handover (end of 2026-12-01)
 
 **State.** Supbar954 v0.50.0 (everything is under `## [Unreleased]` in CHANGELOG.md). Repo is private, nothing deployed. **Seven commits are local only and not pushed** (95fd2a7 .. ee74601 on `main`): push when the user says so. Tests all pass: `/wizards.html` 386 ok, `/tests.html` 116 engine checks (last run earlier today), `/audit.html` 655 cases (the only reports are known example-format artefacts, see below). Dev server: `npm run dev` (http://localhost:5173/, iPad on the same Wi-Fi: http://192.168.1.17:5173/ at the time of writing).
 

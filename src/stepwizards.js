@@ -21,6 +21,7 @@ import * as M_T12 from './wiz/topic12.js';
 import * as M_T1318 from './wiz/topic1318.js';
 import * as M_SOLVE from './wiz/solveeq.js';
 import * as M_SER from './wiz/autoseries.js';
+import { relationSteps, isHeavy } from './wiz/macrel.js';
 import * as M_T1318B from './wiz/topic1318b.js';
 import * as M_T1C from './wiz/topic1c.js';
 // more wizard modules are listed in MODULES at the bottom of this file
@@ -510,24 +511,33 @@ async function maclaurin(v) {
     const ders = [f];
     for (let k = 1; k <= N; k++) ders.push(await norm(`diff(${f},x,${k})`));
     const dT = await Promise.all(ders.map(texOf));
-    steps.push({
-      title: 'Differentiate f(x) repeatedly',
-      blocks: [`${BS}begin{aligned}${dT.map((t, k) => `${dname(k, 'x')} &= ${t}`).join(` ${BS}${BS} `)}${BS}end{aligned}`],
-      text: ders.map((d, k) => `f${k ? `^(${k})` : ''}(x)=${d}`).join('; '),
-    });
 
-    const vals = [];
-    for (let k = 0; k <= N; k++) {
-      const val = await norm(`subst(${ders[k]},x=${a})`);
-      if (badVal(val)) throw new Error(`${k === 0 ? 'f' : `The ${k === 1 ? 'first' : k + 'th'} derivative`} is not defined at x = ${a}, so f(x) has no ${taylor ? 'Taylor' : 'Maclaurin'} series there.`);
-      vals.push(val);
+    // a root such as sqrt(sin^2 x + 9): the derivatives get long, so name the function y and differentiate the relation y^2 = ... instead
+    let vals = [], viaY = null;
+    if (!taylor && isHeavy(dT)) { try { viaY = await relationSteps(E(v.f), N); } catch { viaY = null; } }
+    if (viaY) {
+      steps.push(...viaY.steps);
+      vals = viaY.vals;
+    } else {
+      steps.push({
+        title: 'Differentiate f(x) repeatedly',
+        blocks: [`${BS}begin{aligned}${dT.map((t, k) => `${dname(k, 'x')} &= ${t}`).join(` ${BS}${BS} `)}${BS}end{aligned}`],
+        text: ders.map((d, k) => `f${k ? `^(${k})` : ''}(x)=${d}`).join('; '),
+      });
+      for (let k = 0; k <= N; k++) {
+        const val = await norm(`subst(${ders[k]},x=${a})`);
+        if (badVal(val)) throw new Error(`${k === 0 ? 'f' : `The ${k === 1 ? 'first' : k + 'th'} derivative`} is not defined at x = ${a}, so f(x) has no ${taylor ? 'Taylor' : 'Maclaurin'} series there.`);
+        vals.push(val);
+      }
     }
     const vT = await Promise.all(vals.map(texOf));
-    steps.push({
-      title: `Evaluate at x = ${a}`,
-      blocks: [`${BS}begin{aligned}${vT.map((t, k) => `${dname(k, aT)} &= ${t}`).join(` ${BS}${BS} `)}${BS}end{aligned}`],
-      text: vals.map((x, k) => `f${k ? `^(${k})` : ''}(${a})=${x}`).join('; '),
-    });
+    if (!viaY) {
+      steps.push({
+        title: `Evaluate at x = ${a}`,
+        blocks: [`${BS}begin{aligned}${vT.map((t, k) => `${dname(k, aT)} &= ${t}`).join(` ${BS}${BS} `)}${BS}end{aligned}`],
+        text: vals.map((x, k) => `f${k ? `^(${k})` : ''}(${a})=${x}`).join('; '),
+      });
+    }
 
     const sub = vT.map((t, k) => {
       const xp = taylor ? (k === 0 ? '' : k === 1 ? `(x-${aT})` : `(x-${aT})^{${k}}`) : (k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`);
@@ -540,6 +550,11 @@ async function maclaurin(v) {
     for (let k = 0; k <= N; k++) coefs.push(await norm(`(${vals[k]})/${FACT(k)}`));
     const sTex = await seriesTex(coefs, a);
     steps.push({ title: 'Simplify', blocks: [`f(x) = ${color(GREEN, sTex)}`], text: `f(x) = ${polyGiac(coefs, a)} + ...` });
+    if (viaY) {                                                   // compare with the long direct derivatives at 0
+      let ok = true;
+      for (let k = 0; k <= N && ok; k++) { const d = await norm(`subst(${ders[k]},x=0)`); if (badVal(d) || (await norm(`normal((${d})-(${vals[k]}))`)) !== '0') ok = false; }
+      steps.push({ title: 'Check', link: 'Finally, compare with the coefficients from differentiating f(x) directly and putting x = 0.', blocks: [ok ? `${text('The coefficients agree with repeated differentiation ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: ok ? 'check ok' : 'check failed' });
+    }
     return steps;
   });
 }
@@ -1376,6 +1391,8 @@ export const ALL_TESTS = [
   ['remainder', { f: 'x^3 - 2x^2 - 5x + 6', d: 'x - 3' }], ['remainder', { f: '2x^3 - x + 4', d: '2x + 1' }],
   ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
   ['composite', { f: '2x + 1', g: 'x^2 - 3' }], ['inverse', { f: '(2x + 1)/(x - 3)' }],
+  ['maclaurin', { f: 'exp(sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'tan(x)', a: '', n: '5' }], ['maclaurin', { f: 'ln(1+sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'exp(cos(x))', a: '', n: '4' }],
+  ['maclaurin', { f: 'sqrt(sin(x)^2+9)', a: '', n: '4' }], ['maclaurin', { f: '1/sqrt(cos(x)^2+3)', a: '', n: '4' }], ['maclaurin', { f: '(1+exp(x))^(1/3)', a: '', n: '4' }], ['maclaurin', { f: 'sqrt(1+x)', a: '', n: '3' }], ['maclaurin', { f: 'sqrt(1+x^2+sin(x))', a: '', n: '5' }],
   ['maclaurin', { f: 'exp(x)*sin(x)', a: '', n: '4' }], ['maclaurin', { f: 'ln(x)', a: '1', n: '3' }],
   ['binomialseries', { a: '1', b: '2', n: '1/2', k: '4' }],
   ['stdseries', { f1: 'exp', u1: '2*x', f2: 'none', u2: '', op: 'none', c: '', n: '4' }], ['stdseries', { f1: 'geon', u1: 'x^2', f2: 'none', u2: '', op: 'int', c: '0', n: '5' }],
