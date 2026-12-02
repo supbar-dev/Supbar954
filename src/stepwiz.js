@@ -95,6 +95,16 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
         // a mathfield can only be configured once it is in the page: do it after the form is attached
         const keep = latexVals[f.key];
         inits.push(() => {
+          if (f.placeholder && !/[A-Za-z]{4,}(?!\()/.test(f.placeholder.replace(/[A-Za-z]+\(/g, '('))) {
+            // show the example in natural notation (fractions, powers) like the typed value, not as plain text
+            try {
+              const tmp = document.createElement('math-field');
+              tmp.style.display = 'none'; document.body.append(tmp);
+              tmp.setValue(asciiFix(f.placeholder), { format: 'ascii-math' });
+              const tex = tmp.getValue('latex'); tmp.remove();
+              if (tex) inp.setAttribute('placeholder', BS + 'text{e.g. }' + tex);
+            } catch (e) { /* keep the plain-text placeholder */ }
+          }
           guardMathfield(inp);
           inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log' };
           if (keep != null) inp.setValue(keep);

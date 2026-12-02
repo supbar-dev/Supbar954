@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "src/keys.js": {
-    "mtime": 1796169751.4680257,
-    "seen": 1796170092.4480188,
-    "ast_hash": "98149bf668709122228886de472289c1",
+    "mtime": 1796221922.5551066,
+    "seen": 1796222789.9974165,
+    "ast_hash": "ab1ac0c87f6e6146fd982f9a7e3d8ed2",
     "semantic_hash": ""
   },
   "src/latex.js": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "src/stepwiz.js": {
-    "mtime": 1796168822.0234008,
-    "seen": 1796170092.4480188,
-    "ast_hash": "9e9bb8bcf315803c073931dcc73c3ebc",
+    "mtime": 1796221749.0236588,
+    "seen": 1796222789.9974165,
+    "ast_hash": "060b829fa990888bbd1b21dcd4543ee4",
     "semantic_hash": ""
   },
   "src/stepwizards.js": {
@@ -222,15 +222,15 @@
     "semantic_hash": ""
   },
   "NOTES.md": {
-    "mtime": 1796178310.987151,
-    "seen": 1796178335.1683369,
-    "ast_hash": "e3a46590cde5e0eee9b3ff6ea7bd10d0",
+    "mtime": 1796222785.3439963,
+    "seen": 1796222789.9974165,
+    "ast_hash": "97604fd68e52cd083fd2f38e4b6bb2ad",
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796131329.173027,
-    "seen": 1796167804.1785595,
-    "ast_hash": "f2b6efcb59098ca12a175dd69afd9754",
+    "mtime": 1796222319.5686102,
+    "seen": 1796222789.9974165,
+    "ast_hash": "213e51ac52472f9db98c5c31aa80ed04",
     "semantic_hash": ""
   },
   "tests.html": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "src/teacherkeys.js": {
-    "mtime": 1796125195.5051384,
-    "seen": 1796167804.1785595,
-    "ast_hash": "e28b9c26df010237fa0661235ec32fdd",
+    "mtime": 1796222319.6383579,
+    "seen": 1796222789.9974165,
+    "ast_hash": "0ef1752bc787ec49b3725342e70293ed",
     "semantic_hash": ""
   },
   "src/wiz/autoseries.js": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796174681.4910223,
-    "seen": 1796174684.3194885,
-    "ast_hash": "d6b5642cdf18b869b890b1facccbe6c7",
+    "mtime": 1796222785.3439963,
+    "seen": 1796222789.9974165,
+    "ast_hash": "0b110cd94fa36626ccfd7d84670d52b8",
     "semantic_hash": ""
   },
   "README.md": {

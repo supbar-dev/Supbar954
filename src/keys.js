@@ -17,12 +17,13 @@ export const WIZ_EXTRA = {
   cx: [[W('i'), W('π'), W('e'), W('√', 'sqrt(|)'), W('θ')], [W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('tan', 'tan(|)'), W('ln', 'ln(|)'), W('x')]],
 };
 export const WIZ_STEP_KEYS = [
-  [W('◂ Back', 'SW:back', 'ctl'), W('Next ▸', 'SW:next', 'enterk')],
-  [W('Show all', 'SW:all', 'ctl'), W('Restart', 'SW:restart', 'ctl')],
-  [W('Edit values', 'SW:edit', 'ctl'), W('To history', 'SW:send', 'enterk')],
-  [W('▶ Present', 'SW:present', 'enterk'), W('Board ⇄ one step', 'SW:board', 'ctl')],
-  [W('Close', 'SW:close', 'ctl')],
+  [W('Back', 'SW:back', 'sk sk-back'), W('Next', 'SW:next', 'sk sk-next')],
+  [W('Show all', 'SW:all', 'sk sk-all'), W('Restart', 'SW:restart', 'sk sk-restart')],
+  [W('Edit values', 'SW:edit', 'sk sk-edit'), W('To history', 'SW:send', 'sk sk-send')],
+  [W('Present', 'SW:present', 'sk sk-present'), W('Board / one step', 'SW:board', 'sk sk-board')],
+  [W('Close', 'SW:close', 'sk sk-close')],
 ];
+const STEP_ICONS = { 'SW:back': '◀', 'SW:next': '▶', 'SW:all': '☰', 'SW:restart': '↺', 'SW:edit': '✎', 'SW:send': '⤓', 'SW:present': '⛶', 'SW:board': '▦', 'SW:close': '✕' };
 
 /** build the wizard keypad into container; stage 'entry' = the typing keys, 'steps' = the Back/Next actions */
 export function buildWizKeys(container, press, set = 'calc', stage = 'entry') {
@@ -34,7 +35,12 @@ export function buildWizKeys(container, press, set = 'calc', stage = 'entry') {
     b.type = 'button';
     b.className = `wk ${k.cls || ''}`.trim();
     Object.assign(b.style, style);
-    b.textContent = k.l;
+    if (stage === 'steps' && STEP_ICONS[k.i]) {
+      const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = STEP_ICONS[k.i];
+      const tx = document.createElement('span'); tx.textContent = k.l;
+      // Next puts its arrow after the word, every other key before it
+      if (k.i === 'SW:next') b.append(tx, ic); else b.append(ic, tx);
+    } else b.textContent = k.l;
     if (k.title) b.title = k.title;
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(k.i); });
     container.append(b);

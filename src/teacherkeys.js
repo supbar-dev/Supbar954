@@ -90,7 +90,7 @@ export function buildTeacherActions(box, { undo, clear, zoom, copy, present }) {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(b); });
     box.append(b);
   };
-  add('Undo', undo); add('Clear', clear); add('A−', () => zoom(-0.1)); add('A+', () => zoom(0.1));
+  add('Undo', undo); add('Clear history', clear, 'tclear'); add('A−', () => zoom(-0.1)); add('A+', () => zoom(0.1));
   add('Copy', async (b) => { const ok = await copy(); const t = b.textContent; b.textContent = ok ? 'Copied ✓' : 'Nothing to copy'; setTimeout(() => { b.textContent = t; }, 1300); });
   add('▶ Present', (b) => { if (present() === false) { const t = b.textContent; b.textContent = 'Open a wizard, press Start, then Present'; setTimeout(() => { b.textContent = t; }, 2200); } }, 'present');
 }

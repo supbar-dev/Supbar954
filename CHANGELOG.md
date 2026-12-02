@@ -8,6 +8,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-02, late)
+- Wizard entry boxes show their example (e.g. 2k^2 + 3k) in natural notation instead of plain text.
+- Wizard step keypad: each key has a colour and symbol for its job (Next blue, Back grey, Show all teal, Restart amber, Edit violet, To history green, Present magenta, Board sky blue, Close red); icons sit in a fixed slot so keys line up.
+- 'Clear' is now 'Clear history' and is hidden while a wizard is open (it never cleared the wizard).
+
 ### Added
 
 - **Combine two standard series (menus)**: when the expression inside is not a polynomial in x (for example sin x in e^(sin x)), the wizard now hands over automatically to the 'type the function' wizard, with a first step 'A series inside a series' that says so. This works for one series or the product of two; 'differentiate / integrate term by term' with a non-polynomial inside still gets an explanatory message. Before, it wrongly said the expression 'must be 0 when x = 0'.

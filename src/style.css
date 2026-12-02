@@ -738,3 +738,25 @@ body.present #rowops:not([hidden]){animation:fadeIn .2s ease}
 /* wizard tiles: one size for every tile, text centred vertically */
 .ttiles{grid-auto-rows:minmax(58px,1fr)}
 .ttile{display:flex;align-items:center;line-height:1.2;min-height:58px}
+
+/* wizard step keys: colour and symbol say what each key does */
+#wizpad.steps .wk.sk{display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:700;font-size:18px;border:0;text-shadow:0 1px 0 #0003}
+#wizpad.steps .wk.sk .ic{font-size:1.15em;line-height:1;opacity:.95}
+#wizpad.steps .wk.sk:active{filter:brightness(1.15);color:#fff}
+#wizpad.steps .wk.sk-next{background:linear-gradient(#5b97ff,#2f6fe0);font-size:22px;box-shadow:0 3px 0 #1d4aa0,inset 0 1px 0 #ffffff66}
+#wizpad.steps .wk.sk-back{background:linear-gradient(#6b7586,#4a5262);box-shadow:0 3px 0 #2c313b,inset 0 1px 0 #ffffff40}
+#wizpad.steps .wk.sk-all{background:linear-gradient(#2fc4b2,#1a9a8a);box-shadow:0 3px 0 #0f6a5f,inset 0 1px 0 #ffffff55}
+#wizpad.steps .wk.sk-restart{background:linear-gradient(#f2b542,#d98c12);color:#2a1800;text-shadow:none;box-shadow:0 3px 0 #96600a,inset 0 1px 0 #ffffff66}
+#wizpad.steps .wk.sk-restart:active{color:#2a1800}
+#wizpad.steps .wk.sk-edit{background:linear-gradient(#a07cf0,#7a52d6);box-shadow:0 3px 0 #4f309a,inset 0 1px 0 #ffffff55}
+#wizpad.steps .wk.sk-send{background:linear-gradient(#52c26a,#2e9a47);box-shadow:0 3px 0 #1c662e,inset 0 1px 0 #ffffff55}
+#wizpad.steps .wk.sk-present{background:linear-gradient(#ee6aa8,#c93c80);box-shadow:0 3px 0 #8a2257,inset 0 1px 0 #ffffff55}
+#wizpad.steps .wk.sk-board{background:linear-gradient(#4fb0e8,#2a85c0);box-shadow:0 3px 0 #1a5a85,inset 0 1px 0 #ffffff55}
+#wizpad.steps .wk.sk-close{background:linear-gradient(#e8665f,#c23a34);box-shadow:0 3px 0 #86221e,inset 0 1px 0 #ffffff55}
+/* keep icons in a fixed-width slot and long labels on one line, so the keys line up */
+#wizpad.steps .wk.sk{white-space:nowrap;padding:0 8px;gap:8px}
+#wizpad.steps .wk.sk .ic{display:inline-block;width:1.3em;text-align:center}
+#wizpad.steps .wk.sk-board{font-size:15px;gap:6px}
+
+/* while a wizard is open, "Clear history" would only confuse: it does not touch the wizard (use Restart / Close) */
+body.wiz-open #clear,body.wiz-open .tact.tclear{display:none}
