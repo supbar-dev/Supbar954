@@ -59,7 +59,7 @@ async function logForm(L, R) {
 }
 
 /** is dy/dx = h a product f(x) g(y)?  -> { f, g } with g tidy (g = 1 at a simple y) or null */
-async function splitSep(h) {
+export async function splitSep(h) {
   let best = null;
   for (const x1 of ['0', '1', '2', '-1', '3']) {
     const gx = await norm(`subst(${h},x=${x1})`);

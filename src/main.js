@@ -72,9 +72,10 @@ const WIDE = window.matchMedia('(min-width:760px)');
 const LANDSCAPE = window.matchMedia('(min-width:760px) and (min-aspect-ratio:1/1)');
 const KEYSETS = {
   vec: ['vecline', 'vecplane', 'vecops', 'vecdist', 'linerel', 'lineplane', 'planeplane'],
+  de: ['deadvice', 'desep', 'delin', 'desub'],
   mat: ['matinv', 'matops', 'matsolve', 'cramer'],
   cx: ['cxarith', 'cxpolar', 'cxdemoivre', 'cxsqrt'],
-  num: ['permcomb', 'prob2', 'bayes', 'binomial', 'poisson', 'discrete', 'normal', 'ci', 'htest', 'regression', 'newton', 'bisection', 'fixedpoint', 'trapsimp', 'ap', 'gp'],
+  num: ['demodel', 'permcomb', 'prob2', 'bayes', 'binomial', 'poisson', 'discrete', 'normal', 'ci', 'htest', 'regression', 'newton', 'bisection', 'fixedpoint', 'trapsimp', 'ap', 'gp'],
 };
 const keySetOf = (id) => Object.keys(KEYSETS).find((k) => KEYSETS[k].includes(id)) || 'calc';
 let wizSet = 'calc', wizFull = false;

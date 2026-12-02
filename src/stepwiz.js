@@ -34,7 +34,9 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   // The ascii-math reader turns  ln(x)/x  into  ln of the fraction x/x,  and  1/sqrt(x)  into  1/s followed by qrt(x).
   // Wrap a function call that comes before or after a "/" in brackets:  (ln(x))/x,  1/(sqrt(x))
   const asciiFix = (str) => {
-    const s = String(str).replace(/(?<![A-Za-z0-9_])log10\(/g, 'log_10(');            // log10(x) is read as log 10 times x otherwise
+    let s = String(str).replace(/(?<![A-Za-z0-9_])log10\(/g, 'log_10(');            // log10(x) is read as log 10 times x otherwise
+    // a power in a denominator: 2/x^2 is read as (2/x)^2 otherwise, so bracket it: 2/(x^2)
+    s = s.replace(/\/\s*([A-Za-z0-9_.]+\^(?:[-+]?[A-Za-z0-9_.]+|\([^()]*\)))/g, '/($1)').replace(/\/\s*(\([^()]*\)\^(?:[-+]?[A-Za-z0-9_.]+|\([^()]*\)))/g, '/($1)');
     let out = '', i = 0;
     while (i < s.length) {
       const m = /^[A-Za-z]+\(/.exec(s.slice(i));

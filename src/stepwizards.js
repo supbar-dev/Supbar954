@@ -15,6 +15,8 @@ import * as M_T5 from './wiz/topic5.js';
 import * as M_T6B from './wiz/topic6b.js';
 import * as M_T78 from './wiz/topic78.js';
 import * as M_T910 from './wiz/topic910.js';
+import * as M_DEADV from './wiz/deadvice.js';
+import * as M_DEMOD from './wiz/demodel.js';
 import * as M_T12 from './wiz/topic12.js';
 import * as M_T1318 from './wiz/topic1318.js';
 import * as M_SOLVE from './wiz/solveeq.js';
@@ -644,6 +646,7 @@ async function stdCoefs(key, uG, D) {
   const ue = await norm(`expand(${uG})`);
   let dmin = 0; const uc = [];
   for (let j = 0; j <= 8; j++) { const c = await norm(`coeff(${ue},x,${j})`); uc.push(c); if (!dmin && j > 0 && !isZ(c)) dmin = j; }
+  if (uc.some((c) => /(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(c))) throw new Error('This wizard puts a polynomial in x inside the standard series (for example 2x, x² or −x/2). A function such as sin x or e^x inside (e^(sin x), ln(1 + e^x), ...) needs a series inside a series: use "Series from the standard series (type f(x))", which does that.');
   if (!isZ(uc[0])) throw new Error('The expression inside must be 0 when x = 0 (for example 2x, x², −x/2). Use a series about 0.');
   if (!dmin) throw new Error('Use a polynomial in x with no constant term inside, for example 2x or x².');
   const rebuilt = uc.map((c, j) => `(${c})*x^${j}`).join('+');
@@ -674,6 +677,23 @@ async function stdSeries(v) {
     const two = v.f2 && v.f2 !== 'none';
     const u2 = two ? await norm(E(v.u2 || 'x')) : null;
     const steps = [];
+
+    // a series inside a series (for example e^(sin x)): this wizard only puts polynomials in x inside the standard series, so hand over to the
+    // 'type the function' wizard, which expands the inside function as a series first
+    const polyX = async (u) => {
+      const ue = await norm(`expand(${u})`);
+      for (let j = 0; j <= 8; j++) if (/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(await norm(`coeff(${ue},x,${j})`))) return false;
+      return true;
+    };
+    if (op === 'none' && !((await polyX(u1)) && (!two || (await polyX(u2))))) {
+      const f = two ? `(${STD[v.f1].f(u1)})*(${STD[v.f2].f(u2)})` : STD[v.f1].f(u1);
+      const inner = await M_SER.autoSeries({ f, n: String(N), use: 'none' });
+      return [{
+        title: 'A series inside a series',
+        note: 'The expression inside is not a polynomial in x, so it is first expanded as a series of its own and then put into the standard series. The steps below do exactly that (this is the "type the function" wizard).',
+        blocks: [`f(x) = ${await texOf(f)}`], text: `f = ${f}`,
+      }, ...inner];
+    }
 
     const one = async (key, u, label) => {
       const s = STD[key];
@@ -1367,6 +1387,6 @@ export const ALL_TESTS = [
 
 // ---- wizard modules (src/wiz/*.js): each exports SPECS and TESTS --------------------------------------------
 hooks.partial = partial;
-const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C];
+const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
 for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;   // the colour key (wiz/paint.js) is looked up by id

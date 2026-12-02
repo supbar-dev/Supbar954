@@ -77,6 +77,7 @@ export function mathPress(mf, ins) {
     case 'CLEAR': return mf.setValue('');
     case '/': return mf.insert(BS + 'frac{#@}{#?}', { focus: true, feedback: false }); // previous term becomes the numerator
     case '^': return mf.executeCommand(['typedText', '^']);
+    case 'DYDX': return mf.insert(BS + 'frac{dy}{dx}', { focus: true, feedback: false });      // the derivative symbol of the DE wizards
     case '^2': return mf.insert('^{2}', { selectionMode: 'after', focus: true, feedback: false });
     case '*': return mf.insert(BS + 'cdot ');
     case '!': return mf.executeCommand(['typedText', '!']);

@@ -199,6 +199,45 @@ export async function autoSeries(v) {
       blocks: [`${text(`keep every term up to x${sup(N)}`)}`], text: `up to x^${N}`,
     });
 
+    // put u into the standard series: first with the brackets, then with each power of u worked out
+    const substWork = async (ev, uT) => {
+      const m = ev.u.findIndex((c) => !isZ(c));                    // the lowest power of x in u
+      if (m < 1) return [];
+      const cf = ev.key === 'bin' ? binCoef(ev.q) : STD[ev.key].coef;
+      const uw = `${BS}left(${uT}${BS}right)`;
+      const terms = [];
+      for (let k = 0; k <= N && k * m <= N; k++) {
+        const c = await norm(cf(k));
+        if (isZ(c)) continue;
+        terms.push({ k, c });
+      }
+      if (terms.length < 2) return [];
+      const A = [], B = [];
+      let okB = true;
+      for (const { k, c } of terms) {
+        const neg = c.startsWith('-'), ca = neg ? await norm(c.slice(1)) : c;
+        const fac = ev.key === 'ln' ? String(k) : ev.key === 'bin' ? null : `${k}!`;       // the denominator of the standard term
+        let a, b;
+        if (k === 0) { a = '1'; b = '1'; }
+        else {
+          const pw = await norm(`expand((${ev.uG})^${k})`);
+          const pwT = await T(pw);
+          if ((pwT.match(/[+-]/g) || []).length > 3) okB = false;
+          const num = k === 1 ? uw : `${uw}^{${k}}`, numB = k === 1 ? pwT : wrap2(pwT);
+          if (fac && fac !== '1' && fac !== '1!') { a = `${BS}frac{${num}}{${fac}}`; b = `${BS}frac{${pwT}}{${ev.key === 'ln' ? k : FACT(k)}}`; }       // k! worked out in the second line
+          else if (fac) { a = num; b = pwT; }
+          else { const cT = await T(ca); a = `${ca === '1' ? '' : `${cT}${BS}cdot `}${num}`; b = `${ca === '1' ? '' : `${cT}${BS}cdot `}${numB}`; }
+        }
+        const sg = (arr, t) => arr.push({ neg, t });
+        sg(A, a); sg(B, b);
+      }
+      const join = (arr) => arr.map((x, i) => (i === 0 ? (x.neg ? '-' : '') + x.t : `${x.neg ? '-' : '+'} ${x.t}`)).join(' ');
+      const out = [`${ev.lhsT} = ${join(A)} + ${BS}cdots`];
+      if (okB) out.push(`= ${join(B)} + ${BS}cdots`);
+      return out;
+    };
+    const wrap2 = (t) => (/[+-]/.test(t) ? `${BS}left(${t}${BS}right)` : t);
+
     // 2. the working, in the order it happened
     let lawStep = 0;
     for (const ev of events) {
@@ -213,13 +252,39 @@ export async function autoSeries(v) {
           title: isBin ? `${ev.recip ? 'Reciprocal' : 'Power'} with (1 + u)ⁿ,  u = ${plainTxt(uT)}` : `${STD[ev.key].name} with u = ${plainTxt(uT)}`,
           link: isBin ? `The constant is taken out so that the bracket reads 1 + u, then the binomial series is used${ev.recip ? ' with n = −1' : ''}.` : 'Put u into the standard series, expand, and keep the powers up to the one you need.',
           note: isBin && ev.b0 && ev.b0 !== '1' ? `The constant ${plainTxt(await T(ev.b0))} is taken out first, so that the bracket starts with 1.` : undefined,
-          blocks: [formula, `u = ${uT}`, `${ev.lhsT} = ${color(GREEN, await seriesTex(ev.res))}`],
+          blocks: [formula, `u = ${uT}`, ...(await substWork(ev, uT)), `${ev.lhsT} = ${color(GREEN, await seriesTex(ev.res))}`],
           text: `${ev.key} series`,
         });
       } else if (ev.kind === 'mul') {
+        // the product, one power of x at a time: x^k comes from x^i in the first series meeting x^(k-i) in the second
+        const one = async (c, k) => seriesTex([...Array(k).fill('0'), c], false);               // the single term  c x^k
+        const par = (t) => (/^-|\+| - /.test(t) ? `${BS}left(${t}${BS}right)` : t);
+        const rows = [];
+        const top = Math.min(N, ev.res.length - 1);
+        for (let k = 0; k <= top; k++) {
+          const pairs = [];
+          for (let i = 0; i <= k; i++) {
+            const j = k - i;
+            if (i < ev.a.length && j < ev.b.length && !isZ(ev.a[i]) && !isZ(ev.b[j])) pairs.push([i, j]);
+          }
+          if (!pairs.length) continue;
+          const prods = [], vals = [];
+          for (const [i, j] of pairs) {
+            prods.push(`${par(await one(ev.a[i], i))}${BS}cdot ${par(await one(ev.b[j], j))}`);
+            vals.push(await norm(`(${ev.a[i]})*(${ev.b[j]})`));
+          }
+          const negFrac = (t) => (t.startsWith(`${BS}frac{-`) ? `-${BS}frac{${t.slice(`${BS}frac{-`.length)}` : t);        // -1 over 6 becomes minus 1 over 6
+          const sumT = (await Promise.all(vals.map((c) => T(c)))).map(negFrac).map((t, n) => (n === 0 ? t : /^-/.test(t) ? ` - ${t.slice(1)}` : ` + ${t}`)).join('');
+          const resT = isZ(ev.res[k]) ? '0' : await one(ev.res[k], k);
+          rows.push(`${BS}text{the }x^{${k}}${BS}text{ terms:}${BS};&${prods.join(' + ')}`);
+          rows.push(`&${BS}quad = ${pairs.length > 1 || k > 0 ? `${BS}left(${sumT}${BS}right)x^{${k}}` : sumT} = ${color(GREEN, resT)}`);
+        }
         steps.push({
-          title: 'Multiply the two series', link: 'The function is a product (or a quotient written as a product): multiply the series term by term and keep only the powers up to the one wanted.',
-          blocks: [`${BS}left(${await seriesTex(ev.a)}${BS}right)${BS}left(${await seriesTex(ev.b)}${BS}right)`, `= ${color(GREEN, await seriesTex(ev.res))}`], text: 'product',
+          title: 'Multiply the two series',
+          link: 'The function is a product (or a quotient written as a product): multiply the two series, but only collect the powers up to the one wanted.',
+          note: 'Do not expand everything at once. Take one power of x at a time: x^k can only come from a term x^i in the first series meeting a term x^(k − i) in the second (the powers add up to k). Powers of x that no pair can make are left out.',
+          blocks: [`${BS}left(${await seriesTex(ev.a)}${BS}right)${BS}left(${await seriesTex(ev.b)}${BS}right)`, rows.length ? lines(rows) : text('no terms'), `= ${color(GREEN, await seriesTex(ev.res))}`],
+          text: 'product',
         });
       } else if (ev.kind === 'pow') {
         steps.push({ title: `Multiply out the power ${ev.qT}`, blocks: [`${BS}left(${await seriesTex(ev.b)}${BS}right)^{${ev.qT}} = ${color(GREEN, await seriesTex(ev.res))}`], text: 'power' });

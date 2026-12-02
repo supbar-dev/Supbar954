@@ -32,7 +32,7 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 - plot2d `curves[].dash` must be an array (a boolean throws and silently drops everything drawn after it); `scene.equal` gives equal x/y scales.
 - A `\text{..}` directly followed by maths needs `\;` or the words touch the symbols; a raw `%` in LaTeX starts a comment (use `\%`).
 - Tooling: write literal backslashes as `BS`/`@` placeholders; bash heredocs with quotes fail: write scripts with the editor tool and run them; the browser tool blocks output that looks like a query string (strip `= & ?` from printed text); HMR closes an open wizard on every edit; to start a wizard from a script dispatch `pointerdown` then `click` on its Start button; screenshot coordinates are about 0.816 of CSS pixels in this browser window; clicking the header chips by accident can toggle 'Sound' (check it is off).
-- Known audit noise (not bugs): examples are fed raw, so `maclaurin {f:'e^x sin x'}`, `stdseries {u1:'2x'}` (partial preset) and `polarconv {a:'r 2*cos(theta)'}` (no mode) report errors that do not happen in the app.
+- Known audit noise (not bugs): `demodel` sailboat examples flag 'huge fraction' for v(8) = 294875/16384, which is the exact value (3/4)^8 times 20 minus 20; and examples are fed raw, so `maclaurin {f:'e^x sin x'}`, `stdseries {u1:'2x'}` (partial preset) and `polarconv {a:'r 2*cos(theta)'}` (no mode) report errors that do not happen in the app.
 
 ## Run it
 - `npm run dev` → http://localhost:5173/ (iPad/phone on the same Wi-Fi: http://<PC IPv4>:5173/, was 192.168.1.12 on 2026-11-30; plain HTTP so no install/offline). `start.bat` starts it; **`TESTING.md` is the iPad/desktop test guide**
