@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-03
+
 ### Added and fixed (2026-12-03): examples
 
 - Every wizard has at least ten numbered examples, each labelled with the kind of question it is.
