@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.55.1] - 2026-12-03
+
 ### Fixed (2026-12-03): input boxes show maths as it is written
 
 - exp(x) appears as e to the power x, also when "exp" is typed on a keyboard.
