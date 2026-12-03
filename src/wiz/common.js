@@ -40,9 +40,12 @@ export const subTex = (tex, v, by) => tex.replace(new RegExp(`(?<![A-Za-z\\\\])$
 export const FACT = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
 export const badVal = (e) => /undef|inf|error/i.test(e);
 
+/** set when a wizard worked in radians, so that its first step can say so */
+export const radiansUsed = { now: false };
 /** run fn with Giac in radian mode, then put the user's angle unit back */
 let radDepth = 0;                       // nested calls (one wizard using another) must not switch back to degrees early
 export async function inRadians(fn) {
+  radiansUsed.now = true;
   const was = angleIsRad();
   if (radDepth === 0) await giac('angle_radian(1)');
   radDepth++;

@@ -97,6 +97,15 @@ export function createGraph(canvas, onChange = () => {}) {
       ctx.stroke();
     });
 
+    // the graph always works in radians (calculus does): say so when it matters
+    if (fns.some((f) => f.fn && f.on && /(sin|cos|tan|sec|csc|cot)/.test(f.src))) {
+      const t = 'x in radians (the Deg / Rad button is for the calculator)';
+      ctx.font = '13px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      const w = ctx.measureText(t).width + 14;
+      ctx.fillStyle = css('--bg'); ctx.fillRect(W - w - 4, H - 25, w, 21);
+      ctx.fillStyle = css('--fg'); ctx.fillText(t, W - 11, H - 7);
+    }
+
     // analysis markers
     ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     markers.forEach((m) => {

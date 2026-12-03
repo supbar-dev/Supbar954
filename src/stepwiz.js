@@ -15,6 +15,7 @@ import katex from 'katex';
 import { breakTex } from './breaktex.js';
 import { latexToGiac } from './latex.js';
 import { asciiFix, watchExp } from './asciifix.js';
+import { radiansUsed } from './wiz/common.js';
 import { isUserFunction } from './engine.js';
 import { guardMathfield } from './touch.js';
 import { splitTop } from './wiz/common.js';
@@ -30,7 +31,9 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   let presenting = false, tryFirst = false, revealed = true, lastAt = -1;   // Present mode: full screen, one step per tap
   let boardOn = true;               // the stacked 'board' view of the steps (wizards whose spec says board: true)
   try { boardOn = localStorage.getItem('cas-board') !== '0'; } catch { /* no storage */ }
-  const useBoard = () => !!(spec && spec.board !== false && boardOn);
+  let allShown = false;             // 'Show all' pressed: every step on one page until Restart / Back / Next
+  const useBoard = () => !!(spec && spec.board !== false && (boardOn || allShown));
+  const showAll = () => { at = steps.length - 1; allShown = true; drawSteps(); };
   let preset = {};                 // values a calling wizard asks to start with (the advisor), ascii-math / Giac text
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = /^(adjnote|pconn|farrow)/.test(cls || '') ? String(text).replace(/\u2212/g, '\u2013') : text; return e; };
@@ -106,6 +109,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       form.append(wrap);
     }
     form.append(el('div', 'rmsg', ''));
+    // typing, by keyboard or keypad, clears the last message
+    form.addEventListener('input', (e) => { if (working) return; note(''); e.target.closest?.('.bad')?.classList.remove('bad'); });
     // numbered examples: any one can be picked again later
     if (exShown && exShown.spec !== spec) { exShown = null; exIdx = 0; }
     ranExample = null;
@@ -131,7 +136,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     }
     // big buttons directly under the last field, where the eyes already are
     const foot = el('div', 'wfoot efoot');
-    foot.append(btn('Start  ↵', start, 'wok'), btn('Example', example, 'xb wexample'), btn('Cancel', close, 'wno'));
+    foot.append(btn('Start  ↵', start, 'wok'), btn((spec.examples || []).length > 1 ? `Example  (${spec.examples.length})` : 'Example', example, 'xb wexample'), btn('Cancel', close, 'wno'));
     host.append(foot);
     host.querySelector('math-field, input.wcell')?.focus();
     onStage('entry', spec);
@@ -213,6 +218,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     const no = typeof pick === 'number' ? pick : exIdx % list.length;
     exIdx = no + 1;
     const ex = list[no];
+    note('');
+    host.querySelectorAll('.bad').forEach((x) => x.classList.remove('bad'));
     const info = host.querySelector('.wexinfo');
     if (info) info.textContent = `Example ${no + 1} of ${list.length}${ex.about ? `: ${ex.about}` : ''}`;
     host.querySelectorAll('.wexno').forEach((b, i) => b.classList.toggle('on', i === no));
@@ -224,6 +231,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       if (inp._set) { inp._set(v); continue; }
       if (inp.tagName === 'MATH-FIELD') inp.setValue(asciiFix(v), { format: 'ascii-math' }); else inp.value = v;
     }
+    const b = host.querySelector('.wexample');
+    if (b && list.length > 1) b.textContent = `Example  ${no + 1}/${list.length}`;
     if (spec.examples) exShown = { spec, no: no + 1, boxes: boxText() };
   }
   // natural-input boxes are read as LaTeX and converted to Giac text; selects as they are
@@ -250,7 +259,13 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     if (spec.fields.some((f) => !values[f.key] && !f.optional)) { note('Please fill in every box.'); host.querySelector('.bad')?.focus(); return; }
     working = true; note('Working out the steps…');
     try {
-      steps = paintSteps(withLinks(await spec.build(values)), PAINT[spec.id]);
+      radiansUsed.now = false;
+      const built = await spec.build(values);
+      if (radiansUsed.now && built[0] && Object.values(values).some((v) => typeof v === 'string' && /(sin|cos|tan|sec|csc|cot)/.test(v))) {
+        built[0].note = [built[0].note, 'Angles here are in radians, whatever the Deg / Rad button says.'].filter(Boolean).join(' ');
+      }
+      steps = paintSteps(withLinks(built), PAINT[spec.id]);
+      allShown = false;
       at = 0;
       drawSteps();
     } catch (e) { note(String(e.message || e).slice(0, 140)); }
@@ -275,8 +290,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     foot.append(
       btn('◂ Back', () => { if (at > 0) { at--; drawSteps(); } }),
       btn('Next ▸', next),
-      btn('Show all', () => { at = steps.length - 1; drawSteps(); }),
-      btn('Restart', () => { at = 0; drawSteps(); }),
+      btn('Show all', showAll),
+      btn('Restart', () => { at = 0; allShown = false; drawSteps(); }),
       btn('Edit', drawEntry),
       ...(at === steps.length - 1 ? [btn('Save PDF', exportSheet)] : []),
       btn('Close', close, 'wno'),
@@ -439,7 +454,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       else if (i > 0) body.append(el('div', 'pconn arrow', '↓'));
       const card = el('div', 'pstep' + (cur ? ' cur' : ''));
       card.append(el('h3', '', `${i + 1}.  ${st.title}`));
-      if (cs.rest && (cur || exporting)) card.append(el('div', 'adjnote', cs.rest));
+      if (cs.rest && (cur || exporting || allShown)) card.append(el('div', 'adjnote', cs.rest));
       const work = el('div', 'pwork' + (cur && hidden ? ' hide' : ''));
       renderBlocks(st, work);
       if (st.widget && (cur || st.keep || exporting)) { const w = el('div', 'wwidget'); work.append(w); queueMicrotask(() => st.widget(w)); }
@@ -456,16 +471,17 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     const head = el('div', 'wtitle ptitle');
     head.append(el('span', 'ptext', heading()));
     const tb = el('button', 'pbtn', 'One step at a time'); tb.type = 'button';
-    tb.addEventListener('pointerdown', (e) => { e.preventDefault(); setBoard(false); });
+    tb.addEventListener('pointerdown', (e) => { e.preventDefault(); allShown = false; setBoard(false); });
     if (!isFlow()) head.append(tb);
     box.append(head);
     const body = el('div', 'wform pbody board');
     cardsInto(body, false);
     box.append(body, stepFoot());
-    body.scrollTop = body.scrollHeight;
+    body.scrollTop = allShown ? 0 : body.scrollHeight;          // the whole solution is read from the top
     onStage('steps', spec);
   }
   function setBoard(on) {
+    allShown = false;
     boardOn = on;
     try { localStorage.setItem('cas-board', on ? '1' : '0'); } catch { /* no storage */ }
     if (stage === 'steps' && !presenting) drawSteps();
@@ -596,7 +612,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       if (a === 'start') { if (stage === 'entry' && !working) start(); return true; }
       if (a === 'board') { if (spec && spec.board !== false) setBoard(!boardOn); return true; }
       if (a === 'present') { if (stage === 'steps') present(!presenting); else if (stage === 'entry') note('Press Start first, then Present.'); return true; }
-      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; drawSteps(); } } else if (a === 'all') { at = steps.length - 1; drawSteps(); } else if (a === 'restart') { at = 0; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
+      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; allShown = false; drawSteps(); } } else if (a === 'all') showAll(); else if (a === 'restart') { at = 0; allShown = false; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
       return true;
     }
     if (tok === 'ESC' || tok === 'MENU' || tok === 'VCALC' || tok === 'VGRAPH') { close(); return true; }

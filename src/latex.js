@@ -152,6 +152,9 @@ const SYMBOLS = {
 };
 const OPS = { cdot: '*', times: '*', ast: '*', div: '/', le: '<=', leq: '<=', ge: '>=', geq: '>=', ne: '!=', neq: '!=', to: '->', rightarrow: '->', mapsto: '->', coloneq: ':=', coloneqq: ':=', colonequals: ':=', Coloneq: ':=', Coloneqq: ':=' };
 
+// function names that may arrive as plain letters (pasted text), not as MathLive commands
+const WORDS = { ...FUNCS, asin: 'asin', acos: 'acos', atan: 'atan', sqrt: 'sqrt', abs: 'abs' };
+
 export function latexToGiac(src, { isFunc = () => false } = {}) {
   const tree = buildTree(normalize(tokenize(src)));
 
@@ -245,6 +248,12 @@ export function latexToGiac(src, { isFunc = () => false } = {}) {
     let j = i + 1;
     // subscript: x_{1} -> x_1
     if (isOp(list[j], '_')) { name += '_' + arg(list[j + 1]).replace(/[^A-Za-z0-9]/g, ''); j += 2; }
+    // sin(30) pasted as plain text is the sine of 30, never s*i*n*(30)
+    if (!n.named && !n.diff && Object.hasOwn(WORDS, name) && !isFunc(name)) return plainCall(list, j, name);
+    if (!n.named && !n.diff && /^(sin|cos|tan|ln|log|sqrt)([xyt]|theta)$/.test(name) && !isFunc(name)) {
+      const f = name.replace(/(theta|[xyt])$/, '');
+      throw new Error(`Write ${f} with brackets: ${f}(${name.slice(f.length)})`);
+    }
     // call: name(args) when the next node is a parenthesised fence
     const nx = list[j];
     if (nx && nx.k === 'fence' && nx.open === '(' && (name.length > 1 || isFunc(name))) {
@@ -253,6 +262,23 @@ export function latexToGiac(src, { isFunc = () => false } = {}) {
     // letters typed next to each other are a product (xe^{2x} = x * e^(2x)), unless they are a named word (\mathrm{ans}) or a known function
     if (!n.named && !n.diff && /^[A-Za-z]{2,}$/.test(name) && !isFunc(name)) return [name.split('').join('*'), j];
     return [name, j];
+  }
+
+  // name(...) written with plain letters, also name^2(...)
+  function plainCall(list, j, name) {
+    let power = null;
+    if (isOp(list[j], '^') && list[j + 1]) { power = arg(list[j + 1]); j += 2; }
+    let inner = null, next = j;
+    if (list[j] && list[j].k === 'fence' && list[j].open === '(') { inner = seq(list[j].items); next = j + 1; }
+    else if (isOp(list[j], '(')) {
+      let depth = 0, m = j;
+      for (; m < list.length; m++) { if (isOp(list[m], '(')) depth++; else if (isOp(list[m], ')') && --depth === 0) break; }
+      if (m < list.length) { inner = seq(list.slice(j + 1, m)); next = m + 1; }
+    }
+    if (inner === null) throw new Error(`Write ${name} with brackets: ${name}(x)`);
+    const f = WORDS[name];
+    if (power === '-1' && (f === 'sin' || f === 'cos' || f === 'tan')) return [`a${f}(${inner})`, next];
+    return [power ? `(${f}(${inner}))^(${power})` : `${f}(${inner})`, next];
   }
 
   // operand after a function / big operator: a fence or a single factor

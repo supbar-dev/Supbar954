@@ -8,6 +8,15 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed (2026-12-03): end-user test report
+
+- Pasted plain text such as sin(30) is read as a function, not s·i·n·(30); "sin x" without brackets gets a message.
+- Graph and trig calculus working say that angles are in radians.
+- Show all puts the whole solution on one page in every wizard.
+- "Please fill in every box" clears when an example is loaded or something is typed.
+- Dark theme: coloured maths is lighter and readable.
+- The Example button says how many examples there are.
+
 ## [0.57.0] - 2026-12-03
 
 ### Changed (2026-12-03): derivative answers as written by hand

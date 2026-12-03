@@ -3,6 +3,7 @@
 // Maths is done by Giac (via norm/texOf); the explanation text is written here.
 import { EXAMPLES } from './wiz/examples.js';
 import { hooks } from './wiz/hooks.js';
+import { radiansUsed } from './wiz/common.js';
 import { Q } from './wiz/paint.js';
 import { giac, preprocess, angleIsRad } from './engine.js';
 import { norm, texOf } from './rowopsym.js';
@@ -580,6 +581,7 @@ const isZ = (e) => e === '0';
 const badVal = (e) => /undef|inf|error/i.test(e);
 
 async function inRadians(fn) {
+  radiansUsed.now = true;
   const was = angleIsRad();
   await giac('angle_radian(1)');
   try { return await fn(); } finally { await giac(`angle_radian(${was ? 1 : 0})`); }
