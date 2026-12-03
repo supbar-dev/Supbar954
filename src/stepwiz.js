@@ -125,8 +125,21 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       form.append(wrap);
     }
     form.append(el('div', 'rmsg', ''));
+    // numbered examples: any one can be picked again later
+    if (exShown && exShown.spec !== spec) { exShown = null; exIdx = 0; }
+    ranExample = null;
+    if ((spec.examples || []).length > 1) {
+      const row = el('div', 'wexrow');
+      row.append(el('span', 'wexlab', 'Examples'));
+      spec.examples.forEach((_, i) => row.append(btn(String(i + 1), () => example(i), 'wexno')));
+      form.append(row, el('div', 'wexinfo'));
+    }
     host.append(form);
     inits.forEach((fn) => fn());
+    if (exShown && exShown.spec === spec && exShown.boxes === boxText()) {
+      host.querySelectorAll('.wexno')[exShown.no - 1]?.classList.add('on');
+      const info = host.querySelector('.wexinfo'); if (info) info.textContent = `Example ${exShown.no} of ${spec.examples.length}${spec.examples[exShown.no - 1].about ? `: ${spec.examples[exShown.no - 1].about}` : ''}`;
+    }
     // big buttons directly under the last field, where the eyes already are
     const foot = el('div', 'wfoot efoot');
     foot.append(btn('Start  ↵', start, 'wok'), btn('Example', example, 'xb wexample'), btn('Cancel', close, 'wno'));
@@ -202,15 +215,18 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     return w;
   }
   // the Example button: a wizard can give `examples: [ {...}, {...} ]`; each tap fills the next one (then starts again)
-  let exIdx = 0;
-  function example() {
+  let exIdx = 0, exShown = null, ranExample = null;   // exShown: the example now in the boxes; ranExample: its number, once started unchanged
+  const heading = () => `${spec.title}${ranExample ? `  ·  Example ${ranExample}` : ''}  ·  step by step`;
+  const boxText = () => [...host.querySelectorAll('[data-key]')].map((i) => (i.tagName === 'MATH-FIELD' ? i.getValue('latex') : i.value ?? '')).join('|');
+  function example(pick) {
     const list = spec.examples || (spec.example ? [spec.example] : []);
     if (!list.length) return;
-    const ex = list[exIdx++ % list.length];
-    if (ex.about) {                                             // say which kind of question this example is
-      const info = host.querySelector('.wexinfo') || host.querySelector('.wform').appendChild(el('div', 'wexinfo'));
-      info.textContent = `Example ${((exIdx - 1) % list.length) + 1} of ${list.length}: ${ex.about}. Tap Example for the next.`;
-    }
+    const no = typeof pick === 'number' ? pick : exIdx % list.length;
+    exIdx = no + 1;
+    const ex = list[no];
+    const info = host.querySelector('.wexinfo');
+    if (info) info.textContent = `Example ${no + 1} of ${list.length}${ex.about ? `: ${ex.about}` : ''}`;
+    host.querySelectorAll('.wexno').forEach((b, i) => b.classList.toggle('on', i === no));
     for (const inp of host.querySelectorAll('[data-key]')) {
       const k = inp.dataset.key;
       const has = Object.prototype.hasOwnProperty.call(ex, k);
@@ -219,6 +235,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       if (inp._set) { inp._set(v); continue; }
       if (inp.tagName === 'MATH-FIELD') inp.setValue(asciiFix(v), { format: 'ascii-math' }); else inp.value = v;
     }
+    if (spec.examples) exShown = { spec, no: no + 1, boxes: boxText() };
   }
   // natural-input boxes are read as LaTeX and converted to Giac text; selects as they are
   const read = () => {
@@ -235,6 +252,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   };
 
   async function start() {
+    ranExample = exShown && exShown.spec === spec && exShown.boxes === boxText() ? exShown.no : null;
     try { values = read(); } catch (e) { note('Could not read that: ' + String(e.message || e).slice(0, 100)); return; }
     for (const f of spec.fields) {
       const inp = host.querySelector(`[data-key="${f.key}"]`);
@@ -329,7 +347,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     host = box;
     drawDock();
     box.hidden = false; box.innerHTML = '';
-    box.append(el('div', 'wtitle', `${spec.title}  ·  step by step`));
+    box.append(el('div', 'wtitle', heading()));
     const form = el('div', 'wform');
     const s = steps[at];
     form.append(el('div', 'adjprog', `Step ${at + 1} of ${steps.length}  ·  ${s.title}`));
@@ -438,7 +456,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     drawDock();
     box.hidden = false; box.innerHTML = '';
     const head = el('div', 'wtitle ptitle');
-    head.append(el('span', 'ptext', `${spec.title}  ·  step by step`));
+    head.append(el('span', 'ptext', heading()));
     const tb = el('button', 'pbtn', 'One step at a time'); tb.type = 'button';
     tb.addEventListener('pointerdown', (e) => { e.preventDefault(); setBoard(false); });
     if (!isFlow()) head.append(tb);

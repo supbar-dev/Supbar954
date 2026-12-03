@@ -320,19 +320,72 @@ async function inverse(v) {
 const UNK = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const hasUnknown = (e, names) => names.some((n) => new RegExp(`(?<![A-Za-z])${n}(?![A-Za-z])`).test(e));
 
+/** drop brackets that enclose the whole text */
+function unwrapped(s) {
+  for (;;) {
+    if (!s.startsWith('(') || !s.endsWith(')')) return s;
+    let d = 0;
+    for (let i = 0; i < s.length - 1; i++) { if (s[i] === '(') d++; else if (s[i] === ')') d--; if (d === 0) return s; }
+    s = s.slice(1, -1);
+  }
+}
+/** positions of the operators that are outside every bracket */
+const topOps = (s, ops) => { const at = []; let d = 0; for (let i = 0; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') d--; else if (d === 0 && ops.includes(s[i])) at.push(i); } return at; };
+/** the top and bottom exactly as typed, when the input is one single fraction; otherwise null */
+function typedFraction(raw) {
+  const s = unwrapped(raw.replace(/\s/g, ''));
+  const slash = topOps(s, '/');
+  if (slash.length !== 1 || topOps(s, '+-').length || topOps(s, '*').some((i) => i > slash[0])) return null;
+  return [unwrapped(s.slice(0, slash[0])), unwrapped(s.slice(slash[0] + 1))];
+}
+/** is the typed bottom already a product of the irreducible factors? */
+async function inFactors(typed, facs) {
+  const cuts = [-1, ...topOps(typed, '*'), typed.length];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    let part = typed.slice(cuts[i] + 1, cuts[i + 1]);
+    const power = topOps(part, '^');
+    if (power.length) part = part.slice(0, power[0]);
+    const base = await norm(unwrapped(part));
+    if (isRat(base)) continue;
+    let found = false;
+    for (const x of facs) if (!found) found = (await norm(`(${base})-(${x.f})`)) === '0';
+    if (!found) return false;
+  }
+  return true;
+}
+
 async function partial(v) {
   const whole = await norm(`normal(${E(v.f)})`);
-  let N = await norm(`numer(${whole})`);
-  const D = await norm(`denom(${whole})`);
+  // the question stays as typed: nothing is multiplied out or cancelled without a step saying so
+  const typed = typedFraction(E(v.f));
+  let N = typed ? await norm(`expand(${typed[0]})`) : await norm(`numer(${whole})`);
+  let D = typed ? await norm(`expand(${typed[1]})`) : await norm(`denom(${whole})`);
+  let [numShown, denTyped] = typed || [N, D];
   const dD = Number(await degreeOf(D));
   if (!(dD >= 1)) throw new Error('Enter a fraction with x in the denominator, for example (3x+5)/((x−1)(x+2)).');
   const steps = [];
-  const [N0T, DT] = await Promise.all([N, D].map(texOf));
-  steps.push({ title: 'The fraction', blocks: [`${BS}frac{${N0T}}{${DT}}`], text: whole });
+  // factors typed side by side stay side by side: (x - 1)(x + 2), not (x - 1)·(x + 2)
+  let [N0T, DT] = (await Promise.all([numShown, denTyped].map(texOf))).map((t) => t.replace(/\\cdot\s*(?=\(|\\left\()/g, '').replace(/\)\s*\\cdot\s*(?=[a-z])/g, ')'));
+  steps.push({ title: 'The fraction', blocks: [`${BS}frac{${N0T}}{${DT}}`], text: typed ? `(${numShown})/(${denTyped})` : whole });
+  const original = `${BS}frac{${N0T}}{${DT}}`;
+
+  const shared = await norm(`gcd(${N},${D})`);
+  if (/x/.test(shared)) {
+    const [n1, d1] = [await norm(`quo(${N},${shared},x)`), await norm(`quo(${D},${shared},x)`)];
+    const [gT, n1T, d1T] = await Promise.all([shared, n1, d1].map(texOf));
+    const reduced = `${BS}frac{${n1T}}{${d1T}}`;
+    steps.push({
+      title: 'A common factor cancels', note: 'The top and the bottom share a factor. Cancel it before splitting (it is not zero where the fraction is defined).',
+      blocks: [`${original} = ${BS}frac{${wrap(n1T)}${BS}cancel{${wrap(gT)}}}{${wrap(d1T)}${BS}cancel{${wrap(gT)}}} = ${reduced}`], text: `cancel ${shared}`,
+      then: { title: 'After cancelling', blocks: [`${original} = ${reduced}`], link: 'The common factor has gone' },
+    });
+    N = n1; D = d1; denTyped = d1; N0T = n1T; DT = d1T;
+    if (Number(await degreeOf(D)) < 1) return steps;
+  }
 
   // improper fraction: divide first
   let quotient = null, quotT = '';
-  if (Number(await degreeOf(N)) >= dD) {
+  if (Number(await degreeOf(N)) >= Number(await degreeOf(D))) {
     quotient = await norm(`quo(${N},${D},x)`);
     const R = await norm(`rem(${N},${D},x)`);
     quotT = await texOf(quotient);
@@ -369,6 +422,8 @@ async function partial(v) {
     facs.push({ f, m, deg, T: await texOf(f) });
   }
   const facTex = (x, wrapAlways) => (x.deg === 1 && !wrapAlways ? x.T : `${BS}left(${x.T}${BS}right)`);
+  const factored = await inFactors(denTyped, facs);          // typed in factors already: nothing to factorise
+  if (!factored) {
   steps.push({
     title: 'Factorise the denominator',
     blocks: [`${DT} = ${c0 === '1' ? '' : wrap(await texOf(c0))}${facs.map((x) => `${BS}left(${x.T}${BS}right)${x.m > 1 ? `^{${x.m}}` : ''}`).join('')}`],
@@ -380,6 +435,7 @@ async function partial(v) {
     if (factored.replace(/\s|\\left|\\right|[()]/g, '') !== DT.replace(/\s|\\left|\\right|[()]/g, '')) {
       st.then = { title: 'Denominator in factors', blocks: [`${BS}frac{${NT}}{${DT}} = ${BS}frac{${NT}}{${factored}}`], link: 'The factors decide the form' };
     }
+  }
   }
 
   // the assumed form
@@ -1362,6 +1418,9 @@ export const STEP_WIZARDS = {
       { f: '(3x^2 + x - 2)/((x - 1)(x^2 + 1))', about: 'a linear and a prime quadratic factor (A, B, C)' },
       { f: '(3x^2 - 2x - 1)/((x - 2)(x^2 + x + 1))', about: 'a prime quadratic with an x term (A, B, C)' },
       { f: '(x^3 + 2)/((x - 1)(x + 2))', about: 'improper fraction: divide first' },
+      { f: '(5x + 1)/(x^2 + x - 2)', about: 'factorise the denominator first (A, B)' },
+      { f: '(8x - 3)/((2x + 1)(x - 3))', about: 'a factor with a coefficient of x (A, B)' },
+      { f: '(4x^2 + 3x + 2)/(x^2(x + 1))', about: 'a repeated factor x squared (A, B, C)' },
     ],
     build: async (v) => { const [first, ...rest] = await partial(v); return twoColumns(mainLine(first.title, first.blocks, '', first.text), rest); },
   },
@@ -1470,7 +1529,7 @@ export const STEP_WIZARDS = {
 export const ALL_TESTS = [
   ['quadratic', { eq: '2x^2 + 3x - 5 = 0' }], ['quadratic', { eq: 'x^2 + 2x + 5 = 0' }], ['quadratic', { eq: 'x^2 - 2 = 0' }], ['quadratic', { eq: 'x^2 - 4x + 4 = 0' }], ['quadratic', { eq: '4x^2 = 9' }], ['quadratic', { eq: '-x^2 + 3x = 0' }],
   ['remainder', { f: 'x^3 - 2x^2 - 5x + 6', d: 'x - 3' }], ['remainder', { f: '2x^3 - x + 4', d: '2x + 1' }], ['remainder', { f: 'x^4 - 1', d: 'x + 1' }], ['remainder', { f: '3x^3 + x^2 - 2', d: '3x - 2' }],
-  ...[['(6x^2-x-1)/(x*(x-1)*(x+1))'], ['(2x+3)/((x-1)^2)'], ['(2x^2-3x+4)/((x+1)*(x-2)^2)'], ['(3x^2+x-2)/((x-1)*(x^2+1))'], ['(3x^2-2x-1)/((x-2)*(x^2+x+1))'], ['(x^3+2)/((x-1)*(x+2))']].map(([f]) => ['partial', { f }]), ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
+  ...[['(6x^2-x-1)/(x*(x-1)*(x+1))'], ['(2x+3)/((x-1)^2)'], ['(2x^2-3x+4)/((x+1)*(x-2)^2)'], ['(3x^2+x-2)/((x-1)*(x^2+1))'], ['(3x^2-2x-1)/((x-2)*(x^2+x+1))'], ['(x^3+2)/((x-1)*(x+2))'], ['(5x+1)/(x^2+x-2)'], ['(8x-3)/((2x+1)*(x-3))'], ['(4x^2+3x+2)/(x^2*(x+1))'], ['(x^3+1)/((x-1)*(x+1))'], ['(x^2-1)/(x-1)']].map(([f]) => ['partial', { f }]), ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
   ['composite', { f: '2x + 1', g: 'x^2 - 3' }], ['inverse', { f: '(2x + 1)/(x - 3)' }],
   ['maclaurin', { f: 'exp(sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'tan(x)', a: '', n: '5' }], ['maclaurin', { f: 'ln(1+sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'exp(cos(x))', a: '', n: '4' }],
   ['maclaurin', { f: 'sqrt(sin(x)^2+9)', a: '', n: '4' }], ['maclaurin', { f: '1/sqrt(cos(x)^2+3)', a: '', n: '4' }], ['maclaurin', { f: '(1+exp(x))^(1/3)', a: '', n: '4' }], ['maclaurin', { f: 'sqrt(1+x)', a: '', n: '3' }], ['maclaurin', { f: 'sqrt(1+x^2+sin(x))', a: '', n: '5' }],

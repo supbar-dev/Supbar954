@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+- Partial fractions keeps the fraction as typed; a common factor is cancelled in its own step. Ten examples.
+- Wizards with several examples: numbered buttons to pick one, and the number shows on the working.
+
 - Partial fractions: seven examples covering each type of denominator; the form says which type is filled in.
 
 - Partial fractions, integration by substitution and by parts: two-column working. Improper fractions show the long division.

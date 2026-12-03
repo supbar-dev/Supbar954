@@ -1,18 +1,18 @@
 # Graph Report - myinspire  (2026-12-03)
 
 ## Corpus Check
-- 62 files · ~171,531 words
+- 62 files · ~172,258 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .woff2 20, (none) 2, .css 1)
 - WARNING: 24 of 91 files seen (26%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1088 nodes · 3921 edges · 29 communities
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 253 edges (avg confidence: 0.88)
+- 1092 nodes · 3933 edges · 32 communities
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 252 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e847f731`
+- Built from commit: `8de9bf5d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,18 +29,21 @@
 - topic6b.js
 - package.json
 - createStepWiz
-- wizard.js
+- determinant.js
 - changelog.js
 - topic6b.js
 - topic1318.js
+- de.js
 - topic1b.js
 - keys.js
 - deselect
 - createMenu
 - norm
+- demodel.js
 - Supbar954 — project notes
 - renderPad
 - [Unreleased]
+- macrel.js
 - Supbar954 — testing guide (iPad + desktop)
 - feedback.js
 - giactex.js
@@ -48,7 +51,7 @@
 - solveeq.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `norm()` - 154 edges
+1. `norm()` - 155 edges
 2. `texOf()` - 125 edges
 3. `color()` - 105 edges
 4. `text()` - 90 edges
@@ -74,15 +77,15 @@
 ## Import Cycles
 - None detected.
 
-## Communities (29 total, 0 thin omitted)
+## Communities (32 total, 0 thin omitted)
 
 ### Community 0 - "autoseries.js"
-Cohesion: 0.08
-Nodes (47): autoSeries(), AUTOSERIES_SPEC, AUTOSERIES_TESTS, bad(), cdotOff(), FACT(), fmt(), hasX() (+39 more)
+Cohesion: 0.18
+Nodes (20): autoSeries(), AUTOSERIES_SPEC, AUTOSERIES_TESTS, bad(), cdotOff(), FACT(), fmt(), hasX() (+12 more)
 
 ### Community 1 - "stepwizards.js"
-Cohesion: 0.12
-Nodes (50): Architecture (src/), angleIsRad(), preprocess(), ap(), badVal(), binomialInt(), binomialSeries(), BS (+42 more)
+Cohesion: 0.10
+Nodes (63): Architecture (src/), angleIsRad(), preprocess(), norm(), ap(), badVal(), binomialInt(), binomialSeries() (+55 more)
 
 ### Community 2 - "topic3b.js"
 Cohesion: 0.10
@@ -105,8 +108,8 @@ Cohesion: 0.33
 Nodes (4): DIGITS, STEP_ICONS, WIZ_EXTRA, WIZ_STEP_KEYS
 
 ### Community 7 - "rowops.js"
-Cohesion: 0.16
-Nodes (39): add(), applyOp(), babs(), BS, clone(), createRowOps(), close(), drawEntry() (+31 more)
+Cohesion: 0.07
+Nodes (70): BS, buildSteps(), color(), createAdjoint(), close(), drawEntry(), drawSteps(), example() (+62 more)
 
 ### Community 8 - "latexToGiac"
 Cohesion: 0.15
@@ -121,12 +124,12 @@ Cohesion: 0.07
 Nodes (28): author, dependencies, @basthon/xcas-wasm@^0.1.5, katex@^0.19.1, mathlive@^0.111.4, description, devDependencies, vite@^8.4.0 (+20 more)
 
 ### Community 11 - "createStepWiz"
-Cohesion: 0.07
-Nodes (53): Board view for step-by-step pages (2026-12-01), Teacher layout (2026-12-01), isUserFunction(), b(), BS, createStepWiz(), cardsInto(), close() (+45 more)
+Cohesion: 0.08
+Nodes (51): Board view for step-by-step pages (2026-12-01), Teacher layout (2026-12-01), isUserFunction(), b(), BS, createStepWiz(), cardsInto(), close() (+43 more)
 
-### Community 12 - "wizard.js"
-Cohesion: 0.07
-Nodes (55): BS, buildSteps(), color(), createAdjoint(), close(), drawEntry(), drawSteps(), example() (+47 more)
+### Community 12 - "determinant.js"
+Cohesion: 0.18
+Nodes (24): bestLine(), BS, buildSteps(), color(), createDeterminant(), close(), drawEntry(), drawSteps() (+16 more)
 
 ### Community 13 - "changelog.js"
 Cohesion: 0.60
@@ -140,9 +143,13 @@ Nodes (47): add(), BS, COLORS, createExplorer(), addObj(), close(), drawAll(), e
 Cohesion: 0.08
 Nodes (64): expr(), CA, CAB, CAUSE, CB, clip(), esc(), fmt() (+56 more)
 
+### Community 16 - "de.js"
+Cohesion: 0.16
+Nodes (30): addTerms(), bad(), deLin(), deSep(), deSub(), dint(), hasV(), holds() (+22 more)
+
 ### Community 17 - "topic1b.js"
 Cohesion: 0.07
-Nodes (61): expr(), power(), primary(), term(), unary(), BLUE, degreeOf(), DOT_X (+53 more)
+Nodes (55): expr(), power(), primary(), term(), unary(), degreeOf(), DOT_X, expForm() (+47 more)
 
 ### Community 18 - "keys.js"
 Cohesion: 0.15
@@ -158,7 +165,11 @@ Nodes (7): createMenu(), choose(), close(), draw(), key(), open(), openPath()
 
 ### Community 21 - "norm"
 Cohesion: 0.05
-Nodes (193): Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass), Integration advisor and rational integrals (2026-12-01), Term 1 concept pass (2026-12-01, new syllabus only), giac(), parseGiac(), printGiac(), norm(), texOf() (+185 more)
+Nodes (171): Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass), Integration advisor and rational integrals (2026-12-01), Term 1 concept pass (2026-12-01, new syllabus only), giac(), parseGiac(), printGiac(), texOf(), toFunction() (+163 more)
+
+### Community 22 - "demodel.js"
+Cohesion: 0.20
+Nodes (19): bad(), build(), limitGrowth(), logistic(), okLine(), plainOf(), plot(), readData() (+11 more)
 
 ### Community 23 - "Supbar954 — project notes"
 Cohesion: 0.12
@@ -171,6 +182,10 @@ Nodes (12): renderPad(), termsOf(), buildTeacherActions(), buildTeacherBar(), bu
 ### Community 25 - "[Unreleased]"
 Cohesion: 0.14
 Nodes (13): [0.50.0] - 2026-12-01, Added, Added, Added, Changed, Changed, Changed (2026-12-02, late), Changed (2026-12-03): Term 1 concept pass, quadratic and inequality (+5 more)
+
+### Community 26 - "macrel.js"
+Cohesion: 0.29
+Nodes (13): badG(), dN(), firstOrderForm(), gcd(), hasX(), outerHead(), relationSteps(), rootForm() (+5 more)
 
 ### Community 27 - "Supbar954 — testing guide (iPad + desktop)"
 Cohesion: 0.25
@@ -189,23 +204,23 @@ Cohesion: 0.50
 Nodes (3): Licence, Run it, Supbar954
 
 ### Community 33 - "solveeq.js"
-Cohesion: 0.08
-Nodes (42): createPlot2D(), draw(), polyline(), resize(), setScene(), css(), fmt(), niceStep() (+34 more)
+Cohesion: 0.13
+Nodes (28): createPlot2D(), draw(), polyline(), resize(), setScene(), css(), fmt(), niceStep() (+20 more)
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `norm()` connect `norm` to `stepwizards.js`, `topic3b.js`, `solveeq.js`, `topic6b.js`, `wizard.js`, `topic1318.js`, `topic1b.js`?**
-  _High betweenness centrality (0.107) - this node is a cross-community bridge._
+- **Why does `norm()` connect `stepwizards.js` to `solveeq.js`, `topic3b.js`, `rowops.js`, `topic6b.js`, `determinant.js`, `topic1318.js`, `de.js`, `topic1b.js`, `norm`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Are the 13 inferred relationships involving `texOf()` (e.g. with `Architecture (src/)` and `Gotchas learned`) actually correct?**
   _`texOf()` has 13 INFERRED edges - model-reasoned connections that need verification._
-- **Should `autoseries.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07617051013277429 - nodes in this community are weakly interconnected._
-- **Why does `latexToGiac()` connect `latexToGiac` to `engine.js`, `main.js`, `createStepWiz`, `wizard.js`, `topic6b.js`, `keys.js`, `norm`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+- **Should `stepwizards.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.09565217391304348 - nodes in this community are weakly interconnected._
+- **Why does `latexToGiac()` connect `latexToGiac` to `engine.js`, `main.js`, `rowops.js`, `createStepWiz`, `topic6b.js`, `keys.js`, `norm`?**
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `numOf()` (e.g. with `refresh()` and `nums()`) actually correct?**
   _`numOf()` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `stepwizards.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.11809923130677848 - nodes in this community are weakly interconnected._
-- **Why does `texOf()` connect `norm` to `stepwizards.js`, `topic3b.js`, `solveeq.js`, `topic6b.js`, `wizard.js`, `topic1318.js`, `topic1b.js`, `Supbar954 — project notes`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+- **Should `topic3b.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.10460992907801418 - nodes in this community are weakly interconnected._
+- **Why does `texOf()` connect `norm` to `stepwizards.js`, `topic3b.js`, `solveeq.js`, `rowops.js`, `topic6b.js`, `determinant.js`, `topic1318.js`, `de.js`, `topic1b.js`, `Supbar954 — project notes`?**
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._

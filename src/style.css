@@ -860,3 +860,8 @@ table.ldiv .ldminus{color:#e8590c;font-weight:700}
 /* which kind of question the Example button filled in */
 #rowops .wexinfo{padding:6px 12px;font-size:20px;font-weight:700;color:#f2b441}
 :root[data-theme=light] #rowops .wexinfo{color:#8a4f00}
+/* numbered examples */
+#rowops .wexrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:6px 12px}
+#rowops .wexlab{font-size:19px;font-weight:700;color:var(--dim)}
+#rowops button.wexno{min-width:56px;height:52px;border-radius:12px;border:2px solid #f2b441;background:transparent;color:inherit;font-size:21px;font-weight:700}
+#rowops button.wexno.on{background:#f2b441;color:#2a1800}
