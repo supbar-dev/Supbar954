@@ -1,4 +1,4 @@
-// Products and powers of sin x and cos x with an odd power, for example  sin^2(2x) cos x,  sin^3 x,  sin^2 x cos^3 x.
+// Products and powers of sin x and cos x with an odd power, for example  sin^2 x cos x,  sin^3 x,  sin^2 x cos^3 x.
 // The idea taught: a substitution u = sin x needs a spare cos x (that is du). An odd power of cos x has one: cos^3 x = cos^2 x . cos x,
 // and the remaining even power turns into sin x with cos^2 x = 1 - sin^2 x. (Likewise u = cos x for an odd power of sin x.)
 import { BS, color, text, wrap, E, giac, norm, texOf, inRadians } from './common.js';
@@ -48,7 +48,7 @@ export async function integTrig(v, integSub) {
   return inRadians(async () => {
     const raw = E(v.f).trim();
     const an = await trigOdd(raw);
-    if (!an) throw new Error('This wizard is for products and powers of sin x and cos x with an odd power, for example sin²(2x)cos x, sin³x or sin²x cos³x. For even powers, use the standard integral wizard (half-angle formulas).');
+    if (!an) throw new Error('This wizard is for products and powers of sin x and cos x with an odd power, for example sin²x cos x, sin³x or sin²x cos³x. For even powers, use the standard integral wizard (half-angle formulas).');
     const { route, terms } = an;
     const definite = (v.a || '').trim() && (v.b || '').trim();
     const [aT, bT] = definite ? [await T(await norm(E(v.a))), await T(await norm(E(v.b)))] : ['', ''];
@@ -123,7 +123,7 @@ export const SPEC = {
     { key: 'b', label: 'Upper limit (optional)', type: 'expr', placeholder: 'pi/2', optional: true },
   ],
   examples: [
-    { f: 'sin(2*x)^2*cos(x)', a: '', b: '' }, { f: 'sin(x)^3', a: '', b: '' }, { f: 'sin(x)^2*cos(x)^3', a: '', b: '' }, { f: 'cos(x)^3', a: '0', b: 'pi/2' },
-    { f: 'sin(x)^3*cos(x)^2', a: '', b: '' }, { f: 'sin(2*x)*cos(x)^2', a: '', b: '' },
+    { f: 'sin(x)^2*cos(x)', a: '', b: '' }, { f: 'sin(x)^3', a: '', b: '' }, { f: 'sin(x)^2*cos(x)^3', a: '', b: '' }, { f: 'cos(x)^3', a: '0', b: 'pi/2' },
+    { f: 'sin(x)^3*cos(x)^2', a: '', b: '' }, { f: 'sin(2*x)*cos(x)', a: '', b: '' },
   ],
 };

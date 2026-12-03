@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-03)
+
+- Powers of sin and cos: the "not for this wizard" message gives sin²x cos x as its example.
+
 ## [0.55.3] - 2026-12-03
 
 ### Changed (2026-12-03)
