@@ -765,3 +765,11 @@ body.wiz-open #clear,body.wiz-open .tact.tclear{display:none}
 .weg{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;padding-left:12px;font-size:19px;color:#f2b441}
 .weg .weglab{font-weight:700}
 :root[data-theme=light] .weg{color:#8a4f00}
+
+/* entry form buttons: they follow the last field (not the bottom corner) and are large enough to see from the back */
+#rowops .wform.eform,body.wiz-keys #rowops .wform.eform{flex:0 1 auto;min-height:0}
+#rowops .wfoot.efoot{justify-content:flex-start;flex-wrap:wrap;gap:14px;padding:16px 18px 20px}
+#rowops .wfoot.efoot button{height:auto;min-height:60px;min-width:150px;padding:0 28px;font-size:21px;font-weight:700}
+#rowops .wfoot.efoot .wok{min-width:220px}
+#rowops .wfoot.efoot .xb.wexample:not(.wok):not(.wno){background:#f2b441 !important;color:#2a1800 !important}
+#rowops .wfoot.efoot .wno{margin-left:auto}

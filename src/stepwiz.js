@@ -72,7 +72,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     }
     host.hidden = false; host.innerHTML = '';
     host.append(el('div', 'wtitle', `${spec.title}  ·  enter the values`));
-    const form = el('div', 'wform');
+    const form = el('div', 'wform eform');
     const inits = [];
     if (spec.intro && !dm) form.append(el('div', 'adjnote', spec.intro));
     for (const f of spec.fields) {
@@ -127,8 +127,9 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     form.append(el('div', 'rmsg', ''));
     host.append(form);
     inits.forEach((fn) => fn());
-    const foot = el('div', 'wfoot');
-    foot.append(btn('Example', example), btn('Cancel', close, 'wno'), btn('Start  ↵', start, 'wok'));
+    // big buttons directly under the last field, where the eyes already are
+    const foot = el('div', 'wfoot efoot');
+    foot.append(btn('Start  ↵', start, 'wok'), btn('Example', example, 'xb wexample'), btn('Cancel', close, 'wno'));
     host.append(foot);
     host.querySelector('math-field, input.wcell')?.focus();
     onStage('entry', spec);
