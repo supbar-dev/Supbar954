@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.57.1] - 2026-12-03
+
 ### Fixed (2026-12-03): end-user test report
 
 - Pasted plain text such as sin(30) is read as a function, not s·i·n·(30); "sin x" without brackets gets a message.
