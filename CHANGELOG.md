@@ -10,6 +10,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ### Added and changed (2026-12-03): step pages, examples, PDF
 
+- Integration by parts: a minus in front of a negative term, such as − (−x cos x), is shown once and combined on the next line.
 - Save PDF now makes an A4 portrait sheet.
 - Long equations break over several lines, lined up at = with one term per line; slightly smaller step-reason labels.
 - Bigger, solid labels for the reason between steps.

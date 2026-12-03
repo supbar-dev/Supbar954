@@ -320,6 +320,22 @@ async function nextU(expr, prevU = '') {
   }
   return null;
 }
+/** the body of a single negative term, "-\frac{3}{2}\cos 2x" -> "\frac{3}{2}\cos 2x"; null if not negative or if it is a sum */
+function negBody(tex) {
+  const t = tex.trim();
+  if (!t.startsWith('-')) return null;
+  let d = 0;
+  for (let i = 1; i < t.length; i++) {
+    if ('{(['.includes(t[i])) d++;
+    else if ('})]'.includes(t[i])) d--;
+    else if (d === 0 && (t[i] === '+' || t[i] === '-')) return null;
+  }
+  return t.slice(1).trim();
+}
+/** a signed piece {s, tex} with the two minus signs of  - (-a)  combined */
+const tidied = (p) => { const b = negBody(p.tex); return b === null ? p : { ...p, s: -p.s, tex: b }; };
+const joinPieces = (list) => list.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${wrap(p.tex)}`).join(' ').trim();
+const signedInt = (q) => `${q.s > 0 ? '+' : '-'} ${BS}int ${q.tex}${BS},dx`;
 /** the terms of an integrand that is a sum of standard terms a·x^n, a·e^(kx), a·sin(kx), a·cos(kx); null otherwise */
 async function standardTerms(expr) {
   const ex = String(await giac(`expand(${expr})`)).trim();
@@ -390,8 +406,12 @@ async function integParts(v) {
         ])], text: 'uv - integral of v du',
       });
       {                                    // the whole line so far, for the main column
-        const sofar = pieces.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${wrap(p.tex)}`).join(' ');
-        steps[steps.length - 1].then = { title: `After parts${head}`, blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${sofar} ${pieces[pieces.length - 1].s > 0 ? '-' : '+'} ${BS}int ${vduT}${BS},dx`], link: round === 1 ? 'uv minus a new integral' : 'Parts again on the new integral' };
+        // a minus in front of a negative term is shown once, as it arises, then combined in the next line
+        const newest = pieces[pieces.length - 1], rest = { s: -newest.s, tex: vduT };
+        const asFound = `${joinPieces([...pieces.slice(0, -1).map(tidied), newest])} ${signedInt(rest)}`;
+        const neat = `${joinPieces(pieces.map(tidied))} ${signedInt(tidied(rest))}`;
+        const lhs = `${BS}int ${wrap(fT)}${BS},dx`;
+        steps[steps.length - 1].then = { title: `After parts${head}`, blocks: [asFound === neat ? `${lhs} = ${neat}` : lines([`${lhs} &= ${asFound}`, `&= ${neat}`])], link: round === 1 ? 'uv minus a new integral' : 'Parts again on the new integral' };
       }
       remainder = await standardTerms(vdu);
       integrand = vdu;
@@ -418,7 +438,7 @@ async function integParts(v) {
       const k1 = await norm(`1-(${tc})`);
       if (isZ(k1)) throw new Error('The original integral cancels out here, so this choice of u does not work. Try the other function as u.');
       const P = await norm(pieces.map((p) => `${p.s < 0 ? '-' : '+'}(${p.expr})`).join(''));
-      const PT = pieces.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${wrap(p.tex)}`).join(' ').trim();
+      const PT = joinPieces(pieces.map(tidied));
       const tcAbs = await norm(`abs(${tc})`), tcNeg = (await numOf(tc)) < 0;
       const tcTerm = `${tcNeg ? '-' : '+'} ${tcAbs === '1' ? '' : wrap(tidy(await texOf(tcAbs)))} I`;
       const k1T = tidy(await texOf(k1));
@@ -438,7 +458,7 @@ async function integParts(v) {
       steps.push({
         title: 'The original integral comes back',
         note: 'Call the original integral I. The orange integral on the right is I again (times a number), so replace it by that multiple of I. Then collect the I terms on the left and divide.',
-        blocks: [lines([`I &= ${BS}int ${wrap(fT)}${BS},dx`, `&= ${PT} ${t < 0 ? '-' : '+'} ${color(ORANGE, `${BS}int ${rounds[rounds.length - 1].vduT}${BS},dx`)}`, `&= ${PT} ${tcTerm}`, `${k1 === '1' ? '' : wrap(k1T)}I &= ${PsT}`, `I &= ${color(GREEN, `${ansT} + C`)}`])],
+        blocks: [lines([`I &= ${BS}int ${wrap(fT)}${BS},dx`, `&= ${PT} ${tidied({ s: t, tex: rounds[rounds.length - 1].vduT }).s < 0 ? '-' : '+'} ${color(ORANGE, `${BS}int ${tidied({ s: t, tex: rounds[rounds.length - 1].vduT }).tex}${BS},dx`)}`, `&= ${PT} ${tcTerm}`, `${k1 === '1' ? '' : wrap(k1T)}I &= ${PsT}`, `I &= ${color(GREEN, `${ansT} + C`)}`])],
         text: `F(x) = ${ans} + C`,
         then: { title: 'The answer', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${ansT} + C`)}`], link: 'Solve for the original integral' },
       });
@@ -454,15 +474,16 @@ async function integParts(v) {
     steps.push({ title: 'Integrate the remaining integral', note: 'It is now a standard integral.', blocks: [lines(rows)], text: `second integral ${second}` });
     // assemble:  Σ ± u v   ± second   (the last integral carries the sign opposite to the last piece)
     const parts = [...pieces, { s: -pieces[pieces.length - 1].s, tex: tidy(await texOf(second)), expr: `(${second})` }];
-    const longT = parts.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${wrap(p.tex)}`).join(' ').trim();
+    const longT = joinPieces([...parts.slice(0, -1).map(tidied), parts[parts.length - 1]]);
+    const neatT = joinPieces(parts.map(tidied));
     const total = await norm(parts.map((p) => `${p.s < 0 ? '-' : '+'}(${p.expr})`).join(''));
     const fac = await norm(`factor(${total})`);
     const facT = tidy(await texOf(fac));
-    const sameForm = facT.replace(/\s/g, '') === longT.replace(/\s/g, '');
+    const sameForm = facT.replace(/\s/g, '') === neatT.replace(/\s/g, '');
     steps.push({
       then: { title: 'The answer', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${facT} + C`)}`], link: 'All the pieces together' },
       title: 'The answer', note: 'Put the pieces together and add C. Take out the common factor if you wish.',
-      blocks: [lines([`${BS}int ${wrap(fT)}${BS},dx &= ${longT} + C`, ...(sameForm ? [] : [`&= ${color(GREEN, `${facT} + C`)}`])])], text: `F(x) = ${total} + C`,
+      blocks: [lines([`${BS}int ${wrap(fT)}${BS},dx &= ${longT} + C`, ...(neatT === longT ? [] : [`&= ${neatT} + C`]), ...(sameForm ? [] : [`&= ${color(GREEN, `${facT} + C`)}`])])], text: `F(x) = ${total} + C`,
     });
     const ok = await sameFn(`diff(${total},x)`, f);
     steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
