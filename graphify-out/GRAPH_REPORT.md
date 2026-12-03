@@ -1,18 +1,18 @@
 # Graph Report - myinspire  (2026-12-03)
 
 ## Corpus Check
-- 61 files · ~169,487 words
+- 61 files · ~169,601 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .woff2 20, (none) 2, .css 1)
 - WARNING: 24 of 90 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1076 nodes · 3889 edges · 30 communities
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 251 edges (avg confidence: 0.88)
+- 1076 nodes · 3868 edges · 29 communities
+- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 253 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `37632824`
+- Built from commit: `9e95544f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,7 +23,7 @@
 - mathinput.js
 - engine.js
 - main.js
-- solveeq.js
+- keys.js
 - rowops.js
 - latexToGiac
 - topic6b.js
@@ -33,7 +33,6 @@
 - deadvice.js
 - topic6b.js
 - topic1318.js
-- createGraph
 - topic1b.js
 - keys.js
 - deselect
@@ -49,13 +48,13 @@
 - Supbar954
 
 ## God Nodes (most connected - your core abstractions)
-1. `norm()` - 160 edges
-2. `texOf()` - 129 edges
+1. `norm()` - 150 edges
+2. `texOf()` - 122 edges
 3. `color()` - 102 edges
 4. `text()` - 90 edges
 5. `numOf()` - 84 edges
 6. `E()` - 74 edges
-7. `giac()` - 72 edges
+7. `giac()` - 66 edges
 8. `wrap()` - 63 edges
 9. `isZ()` - 57 edges
 10. `inRadians()` - 53 edges
@@ -65,25 +64,25 @@
   NOTES.md → src/rowopsym.js
 - `Earlier handover (end of 2026-12-01)` --references--> `inverse()`  [INFERRED]
   NOTES.md → src/stepwizards.js
-- `Handover (state at the end of 2026-11-30)` --references--> `vec3()`  [INFERRED]
-  NOTES.md → src/wiz/common.js
-- `Architecture (src/)` --references--> `parseVec()`  [INFERRED]
-  NOTES.md → src/wiz/common.js
-- `Architecture (src/)` --references--> `parsePlane()`  [INFERRED]
-  NOTES.md → src/wiz/common.js
+- `Architecture (src/)` --references--> `isUserFunction()`  [INFERRED]
+  NOTES.md → src/engine.js
+- `Architecture (src/)` --references--> `cancel()`  [INFERRED]
+  NOTES.md → src/engine.js
+- `Direction (decided 2026-11-30)` --references--> `closeDialogs()`  [INFERRED]
+  NOTES.md → src/main.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (30 total, 0 thin omitted)
+## Communities (29 total, 0 thin omitted)
 
 ### Community 0 - "autoseries.js"
 Cohesion: 0.07
-Nodes (52): autoSeries(), AUTOSERIES_SPEC, AUTOSERIES_TESTS, bad(), cdotOff(), FACT(), fmt(), hasX() (+44 more)
+Nodes (53): autoSeries(), AUTOSERIES_SPEC, AUTOSERIES_TESTS, bad(), cdotOff(), FACT(), fmt(), hasX() (+45 more)
 
 ### Community 1 - "stepwizards.js"
 Cohesion: 0.12
-Nodes (51): Architecture (src/), angleIsRad(), preprocess(), alignLines(), ap(), badVal(), binomialInt(), binomialSeries() (+43 more)
+Nodes (54): Architecture (src/), HANDOVER: start here (end of 2026-12-02), angleIsRad(), preprocess(), texOf(), alignLines(), ap(), badVal() (+46 more)
 
 ### Community 2 - "topic3b.js"
 Cohesion: 0.10
@@ -94,16 +93,16 @@ Cohesion: 0.31
 Nodes (8): ALIAS, argTex(), BS, LATEX_FUNCS, mathPress(), splitTop(), STRUCT, templateToTex()
 
 ### Community 4 - "engine.js"
-Cohesion: 0.09
-Nodes (36): BS, checkBalanced(), clearVars(), compileFn(), evaluate(), formatSolutions(), initEngine(), KNOWN (+28 more)
+Cohesion: 0.06
+Nodes (50): BS, cancel(), checkBalanced(), clearVars(), compileFn(), evaluate(), formatSolutions(), initEngine() (+42 more)
 
 ### Community 5 - "main.js"
-Cohesion: 0.07
-Nodes (39): setCurveTheme(), adjoint, analyzeBtn(), ANS_OPS, applyGraph(), applyTheme(), BS, buildFnList() (+31 more)
+Cohesion: 0.08
+Nodes (35): setCurveTheme(), adjoint, analyzeBtn(), ANS_OPS, applyGraph(), applyTheme(), BS, buildFnList() (+27 more)
 
-### Community 6 - "solveeq.js"
-Cohesion: 0.13
-Nodes (29): CONSTS, FUNCS, toFunction(), expr(), power(), primary(), term(), unary() (+21 more)
+### Community 6 - "keys.js"
+Cohesion: 0.33
+Nodes (4): DIGITS, STEP_ICONS, WIZ_EXTRA, WIZ_STEP_KEYS
 
 ### Community 7 - "rowops.js"
 Cohesion: 0.16
@@ -122,8 +121,8 @@ Cohesion: 0.07
 Nodes (28): author, dependencies, @basthon/xcas-wasm@^0.1.5, katex@^0.19.1, mathlive@^0.111.4, description, devDependencies, vite@^8.4.0 (+20 more)
 
 ### Community 11 - "createStepWiz"
-Cohesion: 0.07
-Nodes (53): Board view for step-by-step pages (2026-12-01), Teacher layout (2026-12-01), isUserFunction(), b(), BS, createStepWiz(), cardsInto(), close() (+45 more)
+Cohesion: 0.05
+Nodes (73): Board view for step-by-step pages (2026-12-01), Teacher layout (2026-12-01), isUserFunction(), b(), BS, createStepWiz(), cardsInto(), close() (+65 more)
 
 ### Community 12 - "wizard.js"
 Cohesion: 0.07
@@ -141,17 +140,13 @@ Nodes (47): add(), BS, COLORS, createExplorer(), addObj(), close(), drawAll(), e
 Cohesion: 0.07
 Nodes (72): createPlot2D(), draw(), polyline(), resize(), setScene(), css(), fmt(), niceStep() (+64 more)
 
-### Community 16 - "createGraph"
-Cohesion: 0.29
-Nodes (10): COLORS, createGraph(), analyze(), bisect(), draw(), niceStep(), resize(), roots() (+2 more)
-
 ### Community 17 - "topic1b.js"
-Cohesion: 0.10
-Nodes (42): degreeOf(), expForm(), GRAY, isRat(), joinTerms(), mainLine(), PURPLE, sideStep() (+34 more)
+Cohesion: 0.08
+Nodes (52): expr(), power(), primary(), term(), unary(), BLUE, degreeOf(), expForm() (+44 more)
 
 ### Community 18 - "keys.js"
-Cohesion: 0.11
-Nodes (21): Direction (decided 2026-11-30), Handover (state at the end of 2026-11-30), cancel(), buildWizKeys(), DIGITS, STEP_ICONS, WIZ_EXTRA, WIZ_STEP_KEYS (+13 more)
+Cohesion: 0.13
+Nodes (20): Direction (decided 2026-11-30), Handover (state at the end of 2026-11-30), buildWizKeys(), anyDialog(), fitKeys(), fitSoon(), insertTemplate(), moveSel() (+12 more)
 
 ### Community 19 - "deselect"
 Cohesion: 0.35
@@ -163,11 +158,11 @@ Nodes (7): createMenu(), choose(), close(), draw(), key(), open(), openPath()
 
 ### Community 21 - "norm"
 Cohesion: 0.05
-Nodes (191): Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass), Integration advisor and rational integrals (2026-12-01), Term 1 concept pass (2026-12-01, new syllabus only), giac(), parseGiac(), printGiac(), norm(), texOf() (+183 more)
+Nodes (184): Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass), Integration advisor and rational integrals (2026-12-01), Term 1 concept pass (2026-12-01, new syllabus only), giac(), parseGiac(), printGiac(), norm(), toFunction() (+176 more)
 
 ### Community 23 - "Supbar954 — project notes"
-Cohesion: 0.12
-Nodes (15): Casio-style theme (2026-12-01), Decisions, Gotchas learned, HANDOVER: start here (end of 2026-12-02), Hosting plan (decided 2026-12-01, to be done AFTER the app is polished - do not start before the user says so), Later on 2026-12-03: two-column working, landscape only, Lessons: tried and dropped (2026-12-01), Older notes (kept for reference) (+7 more)
+Cohesion: 0.13
+Nodes (14): Casio-style theme (2026-12-01), Decisions, Gotchas learned, Hosting plan (decided 2026-12-01, to be done AFTER the app is polished - do not start before the user says so), Later on 2026-12-03: two-column working, landscape only, Lessons: tried and dropped (2026-12-01), Older notes (kept for reference), Run it (+6 more)
 
 ### Community 24 - "renderPad"
 Cohesion: 0.19
@@ -200,17 +195,17 @@ Nodes (3): Licence, Run it, Supbar954
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `norm()` connect `norm` to `stepwizards.js`, `topic3b.js`, `solveeq.js`, `topic6b.js`, `wizard.js`, `topic1318.js`, `topic1b.js`?**
-  _High betweenness centrality (0.140) - this node is a cross-community bridge._
-- **Are the 11 inferred relationships involving `texOf()` (e.g. with `Architecture (src/)` and `Gotchas learned`) actually correct?**
-  _`texOf()` has 11 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `norm()` connect `norm` to `stepwizards.js`, `topic3b.js`, `topic6b.js`, `createStepWiz`, `wizard.js`, `topic1318.js`, `topic1b.js`?**
+  _High betweenness centrality (0.117) - this node is a cross-community bridge._
+- **Are the 12 inferred relationships involving `texOf()` (e.g. with `Architecture (src/)` and `Gotchas learned`) actually correct?**
+  _`texOf()` has 12 INFERRED edges - model-reasoned connections that need verification._
 - **Should `autoseries.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06838106370543542 - nodes in this community are weakly interconnected._
-- **Why does `katex` connect `package.json` to `topic3b.js`, `main.js`, `rowops.js`, `createStepWiz`, `wizard.js`, `deadvice.js`, `topic1b.js`, `norm`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+  _Cohesion score 0.0672316384180791 - nodes in this community are weakly interconnected._
+- **Why does `texOf()` connect `stepwizards.js` to `topic3b.js`, `topic6b.js`, `createStepWiz`, `wizard.js`, `topic1318.js`, `topic1b.js`, `norm`, `Supbar954 — project notes`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `numOf()` (e.g. with `refresh()` and `nums()`) actually correct?**
   _`numOf()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `stepwizards.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.1187980433263452 - nodes in this community are weakly interconnected._
-- **Why does `texOf()` connect `norm` to `stepwizards.js`, `topic3b.js`, `solveeq.js`, `topic6b.js`, `wizard.js`, `topic1318.js`, `topic1b.js`, `Supbar954 — project notes`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+  _Cohesion score 0.12218045112781954 - nodes in this community are weakly interconnected._
+- **Why does `katex` connect `package.json` to `topic3b.js`, `main.js`, `rowops.js`, `createStepWiz`, `wizard.js`, `deadvice.js`, `topic1b.js`, `norm`?**
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._

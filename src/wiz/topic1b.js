@@ -444,15 +444,26 @@ async function modulus(v) {
   // two columns
   const [given, split, case1Step, case2Step] = steps;
   const check = steps[steps.length - 1], end = steps[steps.length - 2], between = steps.slice(4, -2);
-  return [
+  // the conditions as ranges of x, and each case written with the bracket still showing what replaced the modulus
+  const range1 = setTex(condPos.set), range2 = setTex(condNeg.set);
+  const written = async (sign) => `${await texOf(replaceAbs(l, lAbs, sign))} ${opTex[op]} ${await texOf(replaceAbs(r || '0', rAbs, sign))}`;
+  const [w1, w2] = [await written(1), await written(-1)];
+  const out = [
     mainLine('The relation', given.blocks, '', given.text),
-    sideStep(split),
-    mainLine('Two cases', [`${AT} ${BS}ge 0: ${BS}quad ${c1.rel}`, `${AT} < 0: ${BS}quad ${c2.rel}`], 'The modulus is gone, one case at a time', 'two cases'),
+    sideStep({
+      ...split, note: 'A modulus keeps a positive number and changes the sign of a negative one. So first ask where the inside is positive.',
+      blocks: [split.blocks[0], `${AT} ${BS}ge 0 ${BS}quad ${BS}Rightarrow ${BS}quad x ${BS}in ${range1}`, `${AT} < 0 ${BS}quad ${BS}Rightarrow ${BS}quad x ${BS}in ${range2}`],
+    }),
+    mainLine('Two cases', [lines([
+      `&${BS}text{Case 1: } x ${BS}in ${range1} &&${BS}quad ${w1}`,
+      `&${BS}text{Case 2: } x ${BS}in ${range2} &&${BS}quad ${w2}`,
+    ])], 'Replace the modulus, one case at a time', 'two cases'),
     sideStep(case1Step), sideStep(case2Step), ...between.map(sideStep),
     mainLine(op === '=' ? 'The solutions' : 'The solution set', end.blocks, 'Put the two cases together', end.text),
     ...(end.widget ? [sideStep({ title: 'On the number line', blocks: [], widget: end.widget, text: end.text })] : []),
     sideStep(check),
   ];
+  return out.map((st) => ({ ...st, blocks: st.blocks.map(noDot) }));
 }
 
 // ---- exponential and logarithmic equations -----------------------------------------------------------------------
