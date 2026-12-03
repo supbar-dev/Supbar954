@@ -14,6 +14,7 @@ import { PAINT, paintSteps } from './wiz/paint.js';
 import katex from 'katex';
 import { breakTex } from './breaktex.js';
 import { latexToGiac } from './latex.js';
+import { asciiFix } from './asciifix.js';
 import { isUserFunction } from './engine.js';
 import { guardMathfield } from './touch.js';
 import { splitTop } from './wiz/common.js';
@@ -32,28 +33,6 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   const useBoard = () => !!(spec && spec.board !== false && boardOn);
   let preset = {};                 // values a calling wizard asks to start with (the advisor), ascii-math / Giac text
 
-  // The ascii-math reader turns  ln(x)/x  into  ln of the fraction x/x,  and  1/sqrt(x)  into  1/s followed by qrt(x).
-  // Wrap a function call that comes before or after a "/" in brackets:  (ln(x))/x,  1/(sqrt(x))
-  const asciiFix = (str) => {
-    let s = String(str).replace(/(?<![A-Za-z0-9_])log10\(/g, 'log_10(');            // log10(x) is read as log 10 times x otherwise
-    // a power in a denominator: 2/x^2 is read as (2/x)^2 otherwise, so bracket it: 2/(x^2)
-    s = s.replace(/\/\s*([A-Za-z0-9_.]+\^(?:[-+]?[A-Za-z0-9_.]+|\([^()]*\)))/g, '/($1)').replace(/\/\s*(\([^()]*\)\^(?:[-+]?[A-Za-z0-9_.]+|\([^()]*\)))/g, '/($1)');
-    let out = '', i = 0;
-    while (i < s.length) {
-      const m = /^[A-Za-z]+\(/.exec(s.slice(i));
-      if (m && (i === 0 || !/[A-Za-z0-9_]/.test(s[i - 1]))) {
-        let j = i + m[0].length, d = 1;
-        while (j < s.length && d > 0) { if (s[j] === '(') d++; else if (s[j] === ')') d--; j++; }
-        if (d === 0) {
-          const call = m[0] + asciiFix(s.slice(i + m[0].length, j - 1)) + ')';
-          out += /^\s*\//.test(s.slice(j)) || /\/\s*$/.test(out) ? `(${call})` : call;       // a call before "/" (numerator) or after it (denominator)
-          i = j; continue;
-        }
-      }
-      out += s[i]; i++;
-    }
-    return out;
-  };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = /^(adjnote|pconn|farrow)/.test(cls || '') ? String(text).replace(/\u2212/g, '\u2013') : text; return e; };
   const btn = (label, fn, cls = 'xb') => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!working) fn(); }); return b; };
   const note = (m) => { const x = host.querySelector('.rmsg'); if (x) x.textContent = m; };
@@ -114,7 +93,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
             } catch (e) { egText.textContent = f.placeholder; }
           }
           guardMathfield(inp);
-          inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log' };
+          inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log', exp: 'e^{#?}' };
           if (keep != null) inp.setValue(keep);
           else if (preset[f.key] != null && preset[f.key] !== '') inp.setValue(asciiFix(preset[f.key]), { format: 'ascii-math' });
           else if (f.value) inp.setValue(asciiFix(f.value), { format: 'ascii-math' });

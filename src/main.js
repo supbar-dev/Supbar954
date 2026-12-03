@@ -30,7 +30,7 @@ MathfieldElement.fontsDirectory = import.meta.env.BASE_URL + 'fonts';
 MathfieldElement.soundsDirectory = null;
 const entry = $('entry'), hist = $('history'), rowsBox = $('rows');
 // MathLive turns a typed "log" into log with a base box; STPM "log(x)" is base 10, so keep plain log (type log_ for a base)
-entry.inlineShortcuts = { ...entry.inlineShortcuts, log: BS + 'log' };
+entry.inlineShortcuts = { ...entry.inlineShortcuts, log: BS + 'log', exp: 'e^{#?}' };
 installKeyboardGuard();
 guardMathfield(entry);
 
