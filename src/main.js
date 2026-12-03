@@ -129,6 +129,7 @@ function insertTemplate(t) {
 
 function runAction(name) {
   if (name.startsWith('sw:')) return openStepWiz(name.slice(3));
+  if (name.startsWith('formulas:')) return import('./formulasheet.js').then((m) => m.openFormulas(Number(name.slice(9))));
   if (name === 'explore3d') return openExplorer();
   if (name === 'rowops') return openRowOps();
   if (name === 'rowopsym') return openRowOpsSym();

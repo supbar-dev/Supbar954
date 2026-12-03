@@ -71,8 +71,8 @@ export function buildTeacherBar(box, { terms, run }) {
     const list = node ? node.items.filter((it) => it.run) : [];
     if (!list.length) { const m = document.createElement('div'); m.className = 'tnone'; m.textContent = 'Step-by-step wizards for this topic are coming.'; tiles.append(m); }
     for (const it of list) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = `ttile t${term}` + (/Which technique/.test(it.l) ? ' star' : '');
-      b.textContent = it.l.replace(/\s{2,}/g, ' '); b.title = 'Open the wizard';
+      const b = document.createElement('button'); b.type = 'button'; b.className = `ttile t${term}` + (/Which technique/.test(it.l) ? ' star' : '') + (it.run.startsWith('formulas:') ? ' sheetkey' : '');
+      b.textContent = it.l.replace(/\s{2,}/g, ' '); b.title = it.run.startsWith('formulas:') ? 'All the formulae of this chapter, printable' : 'Open the wizard';
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); run(it.run); });
       tiles.append(b);
     }

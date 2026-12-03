@@ -283,6 +283,9 @@ const stpmGraph = [
 
 export { STPM_PLAIN };
 
+for (const term of stpmCalc.slice(1)) for (const ch of term.items) { const n = parseInt(ch.l, 10); ch.items.unshift(A('Formula page', 'formulas:' + n)); }
+stpmCalc[0].items.push(A('Formula booklet  (all chapters)', 'formulas:0'));
+
 export const PROFILES = {
   stpm: { name: 'STPM954', calc: { l: 'Calculator  ·  STPM 954', items: stpmCalc }, graph: { l: 'Graphs  ·  STPM 954', items: stpmGraph } },
 };

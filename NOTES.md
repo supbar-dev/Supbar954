@@ -23,6 +23,13 @@ Decision: landscape only, also on iPad (#rotate overlay). Ignore portrait from n
 - In an example write infinity as `oo` (the input box reads `inf` as i*n*f).
 - Noticed, not changed: remainder-theorem inequalities with >= show "x < -2 or x = -2" instead of x <= -2; large factorials print as 8.07e+67; GP with a ratio like 21/20 gives huge fractions.
 
+## Formula pages (2026-12-03, 0.53.0)
+
+- Data in `src/formulas.js` (`F(name, tex, [[symbol, meaning]], note)`); page, fitting and printing in `src/formulasheet.js`. A too-wide line is split at `\quad` / `\qquad`, so separate equations with those.
+- The screen column is as wide as the printed one (875px of content), so what is seen is what prints.
+- Written from standard results, not copied from the syllabus document: the user should check chapter by chapter.
+- Interval notation is allowed where needed (user, 2026-12-03).
+
 ## Windows app and versions (2026-12-03, latest)
 
 User's decision: test with the compiled Windows app first; the browser version later.

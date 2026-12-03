@@ -912,3 +912,37 @@ body.exporting #rowops .pbody{zoom:.7}
 body.exporting #rowops .frow{grid-template-columns:minmax(0,1fr) !important;row-gap:8px}
 body.exporting #rowops .frow>*:empty,body.exporting #rowops .fhead{display:none !important}
 body.exporting #rowops .fcol{margin-left:60px}
+
+/* ---- formula pages (formulasheet.js): a white sheet over the app, which also is what gets printed ---- */
+.ttile.sheetkey{background:#fff !important;color:#14202e;outline:3px solid #ffb300;outline-offset:-3px}
+#fsheet{position:fixed;inset:0;z-index:70;overflow:auto;background:#d7dbe2;color:#111}
+#fsheet .fbar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;background:#1b1d22}
+#fsheet .fbar button,#fsheet .fbar select{min-height:46px;border:0;border-radius:12px;padding:0 18px;font-size:17px;font-weight:700;cursor:pointer;background:#e9ecf2;color:#111}
+#fsheet .fbar .fprint{background:#2f6fe0;color:#fff}
+#fsheet .fbar .fclose{background:#c9413b;color:#fff}
+#fsheet .fgap{flex:1}
+#fsheet .fpaper{box-sizing:border-box;width:min(935px,100% - 24px);margin:14px auto 30px;padding:24px 30px;background:#fff;box-shadow:0 4px 20px #0003}
+#fsheet .fhead{font-size:13px;color:#555;letter-spacing:.04em}
+#fsheet h2{display:flex;align-items:baseline;gap:14px;margin:6px 0 4px;padding-bottom:6px;border-bottom:3px solid #1b1d22;font-size:26px}
+#fsheet .fnum{font-size:16px;font-weight:700;color:#1769c9;white-space:nowrap}
+#fsheet h3{margin:16px 0 6px;font-size:14px;letter-spacing:.07em;text-transform:uppercase;color:#1769c9;break-after:avoid}
+#fsheet .fchap+.fchap{margin-top:30px}
+#fsheet .fcard{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;border:1px solid #c9ced8;border-radius:8px;padding:8px 12px;margin:0 0 8px;break-inside:avoid}
+#fsheet .fname{font-weight:700;font-size:15px}
+#fsheet .fleft .katex-display{margin:8px 0;text-align:left;overflow:visible}
+#fsheet .fleft .katex-display>.katex{display:inline-block;font-size:1.15em;text-align:left;white-space:nowrap}
+#fsheet .fnote{font-size:13.5px;line-height:1.45;color:#444}
+#fsheet .fright{border-left:3px solid #ffb300;padding-left:10px}
+#fsheet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:0;font-size:13.5px;line-height:1.4;align-content:start}
+#fsheet dt{max-width:150px}
+#fsheet dd{margin:0}
+@media (max-width:700px){#fsheet .fcard{grid-template-columns:minmax(0,1fr)}}
+@media print{
+  html:has(body.sheet),body.sheet{height:auto !important;min-height:0;overflow:visible !important;background:#fff !important}
+  body.sheet{display:block !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.sheet>*:not(#fsheet){display:none !important}
+  #fsheet{position:static;overflow:visible;background:#fff}
+  #fsheet .fbar{display:none}
+  #fsheet .fpaper{width:100%;margin:0;padding:0;box-shadow:none;zoom:.82}
+  #fsheet .fchap+.fchap{margin-top:0;break-before:page}
+}
