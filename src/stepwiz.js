@@ -91,7 +91,14 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
         inp = document.createElement('math-field');
         inp.className = 'wfm';
         inp.setAttribute('inputmode', 'none'); inp.setAttribute('math-virtual-keyboard-policy', 'manual'); inp.setAttribute('smart-fence', 'true');
-        if (f.placeholder) inp.setAttribute('placeholder', BS + 'text{e.g. ' + f.placeholder + '}');
+        // the example sits above the box, not inside it, so it can still be read while typing
+        let egText = null;
+        if (f.placeholder) {
+          const eg = el('div', 'weg');
+          egText = el('span', 'wegtext', f.placeholder);
+          eg.append(el('span', 'weglab', 'e.g.'), egText);
+          wrap.append(eg);
+        }
         // a mathfield can only be configured once it is in the page: do it after the form is attached
         const keep = latexVals[f.key];
         inits.push(() => {
@@ -102,8 +109,8 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
               tmp.style.display = 'none'; document.body.append(tmp);
               tmp.setValue(asciiFix(f.placeholder), { format: 'ascii-math' });
               const tex = tmp.getValue('latex'); tmp.remove();
-              if (tex) inp.setAttribute('placeholder', BS + 'text{e.g. }' + tex);
-            } catch (e) { /* keep the plain-text placeholder */ }
+              if (tex) katex.render(`${BS}displaystyle ${tex}`, egText, { throwOnError: true });
+            } catch (e) { egText.textContent = f.placeholder; }
           }
           guardMathfield(inp);
           inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log' };

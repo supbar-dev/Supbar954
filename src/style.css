@@ -760,3 +760,8 @@ body.present #rowops:not([hidden]){animation:fadeIn .2s ease}
 
 /* while a wizard is open, "Clear history" would only confuse: it does not touch the wizard (use Restart / Close) */
 body.wiz-open #clear,body.wiz-open .tact.tclear{display:none}
+
+/* the example above an entry box: its own colour, so it is not mistaken for a typed value */
+.weg{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;padding-left:12px;font-size:19px;color:#f2b441}
+.weg .weglab{font-weight:700}
+:root[data-theme=light] .weg{color:#8a4f00}

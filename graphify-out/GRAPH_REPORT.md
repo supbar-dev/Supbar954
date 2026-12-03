@@ -1,7 +1,7 @@
 # Graph Report - myinspire  (2026-12-03)
 
 ## Corpus Check
-- 61 files · ~167,003 words
+- 61 files · ~167,052 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .woff2 20, (none) 2, .css 1)
 - WARNING: 24 of 90 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `cb3c9a34`
+- Built from commit: `2e47efee`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -62,14 +62,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Gotchas learned` --references--> `texOf()`  [INFERRED]
   NOTES.md → src/rowopsym.js
+- `Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass)` --references--> `texOf()`  [INFERRED]
+  NOTES.md → src/rowopsym.js
 - `Earlier handover (end of 2026-12-01)` --references--> `inverse()`  [INFERRED]
   NOTES.md → src/stepwizards.js
-- `Earlier handover (end of 2026-12-01)` --references--> `factorG()`  [INFERRED]
-  NOTES.md → src/wiz/topic1c.js
-- `Architecture (src/)` --references--> `cancel()`  [INFERRED]
+- `Architecture (src/)` --references--> `isUserFunction()`  [INFERRED]
   NOTES.md → src/engine.js
-- `Architecture (src/)` --references--> `clearVars()`  [INFERRED]
-  NOTES.md → src/engine.js
+- `Handover (state at the end of 2026-11-30)` --references--> `stpmKeyWizard()`  [INFERRED]
+  NOTES.md → src/main.js
 
 ## Import Cycles
 - None detected.
@@ -196,16 +196,16 @@ Nodes (30): createGraph3D(), arrowHead(), basis(), draw(), drawPlane(), project(
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `norm()` connect `norm` to `stepwizards.js`, `topic3b.js`, `common.js`, `rowops.js`, `determinant.js`, `topic6b.js`, `topic1318.js`?**
-  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+  _High betweenness centrality (0.109) - this node is a cross-community bridge._
 - **Are the 13 inferred relationships involving `texOf()` (e.g. with `Architecture (src/)` and `Gotchas learned`) actually correct?**
   _`texOf()` has 13 INFERRED edges - model-reasoned connections that need verification._
 - **Should `autoseries.js` be split into smaller, more focused modules?**
   _Cohesion score 0.07692307692307693 - nodes in this community are weakly interconnected._
-- **Why does `texOf()` connect `stepwizards.js` to `topic3b.js`, `common.js`, `rowops.js`, `determinant.js`, `topic6b.js`, `topic1318.js`, `topic1b.js`, `norm`, `Supbar954 — project notes`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+- **Why does `katex` connect `package.json` to `autoseries.js`, `topic3b.js`, `engine.js`, `main.js`, `rowops.js`, `determinant.js`, `topic1b.js`, `norm`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `numOf()` (e.g. with `refresh()` and `nums()`) actually correct?**
   _`numOf()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `stepwizards.js` be split into smaller, more focused modules?**
   _Cohesion score 0.12218045112781954 - nodes in this community are weakly interconnected._
-- **Why does `numOf()` connect `norm` to `autoseries.js`, `stepwizards.js`, `common.js`, `solveeq.js`, `explore3d.js`, `topic6b.js`, `topic1318.js`, `topic1b.js`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+- **Why does `texOf()` connect `stepwizards.js` to `topic3b.js`, `common.js`, `rowops.js`, `determinant.js`, `topic6b.js`, `topic1318.js`, `topic1b.js`, `norm`, `Supbar954 — project notes`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
