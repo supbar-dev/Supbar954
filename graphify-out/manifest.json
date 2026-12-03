@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "src/stepwiz.js": {
-    "mtime": 1796281008.732995,
-    "seen": 1796281048.541685,
-    "ast_hash": "41984bab43aa1a7171e7a1ec1dfb29d4",
+    "mtime": 1796281355.363636,
+    "seen": 1796281383.7074428,
+    "ast_hash": "e75d2a071c7bd52ab418a2567f3746f9",
     "semantic_hash": ""
   },
   "src/stepwizards.js": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796281046.4394019,
-    "seen": 1796281048.541685,
-    "ast_hash": "c01f32307e58b2580e4760e7002a49d8",
+    "mtime": 1796281380.622725,
+    "seen": 1796281383.7074428,
+    "ast_hash": "2c79caec5a5191a2e7860de1430b7868",
     "semantic_hash": ""
   },
   "README.md": {

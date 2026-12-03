@@ -773,3 +773,25 @@ body.wiz-open #clear,body.wiz-open .tact.tclear{display:none}
 #rowops .wfoot.efoot .wok{min-width:220px}
 #rowops .wfoot.efoot .xb.wexample:not(.wok):not(.wno){background:#f2b441 !important;color:#2a1800 !important}
 #rowops .wfoot.efoot .wno{margin-left:auto}
+
+/* step pages, projector size. Maths fonts (shipped with KaTeX): serif for headings and prose, italic for the reasons, sans for labels */
+#rowops .adjprog{font-family:KaTeX_Main,serif;font-size:27px;font-weight:700;padding:10px 18px}
+#rowops .adjblock{font-size:clamp(28px,2.8vw,46px);padding:18px 12px;text-align:center}
+#rowops .adjnote{font-family:KaTeX_Main,serif;font-style:italic;font-size:25px;line-height:1.45;color:var(--fg);opacity:.85;padding:2px 8px}
+#rowops .pconn{font-family:KaTeX_Main,serif;font-style:italic;font-size:28px;line-height:1.4}
+#rowops .adjfrom{opacity:.7}
+#rowops .adjfrom .adjblock{transform:none;font-size:clamp(21px,2vw,30px);padding:6px 12px}
+#rowops .adjfromlab{font-family:KaTeX_SansSerif,sans-serif;font-size:16px;font-weight:700}
+#rowops .plegend{font-family:KaTeX_Main,serif;font-size:25px;gap:8px 32px;padding:10px 18px}
+#rowops .pleglab{font-family:KaTeX_SansSerif,sans-serif;font-size:15px}
+#rowops .plegtok{font-size:1.25em}
+#rowops .pstep h3{font-family:KaTeX_Main,serif;font-size:26px}
+#rowops .pgoallab{font-family:KaTeX_SansSerif,sans-serif;font-size:15px}
+#rowops .pgoaltex{font-size:24px}
+body.present #rowops .adjblock .katex{font-size:1.25em}
+body.wiz-dock #wizdock .wsb,#wizdock .wsb{font-size:18px;line-height:1.35;padding-top:11px;padding-bottom:11px}
+#rowops .pstep h3{font-size:30px}
+#rowops .pgoaltex{font-size:28px}
+#rowops .pfoot .xb{height:auto;min-height:56px;min-width:140px;font-size:20px;font-weight:700}
+#rowops .pfoot .pcount{font-size:19px}
+#rowops .rfoot.pfoot .wok{height:auto;min-height:56px;min-width:180px;font-size:21px;font-weight:700}

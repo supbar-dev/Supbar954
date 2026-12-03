@@ -9,6 +9,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ## [Unreleased]
 
 ### Changed (2026-12-03): Term 1 concept pass, quadratic and inequality
+- Step pages: much larger formulas, headings, reasons, colour key, step list and Present controls, set in the KaTeX serif, italic and sans fonts; a formula too wide for its box shrinks to fit.
 - Entry forms: Start, Example and Cancel are much larger and sit under the last field (Start first, Example amber, Cancel apart on the right).
 - All wizards: the example is shown above each entry box in amber (it was a grey placeholder that vanished on typing).
 - Quadratic: completing the square leads to the formula (letters, then the numbers), the discriminant comes from it, a parabola graph with the turning point, and the sum/product check is explained.
