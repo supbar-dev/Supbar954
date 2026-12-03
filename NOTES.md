@@ -16,6 +16,16 @@ Decision: landscape only, also on iPad (#rotate overlay). Ignore portrait from n
 3. Exam view: hide the side column, leaving the clean answer a student should write.
 4. (In progress, see the handover below) The two-column layout in every wizard that benefits.
 
+## Windows app and versions (2026-12-03, latest)
+
+User's decision: test with the compiled Windows app first; the browser version later.
+
+- `npm run desktop` -> `release/Supbar954-win32-x64/Supbar954.exe` (Electron 45.6.0; shell in `desktop/`, script in `scripts/build-desktop.mjs`; files served on app://; no service worker). About 4 s once Electron is cached, folder about 374 MB, unsigned, default Electron icon.
+- Save PDF in the app goes through `window.desktop.savePdf` (printToPDF); the save dialog itself has not been clicked through by hand.
+- Versions: list work under [Unreleased], commit, `npm run release -- x.y.z` (commit + tag), then `npm run desktop`.
+- Credits page: `src/credits.js`, chip in the top bar. Shows the name "Supbar".
+- The app can be driven for tests by starting the exe with `--remote-debugging-port=9333` and using CDP from node.
+
 ## HANDOVER: start here (end of 2026-12-03)
 
 **State.** v0.50.0, everything under `## [Unreleased]` in CHANGELOG.md. All committed and pushed to the private repo; nothing deployed (the repo holds no auto-deploy config). Last full `/wizards.html`: 447 ok, 0 failed (before the PDF and line-breaking work, which changed display only). The line breaker was run over all test formulas: 4949 blocks, 1761 breakable, 0 failing to render.

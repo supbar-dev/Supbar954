@@ -758,6 +758,9 @@ body.present #rowops:not([hidden]){animation:fadeIn .2s ease}
 #wizpad.steps .wk.sk{white-space:nowrap;padding:0 8px;gap:8px}
 #wizpad.steps .wk.sk .ic{display:inline-block;width:1.3em;text-align:center}
 #wizpad.steps .wk.sk-board{font-size:15px;gap:6px}
+/* a small window: the two columns of step buttons share the width, and a long label takes two lines */
+#wizpad.steps{grid-template-columns:repeat(var(--wcols,5),minmax(0,1fr))}
+@media (max-width:1250px){#wizpad.steps .wk.sk{white-space:normal;line-height:1.15;gap:5px;padding:0 5px;font-size:15px}#wizpad.steps .wk.sk-board{font-size:13px}}
 
 /* while a wizard is open, "Clear history" would only confuse: it does not touch the wizard (use Restart / Close) */
 body.wiz-open #clear,body.wiz-open .tact.tclear{display:none}
@@ -892,6 +895,10 @@ body.exporting #rowops .xhead span{font-size:15px}
   body.exporting #rowops .frow,body.exporting #rowops .pstep,body.exporting #rowops .fside,body.exporting #rowops .fmain{break-inside:avoid}
 }
 body.exporting #rowops .wwidget button{display:none !important}
+/* paper: nothing may stick out past the margins, and a graph has a fixed height (a height in vh changes on paper) */
+body.exporting #rowops{box-sizing:border-box;padding:0 !important}
+body.exporting #rowops .pgoal{position:static;margin:0 0 4px;box-shadow:none;background:#fff}
+body.exporting #rowops .g3d-canvas{height:440px !important}
 /* paper does not need projector-size lettering */
 body.exporting #rowops .pbody{zoom:.7}
 /* the reason for each move: a solid label, so it is not missed from the back of the class */

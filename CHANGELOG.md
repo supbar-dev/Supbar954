@@ -8,6 +8,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed (2026-12-03)
+
+- Save PDF: the goal and the date are no longer cut off at the edges, and a graph prints in full.
+- Small window: the step buttons no longer run off the side of their panel.
+
 ## [0.51.0] - 2026-12-03
 
 ### Added (2026-12-03): Windows app, versions, credits

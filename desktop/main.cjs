@@ -49,7 +49,10 @@ ipcMain.handle('save-pdf', async (ev, title) => {
   });
   if (canceled || !filePath) return;
   try {
-    await fs.promises.writeFile(filePath, await ev.sender.printToPDF({ printBackground: true, preferCSSPageSize: true }));
+    let pdf;
+    win.setBackgroundColor('#ffffff');          // otherwise the dark window colour fills the page margins
+    try { pdf = await ev.sender.printToPDF({ printBackground: true, preferCSSPageSize: true }); } finally { win.setBackgroundColor('#1b1d22'); }
+    await fs.promises.writeFile(filePath, pdf);
     shell.openPath(filePath);
   } catch (e) {
     dialog.showErrorBox('The PDF was not saved', `${e.message}\n\nIf the file is open in a PDF reader, close it and try again.`);
