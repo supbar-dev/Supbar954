@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-03
+
 ### Changed (2026-12-03): a home screen for teaching
 
 - The app opens on **Topics**: terms, chapters and wizards across the whole screen, in large lettering.

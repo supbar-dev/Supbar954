@@ -1,6 +1,6 @@
 {
   "name": "supbar954",
-  "version": "0.54.0",
+  "version": "0.55.0",
   "description": "Supbar954: a step-by-step calculator for STPM 954 Mathematics (T), built on the Giac CAS",
   "main": "index.js",
   "keywords": [],
