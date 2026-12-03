@@ -10,6 +10,16 @@ Gotchas: `/wizards.html` does not run step widgets (a missing import left a grap
 User's idea, being trialled on explog: main equation on the left, every side operation (law, substitution, check) on the right, its result becoming the next main line. A wizard opts in by giving each step lane 'main' or 'side' (flowInto in stepwiz.js; styles .frow/.fmain/.fside). Candidates next, if the user likes it in class: substitution in integration, partial fractions, differential equations.
 Decision: landscape only, also on iPad (#rotate overlay). Ignore portrait from now on.
 
+## Watch list (user liked these on 2026-12-03; not to be built until asked)
+1. Choose the move: offer buttons such as Substitute / Take logs / Factorise; a wrong choice shows why it does not help.
+2. Highlight the part about to be replaced in the main line before the side working appears.
+3. Exam view: hide the side column, leaving the clean answer a student should write.
+4. (In progress) The two-column layout in every wizard that benefits.
+
+## Two-column rollout (2026-12-03)
+Done: explog, quadratic, inequality, modulus. Helpers mainLine / sideStep in wiz/common.js.
+Next batches, after the user has tried batch 1: (2) integration by substitution, by parts, partial fractions; (3) differential equations (separable, linear, substitution, modelling); (4) Term 1 composite, inverse, remainder, unknown constants, parametric, conics; (5) differentiation, limits, Maclaurin; (6) Term 3 where there is a chain (normal, find mu/sigma, CI, tests). Matrix row operations, graphs-only tools and the advisors do not need it.
+
 ## HANDOVER: start here (end of 2026-12-02)
 
 **Two projects now.** (1) **Supbar954** (this repo, syllabus-bound, step-by-step first). (2) **SupbarMath**, a NEW separate repo at `C:\Users\User\ClaudeProjects\SupbarMath` (answer first, optional Show steps, Nspire-style numbered menus, HP Prime style keypad, every multi-input function is a wizard, graphs with slope fields). SupbarMath has its own `README.md` and `NOTES.md` (read that one when working on it). It has **no git remote yet**: ask the user before creating a GitHub repo.

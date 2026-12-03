@@ -9,6 +9,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ## [Unreleased]
 
 ### Changed (2026-12-03): Term 1 concept pass, quadratic and inequality
+- Two-column working now also in the quadratic, inequality and modulus wizards; two-column text is a size smaller; side charts stay on screen.
 - Exponential and logarithmic wizard: two columns, the main equation line by line with the side working beside it (its own press), a "What could we do next?" prompt, tap an older line to relight its working.
 - Fixed: base-10 logarithm equations gave wrong answers (log x + log(x - 3) = 1 now gives x = 5).
 - Landscape only: portrait shows a request to turn the device; the installed app asks for landscape.

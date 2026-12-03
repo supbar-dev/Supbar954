@@ -824,3 +824,20 @@ body.wiz-dock #wizdock .wsb,#wizdock .wsb{font-size:18px;line-height:1.35;paddin
   #rotate b{font-size:64px;line-height:1}
   #rotate span{font-size:24px;font-weight:700}
 }
+
+#rowops .fcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+#rowops .fside.ask{min-height:70px}
+#rowops .fside .wwidget{margin-top:6px}
+/* two columns share the width, so their text is a size down from the single-column pages */
+#rowops .fmain{padding:6px 12px;border-left-width:6px}
+#rowops .fmain .adjblock{font-size:clamp(19px,1.5vw,27px);padding:3px}
+#rowops .fside{padding:6px 12px}
+#rowops .fside h3{font-size:20px}
+#rowops .fside .adjnote{font-size:16px;line-height:1.35}
+#rowops .fside .adjblock{font-size:clamp(17px,1.25vw,22px);padding:2px}
+#rowops .fnum{width:28px;height:28px;font-size:17px}
+#rowops .farrow{font-size:18px}
+#rowops .fask{font-size:20px}
+#rowops .fhead{font-size:14px}
+#rowops .frow{align-items:start}
+#rowops .fmain{min-height:64px}

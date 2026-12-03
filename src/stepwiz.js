@@ -304,8 +304,8 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       // a few rounds, because padding and spacing do not shrink in proportion
       for (let i = 0; i < 4 && d.scrollWidth > d.clientWidth + 1; i++) {
         const size = parseFloat(getComputedStyle(d).fontSize);
-        if (size <= 18) break;
-        d.style.fontSize = `${Math.max(18, size * (d.clientWidth / d.scrollWidth) * 0.97)}px`;
+        if (size <= 13) break;
+        d.style.fontSize = `${Math.max(13, size * (d.clientWidth / d.scrollWidth) * 0.97)}px`;
       }
     }).observe(d);
   };
@@ -365,26 +365,32 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     body.append(head);
     const rows = [];
     steps.slice(0, at + 1).forEach((st, i) => {
-      if (st.lane === 'main' || !rows.length) rows.push({ main: st, side: null, at: i });
-      else rows[rows.length - 1].side = st;
+      if (st.lane === 'main' || !rows.length) rows.push({ main: st, sides: [], at: i });
+      else rows[rows.length - 1].sides.push(st);
     });
     rows.forEach((row, n) => {
       const last = n === rows.length - 1;
       if (n > 0) { const r = el('div', 'frow'); r.append(el('div', 'farrow', `\u2193  ${row.main.link || ''}`), el('div')); body.append(r); }
       const r = el('div', 'frow');
-      const left = el('div', 'fmain' + (last && !row.side ? ' cur' : ''));
+      const has = row.sides.length > 0;
+      const left = el('div', 'fmain' + (last && !has ? ' cur' : ''));
       left.append(el('span', 'fnum', String(n + 1)));
       const lines = el('div', 'flines'); renderBlocks(row.main, lines); left.append(lines);
-      const right = el('div', 'fside' + (row.side ? (last ? ' cur' : ' old') : ' ask'));
-      if (row.side) {
-        right.append(el('h3', '', row.side.title));
-        if (row.side.note) right.append(el('div', 'adjnote', row.side.note));
-        renderBlocks(row.side, right);
-        if (!last) {                                       // tap an earlier line to light its working again
-          const toggle = (e) => { e.stopPropagation(); right.classList.toggle('old'); };
-          left.classList.add('tap'); left.addEventListener('click', toggle); right.addEventListener('click', toggle);
-        }
-      } else if (at < steps.length - 1) right.append(el('div', 'fask', 'What could we do next?'));
+      const right = el('div', 'fcol');
+      row.sides.forEach((st, k) => {
+        const card = el('div', 'fside' + (!last ? ' old' : k === row.sides.length - 1 ? ' cur' : ''));
+        card.append(el('h3', '', st.title));
+        if (st.note) card.append(el('div', 'adjnote', st.note));
+        renderBlocks(st, card);
+        if (st.widget) { const w = el('div', 'wwidget'); card.append(w); queueMicrotask(() => st.widget(w)); }
+        right.append(card);
+      });
+      if (has && !last) {                                  // tap an earlier line to light its working again
+        const toggle = (e) => { e.stopPropagation(); right.querySelectorAll('.fside').forEach((c) => c.classList.toggle('old')); };
+        left.classList.add('tap'); left.addEventListener('click', toggle); right.addEventListener('click', toggle);
+      }
+      const next = steps[row.at + row.sides.length + 1];
+      if (last && next && next.lane === 'side') { const q = el('div', 'fside ask'); q.append(el('div', 'fask', 'What could we do next?')); right.append(q); }
       r.append(left, right);
       body.append(r);
     });

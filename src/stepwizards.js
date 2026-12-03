@@ -8,7 +8,7 @@ import { norm, texOf } from './rowopsym.js';
 import { createGraph3D } from './graph3d.js';
 import { createPlot2D } from './plot2d.js';
 import { toFunction } from './tofn.js';
-import { parseVec, parsePlane, numOf, vec3 } from './wiz/common.js';
+import { parseVec, parsePlane, numOf, vec3, mainLine, sideStep } from './wiz/common.js';
 export { parseVec, parsePlane, numOf };
 import * as M_T1B from './wiz/topic1b.js';
 import * as M_T3B from './wiz/topic3b.js';
@@ -167,7 +167,25 @@ async function quadratic(v) {
     ],
     text: `sum=${sum}, product=${prod}`,
   });
-  return steps;
+  // two columns: the equation's own lines on the left, each piece of working beside the line it starts from
+  const [form, idea, numbers, disc, kind, formula, roots, graph, check] = steps;
+  const xh = h === '0' ? 'x' : `x${plus(h, hT)}`;
+  const written = form.blocks.length > 2 ? form.blocks[0] : `${pT} = 0`;
+  const first = [mainLine('The equation', [written], '', `${p}=0`)];
+  const standard = form.blocks.length > 2
+    ? [sideStep({ title: 'Collect on one side', blocks: [`${pT} = 0`], text: form.text }), mainLine('Standard form', [`${pT} = 0`], 'Everything on one side', `${p}=0`)]
+    : [];
+  return [
+    ...first, ...standard,
+    sideStep({ title: 'Read off a, b and c', blocks: [form.blocks[form.blocks.length - 1]], text: form.text }),
+    sideStep(idea), sideStep(numbers),
+    mainLine('Completed square', [`${square} = ${color(Q.D, kT)}`], 'x now appears only once', `(x+${h})^2=${k}`),
+    sideStep(disc), sideStep(kind), sideStep(formula),
+    mainLine('Square root of both sides', [`${xh} = ${BS}pm ${BS}sqrt{${kT}}`], 'Keep both signs', 'square root'),
+    sideStep({ title: 'Make x the subject', blocks: formula.blocks.slice(1), text: roots.text }),
+    mainLine(roots.title, roots.blocks.map((b) => b), 'Work out the two signs', roots.text),
+    sideStep(graph), sideStep(check),
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------

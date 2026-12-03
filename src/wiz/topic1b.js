@@ -1,7 +1,7 @@
 // Topic 1 (continued): inequalities with a sign analysis, modulus equations and inequalities,
 // exponential and logarithmic equations.
 import {
-  BS, GREEN, ORANGE, BLUE, PURPLE, GRAY, color, text, wrap, subTex, isRat, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf,
+  BS, GREEN, ORANGE, BLUE, PURPLE, GRAY, mainLine, sideStep, color, text, wrap, subTex, isRat, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf,
 } from './common.js';
 import { numberLine } from './numline.js';
 import { createPlot2D } from '../plot2d.js';
@@ -284,7 +284,23 @@ async function ineq(v) {
     if (truth !== member(sa.set, xn)) ok = false;
   }
   steps.push({ title: 'Check', link: 'Test the answer against the inequality as it was first written.', note: 'The original inequality is tested at one value in every interval and at every critical value.', blocks: [ok ? `${text('The solution set agrees with the original inequality ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: ok ? 'check ok' : 'check failed' });
-  return steps;
+  // two columns
+  const find = (re) => steps.find((st) => re.test(st.title));
+  const [given, trapStep, bring, factor, crit, signs, choose, graph, check] = [
+    steps[0], find(/^A trap/), find(/^Bring/), find(/^Factorise/), find(/^The critical/), find(/^(Sign chart|Test a value)/), find(/^Choose/), find(/^Graph/), find(/^Check/)];
+  return [
+    mainLine('The inequality', given.blocks, '', given.text),
+    ...(trapStep ? [sideStep(trapStep)] : []),
+    sideStep(bring),
+    mainLine('Compare with 0', [`${gT} ${opTex[op]} 0`], 'One expression, compared with 0', bring.text),
+    // a second main line only when factorising changes what is written
+    ...(factor.blocks[0] === `${gT} ${opTex[op]} 0` ? [] : [sideStep(factor),
+    mainLine('In factors', factor.blocks, 'Now the signs of the factors decide', factor.text)]),
+    sideStep(crit), sideStep(signs),
+    mainLine('The solution set', choose.blocks, `Take where the expression is ${opWord[op]}`, choose.text),
+    ...(choose.widget ? [sideStep({ title: 'On the number line', blocks: [], widget: choose.widget, text: choose.text })] : []),
+    sideStep(graph), sideStep(check),
+  ];
 }
 
 // ---- modulus ---------------------------------------------------------------------------------------------------
@@ -319,7 +335,7 @@ async function modulus(v) {
   const steps = [];
   steps.push({ title: 'The relation', blocks: [`${await texOf(origL)} ${opTex[op]} ${await texOf(origR)}`], text: `${origL} ${op} ${origR}` });
   steps.push({
-    title: 'Split into two cases', note: `|A| = A when A ≥ 0 and |A| = −A when A < 0. Here A = ${A}.`,
+    title: 'Split into two cases', note: `|A| = A when A ≥ 0 and |A| = −A when A < 0. Here A = ${A.replace(/\*/g, '')}.`,
     blocks: [`${BS}left|${AT}${BS}right| = ${BS}begin{cases}${AT} & ${BS}text{if } ${AT} ${BS}ge 0 ${BS}${BS} -${wrap(AT)} & ${BS}text{if } ${AT} < 0${BS}end{cases}`], text: `cases A>=0 and A<0 (A=${A})`,
   });
   const solveCase = async (c, cond, name) => {
@@ -350,12 +366,12 @@ async function modulus(v) {
     const k1 = await rootsOnCond(c1, condPos.set), k2 = await rootsOnCond(c2, condNeg.set);
     const show = async (k) => `${k.keep.length ? k.keep.map((x) => `x = ${x.s}`).join(', ') : 'none'}${k.drop.length ? `   (rejected: ${k.drop.map((x) => x.s).join(', ')})` : ''}`;
     steps.push({
-      title: `Case 1:  ${A} ≥ 0`, note: 'Solve with |A| = A, then keep only the answers that satisfy the condition.',
-      blocks: [`${c1.rel}`, `${c1.listing.length ? c1.listing.map((x) => `x = ${x.s}`).join(`,${BS}quad `) : text('no real solution')}`, text(await show(k1))], text: `case 1: ${await show(k1)}`,
+      title: `Case 1:  ${A.replace(/\*/g, '')} ≥ 0`, note: 'Solve with |A| = A, then keep only the answers that satisfy the condition.',
+      blocks: [`${c1.rel}`, `${c1.listing.length ? c1.listing.map((x) => `x = ${x.s}`).join(`,${BS}quad `) : text('no real solution')}`, text(k1.drop.length ? `rejected, not in this case: ${k1.drop.map((x) => x.s).join(', ')}` : k1.keep.length ? 'satisfies the condition ✓' : 'no answer in this case')], text: `case 1: ${await show(k1)}`,
     });
     steps.push({
-      title: `Case 2:  ${A} < 0`, note: 'Solve with |A| = −A, then keep only the answers that satisfy the condition.',
-      blocks: [`${c2.rel}`, `${c2.listing.length ? c2.listing.map((x) => `x = ${x.s}`).join(`,${BS}quad `) : text('no real solution')}`, text(await show(k2))], text: `case 2: ${await show(k2)}`,
+      title: `Case 2:  ${A.replace(/\*/g, '')} < 0`, note: 'Solve with |A| = −A, then keep only the answers that satisfy the condition.',
+      blocks: [`${c2.rel}`, `${c2.listing.length ? c2.listing.map((x) => `x = ${x.s}`).join(`,${BS}quad `) : text('no real solution')}`, text(k2.drop.length ? `rejected, not in this case: ${k2.drop.map((x) => x.s).join(', ')}` : k2.keep.length ? 'satisfies the condition ✓' : 'no answer in this case')], text: `case 2: ${await show(k2)}`,
     });
     finalRoots = sortUniq([...k1.keep, ...k2.keep]);
     steps.push({ title: 'The solutions', blocks: [finalRoots.length ? finalRoots.map((x) => `x = ${color(GREEN, '__X__')}`).join(`,${BS}quad `) : text('There is no solution.')].map((b) => b), text: finalRoots.length ? finalRoots.map((x) => `x=${x.s}`).join(' or ') : 'no solution' });
@@ -363,11 +379,11 @@ async function modulus(v) {
   } else {
     const s1 = intersect(c1.set, condPos.set), s2 = intersect(c2.set, condNeg.set);
     steps.push({
-      title: `Case 1:  ${A} ≥ 0`, note: 'Solve with |A| = A, then intersect with the condition.',
+      title: `Case 1:  ${A.replace(/\*/g, '')} ≥ 0`, note: 'Solve with |A| = A, then intersect with the condition.',
       blocks: [`${c1.rel}`, `x ${BS}in ${setTex(c1.set)}${BS}quad ${text('and')}${BS}quad ${AT} ${BS}ge 0: x ${BS}in ${setTex(condPos.set)}`, `${text('Both: ')}x ${BS}in ${setTex(s1)}`], text: 'case 1',
     });
     steps.push({
-      title: `Case 2:  ${A} < 0`, note: 'Solve with |A| = −A, then intersect with the condition.',
+      title: `Case 2:  ${A.replace(/\*/g, '')} < 0`, note: 'Solve with |A| = −A, then intersect with the condition.',
       blocks: [`${c2.rel}`, `x ${BS}in ${setTex(c2.set)}${BS}quad ${text('and')}${BS}quad ${AT} < 0: x ${BS}in ${setTex(condNeg.set)}`, `${text('Both: ')}x ${BS}in ${setTex(s2)}`], text: 'case 2',
     });
     finalSet = union([s1, s2]);
@@ -425,7 +441,18 @@ async function modulus(v) {
   }
   if (op === '=') for (const q of finalRoots) { const lhs = await numOf(`subst(${origL},x=${q.s})`), rhs = await numOf(`subst(${origR},x=${q.s})`); if (Math.abs(lhs - rhs) > 1e-7) ok = false; }
   steps.push({ title: 'Check', note: op === '=' ? 'Each answer is put back into the original equation.' : 'The original relation is tested at sample values.', blocks: [ok ? `${text('Agrees with the original relation ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: ok ? 'check ok' : 'check failed' });
-  return steps;
+  // two columns
+  const [given, split, case1Step, case2Step] = steps;
+  const check = steps[steps.length - 1], end = steps[steps.length - 2], between = steps.slice(4, -2);
+  return [
+    mainLine('The relation', given.blocks, '', given.text),
+    sideStep(split),
+    mainLine('Two cases', [`${AT} ${BS}ge 0: ${BS}quad ${c1.rel}`, `${AT} < 0: ${BS}quad ${c2.rel}`], 'The modulus is gone, one case at a time', 'two cases'),
+    sideStep(case1Step), sideStep(case2Step), ...between.map(sideStep),
+    mainLine(op === '=' ? 'The solutions' : 'The solution set', end.blocks, 'Put the two cases together', end.text),
+    ...(end.widget ? [sideStep({ title: 'On the number line', blocks: [], widget: end.widget, text: end.text })] : []),
+    sideStep(check),
+  ];
 }
 
 // ---- exponential and logarithmic equations -----------------------------------------------------------------------

@@ -8,14 +8,14 @@
   "6": "solveeq.js",
   "7": "rowops.js",
   "8": "latexToGiac",
-  "9": "solveeq.js",
+  "9": "topic6b.js",
   "10": "package.json",
   "11": "createStepWiz",
-  "12": "determinant.js",
-  "13": "keys.js",
+  "12": "wizard.js",
+  "13": "deadvice.js",
   "14": "topic6b.js",
   "15": "topic1318.js",
-  "16": "wizard.js",
+  "16": "createGraph",
   "17": "topic1b.js",
   "18": "keys.js",
   "19": "deselect",
@@ -28,6 +28,5 @@
   "28": "feedback.js",
   "29": "giactex.js",
   "30": "changelog.js",
-  "32": "Supbar954",
-  "35": "menutree.js"
+  "32": "Supbar954"
 }

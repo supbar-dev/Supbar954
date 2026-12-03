@@ -135,3 +135,7 @@ export const augTex = (texes, bar = -1, hi = []) => {
   const spec = Array.from({ length: n }, (_, j) => (j === bar ? '|c' : 'c')).join('');
   return `${BS}left[${BS}begin{array}{${spec}}${texes.map((r, i) => r.map((t) => (hi.includes(i) ? color(ORANGE, t) : t)).join(' & ')).join(` ${BS}${BS} `)}${BS}end{array}${BS}right]`;
 };
+
+/** two-column wizards: a line of the main equation, and a step of side working beside it (see flowInto in stepwiz.js) */
+export const mainLine = (title, blocks, link = '', text = title) => ({ lane: 'main', title, blocks, link, text });
+export const sideStep = (step) => ({ ...step, lane: 'side', link: step.title });
