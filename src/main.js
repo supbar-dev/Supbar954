@@ -22,6 +22,7 @@ import { createAdjoint } from './adjoint.js';
 import { createDeterminant } from './determinant.js';
 import { createStepWiz } from './stepwiz.js';
 import { noKeyboard, guardMathfield, installKeyboardGuard } from './touch.js';
+import { watchExp } from './asciifix.js';
 
 const $ = (id) => document.getElementById(id);
 const BS = String.fromCharCode(92);
@@ -30,9 +31,10 @@ MathfieldElement.fontsDirectory = import.meta.env.BASE_URL + 'fonts';
 MathfieldElement.soundsDirectory = null;
 const entry = $('entry'), hist = $('history'), rowsBox = $('rows');
 // MathLive turns a typed "log" into log with a base box; STPM "log(x)" is base 10, so keep plain log (type log_ for a base)
-entry.inlineShortcuts = { ...entry.inlineShortcuts, log: BS + 'log', exp: 'e^{#?}' };
+entry.inlineShortcuts = { ...entry.inlineShortcuts, log: BS + 'log' };
 installKeyboardGuard();
 guardMathfield(entry);
+watchExp(entry);
 
 // ---- Menu key (Nspire style) ---------------------------------------------
 // STPM954 only (follows the syllabus: Term 1/2/3 x six topics). Trees: menutree.js.

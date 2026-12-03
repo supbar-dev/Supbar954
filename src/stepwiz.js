@@ -14,7 +14,7 @@ import { PAINT, paintSteps } from './wiz/paint.js';
 import katex from 'katex';
 import { breakTex } from './breaktex.js';
 import { latexToGiac } from './latex.js';
-import { asciiFix } from './asciifix.js';
+import { asciiFix, watchExp } from './asciifix.js';
 import { isUserFunction } from './engine.js';
 import { guardMathfield } from './touch.js';
 import { splitTop } from './wiz/common.js';
@@ -93,7 +93,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
             } catch (e) { egText.textContent = f.placeholder; }
           }
           guardMathfield(inp);
-          inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log', exp: 'e^{#?}' };
+          watchExp(inp);
+          inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log' };
           if (keep != null) inp.setValue(keep);
           else if (preset[f.key] != null && preset[f.key] !== '') inp.setValue(asciiFix(preset[f.key]), { format: 'ascii-math' });
           else if (f.value) inp.setValue(asciiFix(f.value), { format: 'ascii-math' });

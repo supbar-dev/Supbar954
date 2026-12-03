@@ -1,4 +1,5 @@
 // Text values (examples, presets, the e.g. lines) as MathLive's ascii-math reader should be given them.
+const BS = String.fromCharCode(92);
 
 /** the position just after the bracket that closes the one opened before `from`, or 0 if it is never closed */
 const closing = (s, from) => {
@@ -43,3 +44,31 @@ const brackets = (str) => {
 };
 
 export const asciiFix = (str) => byHand(brackets(str));
+
+/** the LaTeX with every  exp(u)  rewritten as e to the power u.
+ *  typing: only one already followed by + - = and the like, because a / or a power typed next must still take all of it */
+export const ePower = (latex, typing = false) => {
+  const start = latex.indexOf(`${BS}exp${BS}left(`);
+  if (start < 0) return latex;
+  const from = start + 10;                                            // just after  \exp\left(
+  const fence = new RegExp(`${BS}${BS}(left|right)(?![a-z])`, 'g');
+  fence.lastIndex = from;
+  for (let m, depth = 1; (m = fence.exec(latex));) {
+    depth += m[1] === 'left' ? 1 : -1;
+    if (depth > 0) continue;
+    if (latex[m.index + 6] !== ')') return latex;
+    const rest = latex.slice(m.index + 7);
+    if (typing && !/^[-+=<>,]/.test(rest)) return latex;
+    let power = `e^{${ePower(latex.slice(from, m.index))}}`;
+    if (rest.startsWith('^')) power = `${BS}left(${power}${BS}right)`;
+    return latex.slice(0, start) + power + ePower(rest, typing);
+  }
+  return latex;
+};
+
+/** exp(...) typed on a keyboard turns into a power of e once you type past it, or leave the box */
+export const watchExp = (mf) => {
+  const tidy = (typing) => { const now = mf.getValue('latex'), next = ePower(now, typing); if (next !== now) mf.setValue(next); };
+  mf.addEventListener('input', () => { if (mf.position === mf.lastOffset) tidy(true); });
+  mf.addEventListener('focusout', () => tidy(false));
+};

@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed (2026-12-03)
+
+- Typing exp on a keyboard no longer leaves an empty power (0.55.1): exp(x) becomes a power of e once you type past it or leave the box.
+
 ## [0.55.1] - 2026-12-03
 
 ### Fixed (2026-12-03): input boxes show maths as it is written
