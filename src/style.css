@@ -873,7 +873,7 @@ table.ldiv .ldminus{color:#e8590c;font-weight:700}
 html:has(body.exporting),body.exporting{height:auto !important;min-height:100%;overflow:auto !important;background:#fff !important}
 body.exporting{display:block !important}
 body.exporting>*:not(#rowops){display:none !important}
-body.exporting #rowops{display:block !important;position:static !important;width:1040px !important;max-width:none !important;height:auto !important;max-height:none !important;overflow:visible !important;margin:0 auto !important;background:#fff !important;border:0 !important;box-shadow:none !important;animation:none !important}
+body.exporting #rowops{display:block !important;position:static !important;width:718px !important;max-width:none !important;height:auto !important;max-height:none !important;overflow:visible !important;margin:0 auto !important;background:#fff !important;border:0 !important;box-shadow:none !important;animation:none !important}
 body.exporting #rowops .pbody{height:auto !important;max-height:none !important;overflow:visible !important;padding:6px 0 !important}
 body.exporting #rowops .fside,body.exporting #rowops .fmain,body.exporting #rowops .pstep{opacity:1 !important;filter:none !important;animation:none !important}
 body.exporting #rowops .xbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0}
@@ -883,7 +883,7 @@ body.exporting #rowops .xback{background:#e3e6ec;color:#111}
 body.exporting #rowops .xhint{font-size:15px;color:#555}
 body.exporting #rowops .xhead{display:flex;justify-content:space-between;align-items:baseline;gap:20px;border-bottom:3px solid #222;padding:4px 0 8px;font-size:22px;color:#111}
 body.exporting #rowops .xhead span{font-size:15px}
-@page{size:A4 landscape;margin:10mm}
+@page{size:A4 portrait;margin:10mm}
 @media print{
   #rotate,body.exporting #rowops .xbar{display:none !important}
   body.exporting{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -892,7 +892,7 @@ body.exporting #rowops .xhead span{font-size:15px}
 }
 body.exporting #rowops .wwidget button{display:none !important}
 /* paper does not need projector-size lettering */
-body.exporting #rowops .pbody{zoom:.75}
+body.exporting #rowops .pbody{zoom:.7}
 /* the reason for each move: a solid label, so it is not missed from the back of the class */
 #rowops .farrow,#rowops .pconn:not(.arrow){justify-self:start;align-self:flex-start;width:fit-content;max-width:100%;margin:6px 0 6px 10px;padding:4px 14px;border-radius:999px;background:#2f6fe0;color:#fff;font-size:clamp(16px,1.2vw,21px);font-style:normal;font-weight:700;line-height:1.35;text-align:left}
 #rowops .pconn.arrow{font-size:24px;font-weight:700}
@@ -900,3 +900,7 @@ body.exporting #rowops .pbody{zoom:.75}
 /* fade the previous result, not the reason under it */
 #rowops .adjfrom{opacity:1}
 #rowops .adjfrom .adjblock,#rowops .adjfromlab{opacity:.7}
+/* upright paper is too narrow for two columns: each main line, with its side working indented underneath */
+body.exporting #rowops .frow{grid-template-columns:minmax(0,1fr) !important;row-gap:8px}
+body.exporting #rowops .frow>*:empty,body.exporting #rowops .fhead{display:none !important}
+body.exporting #rowops .fcol{margin-left:60px}

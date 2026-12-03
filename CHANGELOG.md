@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+- Save PDF now makes an A4 portrait sheet.
+
 - Long equations break over several lines, lined up at = with one term per line; slightly smaller step-reason labels.
 
 - Bigger, solid labels for the reason between steps.
