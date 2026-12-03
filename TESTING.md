@@ -9,7 +9,7 @@
 - First load takes a few seconds: the CAS engine (about 14 MB) is downloaded once per session.
 
 ## 2. Open a wizard
-Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). Tap one of the topic buttons beside the keypad (1 Func … 18 Reg), then a wizard. The two symbol rows above the keypad hold the operations, variables and constants; A− / A+ make the working text bigger or smaller.
+Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). The app opens on **Topics**: tap a term, a chapter, then a wizard or the formula page. **Calculator** (top) opens the keypad and output screen; its A− / A+ make the text bigger or smaller.
 
 ## 3. What to look at in every wizard
 1. The form opens above the keys (landscape) or in the big area (portrait) and the keypad shows only the keys that wizard needs.

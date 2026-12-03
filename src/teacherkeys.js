@@ -83,7 +83,7 @@ export function buildTeacherBar(box, { terms, run }) {
 }
 
 // ---- class controls -----------------------------------------------------------------------------------------
-export function buildTeacherActions(box, { undo, clear, zoom, copy, present }) {
+export function buildTeacherActions(box, { undo, clear, zoom, copy }) {
   box.innerHTML = '';
   const add = (label, fn, cls = '') => {
     const b = document.createElement('button'); b.type = 'button'; b.className = `tact ${cls}`.trim(); b.textContent = label;
@@ -92,5 +92,4 @@ export function buildTeacherActions(box, { undo, clear, zoom, copy, present }) {
   };
   add('Undo', undo); add('Clear history', clear, 'tclear'); add('A−', () => zoom(-0.1)); add('A+', () => zoom(0.1));
   add('Copy', async (b) => { const ok = await copy(); const t = b.textContent; b.textContent = ok ? 'Copied ✓' : 'Nothing to copy'; setTimeout(() => { b.textContent = t; }, 1300); });
-  add('▶ Present', (b) => { if (present() === false) { const t = b.textContent; b.textContent = 'Open a wizard, press Start, then Present'; setTimeout(() => { b.textContent = t; }, 2200); } }, 'present');
 }

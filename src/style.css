@@ -81,7 +81,7 @@ math-field#entry::part(virtual-keyboard-toggle),math-field#entry::part(menu-togg
 .row .in .katex{font-size:1.3em;color:var(--fg)}
 .row .in{cursor:pointer}
 
-body[data-view=graph]:not(.editing) #keys{display:none}
+body[data-view=graph]:not(.editing):not(.wiz-open) #keys{display:none}
 
 /* Menu key + control row */
 #pad.keys .key.ctl{height:34px;background:var(--ctl-bg);font-size:13px;color:var(--ctl-fg)}
@@ -551,7 +551,6 @@ body.kb-teacher #history{flex:1;min-height:0;overflow:auto}
 .tnone{color:var(--dim);font-size:15px;padding:8px}
 #tactions{display:flex;gap:8px;padding:6px 14px 10px;flex:none;flex-wrap:wrap}
 .tact{flex:1;min-width:74px;border:0;border-radius:11px;padding:11px 8px;font-size:15px;font-weight:700;background:var(--key2);color:var(--fg);cursor:pointer;touch-action:manipulation}
-.tact.present{flex:2;background:#e9791f;color:#fff;font-size:16px}
 body.kb-teacher #rowops{z-index:6}
 body.kb-teacher #blocks{display:block}
 body.kb-teacher #tpad{width:100%}
@@ -680,7 +679,6 @@ header .chip.on{background:var(--c-shift);color:#fff}
 .ttopic{border-radius:999px;background:var(--k-white);color:var(--k-white-fg);border:0;box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 var(--k-gloss)}
 .ttopic.on{background:var(--k-black);color:var(--k-black-fg);box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 #ffffff26}
 .tact{border-radius:999px;background:var(--k-white);color:var(--k-white-fg);box-shadow:0 3px 0 var(--k-edge),inset 0 1px 0 var(--k-gloss)}
-.tact.present{background:var(--c-alpha);color:#fff}
 .advbtn{background:var(--k-white);color:var(--k-white-fg);border-radius:999px;box-shadow:0 3px 0 var(--k-edge)}
 .advbtn.primary{background:var(--c-shift);color:#fff}
 
@@ -944,4 +942,22 @@ body.exporting #rowops .fcol{margin-left:60px}
   #fsheet .fbar{display:none}
   #fsheet .fpaper{width:100%;margin:0;padding:0;box-shadow:none;zoom:.82}
   #fsheet .fchap+.fchap{margin-top:0;break-before:page}
+}
+
+/* ---- home: the chapters and wizards fill the screen; keys appear only when something open needs typing ---- */
+body[data-view=home]:not(.wiz-open) #keys{display:none !important}
+body[data-view=home] #history,body[data-view=home] #tactions,body[data-view=home] #clear,body[data-view=home] #mode{display:none !important}
+body[data-view=home]:not(.wiz-open) #side{display:none}
+body[data-view=calc] #tbar{display:none}
+body[data-view=home] #calcView{display:flex;flex-direction:column;flex:1;min-height:0}
+body[data-view=home] #tbar{flex:1;min-height:0;overflow:auto;gap:clamp(10px,2vh,22px);padding:clamp(10px,2.2vh,26px) clamp(14px,2vw,34px)}
+body[data-view=home] .tterms,body[data-view=home] .ttopics{gap:clamp(8px,1vw,16px);flex:none}
+body[data-view=home] .tterm{font-size:clamp(17px,1.7vw,28px);padding:clamp(10px,1.8vh,20px) 8px}
+body[data-view=home] .ttopic{font-size:clamp(15px,1.35vw,23px);min-height:clamp(58px,9vh,96px)}
+body[data-view=home] .ttopic b{font-size:clamp(19px,1.8vw,30px)}
+body[data-view=home] .ttiles{flex:none;max-height:none;overflow:visible;padding-bottom:6px;gap:clamp(8px,1vw,16px);grid-template-columns:repeat(auto-fill,minmax(clamp(210px,21vw,340px),1fr));grid-auto-rows:minmax(clamp(72px,12vh,128px),auto)}
+body[data-view=home] .ttile{font-size:clamp(17px,1.55vw,27px);padding:12px 18px}
+body[data-view=home] .tnone{font-size:20px}
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+  body[data-view=home]:not(.wiz-open),body[data-view=graph]:not(.editing):not(.wiz-open){grid-template-columns:1fr;grid-template-areas:"head" "screen"}
 }

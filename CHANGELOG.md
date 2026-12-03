@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-03): a home screen for teaching
+
+- The app opens on **Topics**: terms, chapters and wizards across the whole screen, in large lettering.
+- The keypad appears only when something open needs typing (a wizard's values, the matrix tools, the 3D explorer).
+- The keypad and output screen are behind the new **Calculator** button. Topics, Calculator and Graph close whatever is open.
+- The Graph screen no longer leaves an empty column where the keys were.
+
 ## [0.54.0] - 2026-12-03
 
 ### Changed (2026-12-03)

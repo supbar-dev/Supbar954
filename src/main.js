@@ -154,7 +154,6 @@ function renderPad() {
     clear: () => { items = []; render(); entry.setValue(''); },
     zoom: zoomBy,
     copy: async () => { const it = items[items.length - 1]; if (!it || it.err) return false; try { await navigator.clipboard.writeText(it.text); return true; } catch { return false; } },
-    present: () => stepwiz.present(),
   });
   if (typeof fitSoon === 'function') fitSoon();
 }
@@ -488,14 +487,19 @@ async function applyGraph() {
 function setView(v) {
   menu.close();
   document.body.dataset.view = v;
-  if (v === 'calc') document.body.classList.remove('editing');
+  if (v !== 'graph') document.body.classList.remove('editing');
+  $('vHome').classList.toggle('on', v === 'home');
   $('vCalc').classList.toggle('on', v === 'calc');
   $('vGraph').classList.toggle('on', v === 'graph');
   if (v === 'graph') { target = inputs[0] || target; requestAnimationFrame(() => graph.resize()); }
   else target = entry;
+  fitSoon();
 }
-$('vCalc').onclick = () => setView('calc');
-$('vGraph').onclick = () => setView('graph');
+// Topics / Calculator / Graph also leave whatever wizard is open
+const goTo = (v) => { wiz.close(); closeDialogs(null); setView(v); };
+$('vHome').onclick = () => goTo('home');
+$('vCalc').onclick = () => goTo('calc');
+$('vGraph').onclick = () => goTo('graph');
 
 $('gEdit').onclick = () => {
   const on = document.body.classList.toggle('editing');

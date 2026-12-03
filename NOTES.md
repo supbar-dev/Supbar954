@@ -30,6 +30,12 @@ Decision: landscape only, also on iPad (#rotate overlay). Ignore portrait from n
 - Written from standard results, not copied from the syllabus document: the user should check chapter by chapter.
 - Interval notation is allowed where needed (user, 2026-12-03).
 
+## Home screen (2026-12-03, 0.55.0)
+
+- `body[data-view]` is `home` (Topics, the start), `calc` or `graph`. Keys show on home only while `body.wiz-open` (anything in `#rowops` / `#wiz`).
+- The matrix tools and 3D explorer are typed with the main keypad (`noKeyboard` boxes), so it must stay available to them.
+- "To history" was removed (user: an annoyance). The calculator history belongs to the Calculator screen only.
+
 ## Windows app and versions (2026-12-03, latest)
 
 User's decision: test with the compiled Windows app first; the browser version later.
