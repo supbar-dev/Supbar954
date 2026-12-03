@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-03
+
 ### Added (2026-12-03): formula pages
 
 - Each of the 18 chapters has a formula page (first button of the chapter) with every symbol explained: 201 formulae.
