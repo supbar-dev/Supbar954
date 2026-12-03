@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.57.2] - 2026-12-03
+
 ### Changed (2026-12-03): teacher review
 
 - A "Try first" button beside the step controls; the question stays visible, the working waits.
