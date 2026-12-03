@@ -8,6 +8,16 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (2026-12-03): fast keys on the wizard keypad
+
+- x², x³, sin², cos², tan² (calculus, differential equation and complex number keypads).
+- Calculus keypad also: sin⁻¹, cos⁻¹, tan⁻¹, |x|, ∞, =, <, >, ≤, ≥, t and k.
+
+### Fixed
+
+- A power on plain typed brackets, such as (x+1)^2, is now read.
+- sin⁻¹, cos⁻¹ and tan⁻¹ are shown that way and read as inverse functions (sin^{-1} was read as 1/sin).
+
 ## [0.55.4] - 2026-12-03
 
 ### Changed (2026-12-03)

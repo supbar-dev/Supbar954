@@ -170,7 +170,14 @@ export function latexToGiac(src, { isFunc = () => false } = {}) {
         if (c === '+' || c === '-' || c === '=' || c === '<' || c === '>' || c === ',' || c === ':' || c === ';' || c === '/') { out += c; prevVal = false; i++; continue; }
         if (c === '*') { out += '*'; prevVal = false; i++; continue; }
         if (c === '(' || c === '[') { out += c; prevVal = false; i++; continue; }
-        if (c === ')' || c === ']') { out += c; prevVal = true; i++; continue; }
+        if (c === ')' || c === ']') {
+          out += c; prevVal = true; i++;
+          while (c === ')' && isOp(list[i], '^') && list[i + 1]) {          // (x+1)^2 with plain typed brackets
+            const e = list[i + 1];
+            out += `^(${seq(e.k === 'grp' ? e.items : [e])})`; i += 2;
+          }
+          continue;
+        }
         if (c === '|') { out += c; prevVal = !prevVal; i++; continue; }
         if (c === '%') { out += '/100'; i++; continue; }
         if (c === "'") { out += "'"; i++; continue; }
@@ -283,6 +290,8 @@ export function latexToGiac(src, { isFunc = () => false } = {}) {
       let j = i + 1, power = null;
       if (isOp(list[j], '^')) { power = arg(list[j + 1]); j += 2; }
       const [a, k] = operand(list, j);
+      // sin^{-1} x is the inverse function, not 1 / sin x
+      if (power === '-1' && (v === 'sin' || v === 'cos' || v === 'tan')) return [`a${FUNCS[v]}(${a})`, k];
       const call = `${FUNCS[v]}(${a})`;
       return [power ? `(${call})^(${power})` : call, k];
     }

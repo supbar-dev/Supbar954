@@ -8,13 +8,19 @@ const DIGITS = [
   [W('1', '1', 'blk'), W('2', '2', 'blk'), W('3', '3', 'blk'), W('−', '-', 'opk'), W('(', '(', 'opk')],
   [W('0', '0', 'blk'), W('.', '.', 'blk'), W(',', ',', 'blk'), W('+', '+', 'opk'), W(')', ')', 'opk')],
 ];
+// fast keys: powers, and the trig functions already squared
+const POWERS = [W('x²', 'POW2'), W('x³', 'POW3'), W('sin²', 'sin^2(|)'), W('cos²', 'cos^2(|)'), W('tan²', 'tan^2(|)')];
+const INVERSE = [W('sin⁻¹', 'asin(|)'), W('cos⁻¹', 'acos(|)'), W('tan⁻¹', 'atan(|)'), W('|x|', 'abs(|)'), W('∞')];
+const COMPARE = [W('='), W('<'), W('>'), W('≤'), W('≥')];
+// letters that sit in the two free places beside ▲
+const BESIDE_UP = { calc: [W('t'), W('k')] };
 export const WIZ_EXTRA = {
   num: [[W('k'), W('√', 'sqrt(|)'), W('π'), W('e'), W('n')]],
-  calc: [[W('x'), W('y'), W('√', 'sqrt(|)'), W('π'), W('e')], [W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('tan', 'tan(|)'), W('ln', 'ln(|)'), W('eˣ', 'exp(|)')]],
-  de: [[W('x'), W('y'), W('′', "'"), W('='), W('dy/dx', 'DYDX')], [W('v'), W('eˣ', 'exp(|)'), W('ln', 'ln(|)'), W('sin', 'sin(|)'), W('cos', 'cos(|)')]],
+  calc: [[W('x'), W('y'), W('√', 'sqrt(|)'), W('π'), W('e')], [W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('tan', 'tan(|)'), W('ln', 'ln(|)'), W('eˣ', 'exp(|)')], POWERS, INVERSE, COMPARE],
+  de: [[W('x'), W('y'), W('′', "'"), W('='), W('dy/dx', 'DYDX')], [W('v'), W('eˣ', 'exp(|)'), W('ln', 'ln(|)'), W('sin', 'sin(|)'), W('cos', 'cos(|)')], POWERS],
   vec: [[W('x'), W('y'), W('z'), W('='), W('√', 'sqrt(|)')], [W('i'), W('j'), W('k'), W('π'), W('e')]],
   mat: [[W('['), W(']'), W('x'), W('k'), W('n')]],
-  cx: [[W('i'), W('π'), W('e'), W('√', 'sqrt(|)'), W('θ')], [W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('tan', 'tan(|)'), W('ln', 'ln(|)'), W('x')]],
+  cx: [[W('i'), W('π'), W('e'), W('√', 'sqrt(|)'), W('θ')], [W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('tan', 'tan(|)'), W('ln', 'ln(|)'), W('x')], POWERS],
 };
 export const WIZ_STEP_KEYS = [
   [W('Back', 'SW:back', 'sk sk-back'), W('Next', 'SW:next', 'sk sk-next')],
@@ -49,12 +55,15 @@ export function buildWizKeys(container, press, set = 'calc', stage = 'entry') {
     for (const row of WIZ_STEP_KEYS) for (const k of row) add(k, row.length === 1 ? { gridColumn: 'span 2' } : {});
     return;
   }
-  for (const row of WIZ_EXTRA[set] || WIZ_EXTRA.calc) for (const k of row) add(k);
+  const extra = WIZ_EXTRA[set] || WIZ_EXTRA.calc;
+  if (extra.length > 3) container.classList.add('tall');
+  for (const row of extra) for (const k of row) add(k);
   // arrow keys as on a keyboard (▲ above ▼, ◀ ▶ beside it), above the digits; Start beside them
   const col = (n) => ({ gridColumn: String(n), gridRow: 'auto' });
-  add({ l: ' ', i: '', cls: 'ghost' }, col(1));
+  const [left, right] = BESIDE_UP[set] || [{ l: ' ', i: '', cls: 'ghost' }, { l: ' ', i: '', cls: 'ghost' }];
+  add(left, col(1));
   add({ l: '▲', i: 'UP', cls: 'edit', title: 'Previous box' }, col(2));
-  add({ l: ' ', i: '', cls: 'ghost' }, col(3));
+  add(right, col(3));
   add({ l: 'Start ↵', i: 'SW:start', cls: 'enterk' }, { gridColumn: '4 / span 2', gridRow: 'span 2' });
   add({ l: '◀', i: 'LEFT', cls: 'edit', title: 'Cursor left' }, col(1));
   add({ l: '▼', i: 'DOWN', cls: 'edit', title: 'Next box' }, col(2));

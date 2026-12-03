@@ -12,6 +12,12 @@ const STRUCT = {
   'sqrt(|)': b('@sqrt{#?}'),
   'abs(|)': b('@left|#?@right|'),
   'exp(|)': 'e^{#?}',                                   // the e^x key: a real exponent, not "exp( )"
+  'sin^2(|)': b('@sin^{2}@left(#?@right)'),              // written the way a paper writes it
+  'cos^2(|)': b('@cos^{2}@left(#?@right)'),
+  'tan^2(|)': b('@tan^{2}@left(#?@right)'),
+  'asin(|)': b('@sin^{-1}@left(#?@right)'),
+  'acos(|)': b('@cos^{-1}@left(#?@right)'),
+  'atan(|)': b('@tan^{-1}@left(#?@right)'),
   'logb(|,)': b('@log_{#?}@left(#?@right)'),             // log base b of x
   'diff(|,x)': b('@frac{@mathrm{d}}{@mathrm{d}x}@left(#?@right)'),
   'diff(|,x,2)': b('@frac{@mathrm{d}^{2}}{@mathrm{d}x^{2}}@left(#?@right)'),
@@ -77,6 +83,11 @@ export function mathPress(mf, ins) {
     case 'CLEAR': return mf.setValue('');
     case '/': return mf.insert(BS + 'frac{#@}{#?}', { focus: true, feedback: false }); // previous term becomes the numerator
     case '^': return mf.executeCommand(['typedText', '^']);
+    case 'POW2': case 'POW3': {                          // squares what is before the caret; with nothing there, x
+      const before = mf.position ? mf.getValue(mf.position - 1, mf.position, 'latex').trim() : '';
+      const bare = !before || /^([-+=<>,(]|\\(cdot|times|le|ge|leq|geq))$/.test(before);
+      return mf.insert((bare ? 'x' : '') + `^{${ins.slice(-1)}}`, { selectionMode: 'after', focus: true, feedback: false });
+    }
     case 'DYDX': return mf.insert(BS + 'frac{dy}{dx}', { focus: true, feedback: false });      // the derivative symbol of the DE wizards
     case '^2': return mf.insert('^{2}', { selectionMode: 'after', focus: true, feedback: false });
     case '*': return mf.insert(BS + 'cdot ');
