@@ -13,7 +13,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ### Added (2026-12-03): formula pages
 
 - Each of the 18 chapters has a formula page (first button of the chapter) with every symbol explained: 201 formulae.
-- Print or save one chapter, or all chapters as a booklet (Topics, or Menu: General > Formula booklet).
+- Print or save one chapter, or all chapters as a booklet (pick "All 18 chapters" at the top of any formula page, or Menu (F2): General > Formula booklet).
 
 ## [0.52.1] - 2026-12-03
 
