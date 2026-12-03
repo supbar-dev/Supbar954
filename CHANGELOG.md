@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+- Save PDF: once a wizard question is finished, the whole solution opens as a white sheet that can be saved as a PDF.
+
 - Entry forms say that you can type your own question; examples are only samples.
 
 - Partial fractions keeps the fraction as typed; a common factor is cancelled in its own step. Ten examples.

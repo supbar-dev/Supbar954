@@ -867,3 +867,29 @@ table.ldiv .ldminus{color:#e8590c;font-weight:700}
 #rowops button.wexno.on{background:#f2b441;color:#2a1800}
 /* "you can type your own question" */
 #rowops .wown{margin:6px 12px;padding:10px 16px;border-left:6px solid #4c8dff;border-radius:8px;background:rgba(76,141,255,.14);font-size:21px}
+/* ---- export: the finished solution as a sheet of paper (see exportSheet in stepwiz.js) */
+#wizpad.steps .wk.sk-pdf{background:linear-gradient(#4a8fa8,#2c6a80);box-shadow:0 3px 0 #1a4555,inset 0 1px 0 #ffffff55}
+#wizpad.steps .wk.sk-pdf.off{opacity:.35}
+html:has(body.exporting),body.exporting{height:auto !important;min-height:100%;overflow:auto !important;background:#fff !important}
+body.exporting{display:block !important}
+body.exporting>*:not(#rowops){display:none !important}
+body.exporting #rowops{display:block !important;position:static !important;width:1040px !important;max-width:none !important;height:auto !important;max-height:none !important;overflow:visible !important;margin:0 auto !important;background:#fff !important;border:0 !important;box-shadow:none !important;animation:none !important}
+body.exporting #rowops .pbody{height:auto !important;max-height:none !important;overflow:visible !important;padding:6px 0 !important}
+body.exporting #rowops .fside,body.exporting #rowops .fmain,body.exporting #rowops .pstep{opacity:1 !important;filter:none !important;animation:none !important}
+body.exporting #rowops .xbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0}
+body.exporting #rowops .xbar button{min-height:52px;padding:0 24px;border-radius:999px;border:0;font-size:19px;font-weight:700;cursor:pointer}
+body.exporting #rowops .xsave{background:#2f6fe0;color:#fff}
+body.exporting #rowops .xback{background:#e3e6ec;color:#111}
+body.exporting #rowops .xhint{font-size:15px;color:#555}
+body.exporting #rowops .xhead{display:flex;justify-content:space-between;align-items:baseline;gap:20px;border-bottom:3px solid #222;padding:4px 0 8px;font-size:22px;color:#111}
+body.exporting #rowops .xhead span{font-size:15px}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  #rotate,body.exporting #rowops .xbar{display:none !important}
+  body.exporting{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.exporting #rowops{width:100% !important}
+  body.exporting #rowops .frow,body.exporting #rowops .pstep,body.exporting #rowops .fside,body.exporting #rowops .fmain{break-inside:avoid}
+}
+body.exporting #rowops .wwidget button{display:none !important}
+/* paper does not need projector-size lettering */
+body.exporting #rowops .pbody{zoom:.75}

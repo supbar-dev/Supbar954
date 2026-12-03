@@ -297,6 +297,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       btn('Show all', () => { at = steps.length - 1; drawSteps(); }),
       btn('Restart', () => { at = 0; drawSteps(); }),
       btn('Edit', drawEntry),
+      ...(at === steps.length - 1 ? [btn('Save PDF', exportSheet)] : []),
       btn('Send to history', send, 'wok'), btn('Close', close, 'wno'),
     );
     return foot;
@@ -350,6 +351,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
 
   function drawSteps() {
     if (presenting) return drawPresent();
+    markPdfKey();
     if (useBoard() || isFlow()) return drawBoard();
     stage = 'steps';
     host = box;
@@ -449,10 +451,10 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       else if (i > 0) body.append(el('div', 'pconn arrow', '↓'));
       const card = el('div', 'pstep' + (cur ? ' cur' : ''));
       card.append(el('h3', '', `${i + 1}.  ${st.title}`));
-      if (cs.rest && cur) card.append(el('div', 'adjnote', cs.rest));
+      if (cs.rest && (cur || exporting)) card.append(el('div', 'adjnote', cs.rest));
       const work = el('div', 'pwork' + (cur && hidden ? ' hide' : ''));
       renderBlocks(st, work);
-      if (st.widget && (cur || st.keep)) { const w = el('div', 'wwidget'); work.append(w); queueMicrotask(() => st.widget(w)); }
+      if (st.widget && (cur || st.keep || exporting)) { const w = el('div', 'wwidget'); work.append(w); queueMicrotask(() => st.widget(w)); }
       card.append(work);
       if (cur && hidden) card.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); revealed = true; drawPresent(); });
       body.append(card);
@@ -484,6 +486,43 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     if (presenting && tryFirst && !revealed) { revealed = true; return drawPresent(); }   // first show the hidden working
     if (at < steps.length - 1) { at++; drawSteps(); }
   };
+
+  // ---- export: the finished solution as a white sheet, saved as PDF through the browser's own print dialog
+  let exporting = null;                                 // what to put back when the preview is closed
+  const finished = () => stage === 'steps' && steps.length > 0 && at === steps.length - 1;
+  const markPdfKey = () => queueMicrotask(() => document.querySelector('.sk-pdf')?.classList.toggle('off', !finished()));
+  function exportSheet() {
+    if (!finished() || exporting) return;
+    if (presenting) endPresent();
+    const mark = document.createComment('wizard');
+    box.before(mark);
+    exporting = { mark, theme: document.documentElement.dataset.theme, title: document.title };
+    document.documentElement.dataset.theme = 'light';
+    document.title = [spec.title, ranExample ? `Example ${ranExample}` : ''].filter(Boolean).join(' - ');
+    document.body.classList.add('exporting');
+    document.body.append(box);
+    box.hidden = false; box.innerHTML = '';
+    const bar = el('div', 'xbar');
+    const tool = (label, fn, cls) => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
+    bar.append(tool('\u2399  Save as PDF', () => window.print(), 'xsave'), tool('\u2190  Back to the wizard', endExport, 'xback'),
+      el('span', 'xhint', 'In the print window choose \u201cSave as PDF\u201d. On iPad, pinch out on the preview and share it.'));
+    const head = el('div', 'xhead');
+    head.append(el('strong', '', heading().replace('  \u00b7  step by step', '')), el('span', '', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })));
+    const body = el('div', 'wform pbody board');
+    box.append(bar, head, body);
+    cardsInto(body, false);
+    window.scrollTo(0, 0);
+  }
+  function endExport() {
+    if (!exporting) return;
+    const { mark, theme, title } = exporting;
+    exporting = null;
+    document.body.classList.remove('exporting');
+    document.documentElement.dataset.theme = theme;
+    document.title = title;
+    mark.replaceWith(box);
+    if (stage === 'steps') drawSteps();
+  }
 
   // ---- Present mode: the keys and chrome go away, the working fills the screen and is revealed one step at a time
   function endPresent() {
@@ -545,6 +584,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
 
   function open(s, pre = {}) { box.classList.remove('leaving'); if (dock) dock.classList.remove('leaving'); spec = s; exIdx = 0; preset = pre; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
   function close() {
+    endExport();
     if (presenting) endPresent();
     const was = stage !== null;
     const finish = () => {                           // only hide when nothing else was opened in the meantime
@@ -574,7 +614,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       if (a === 'start') { if (stage === 'entry' && !working) start(); return true; }
       if (a === 'board') { if (spec && spec.board !== false) setBoard(!boardOn); return true; }
       if (a === 'present') { if (stage === 'steps') present(!presenting); else if (stage === 'entry') note('Press Start first, then Present.'); return true; }
-      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; drawSteps(); } } else if (a === 'all') { at = steps.length - 1; drawSteps(); } else if (a === 'restart') { at = 0; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'send') send(); else if (a === 'close') close(); }
+      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; drawSteps(); } } else if (a === 'all') { at = steps.length - 1; drawSteps(); } else if (a === 'restart') { at = 0; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'send') send(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
       return true;
     }
     if (tok === 'ESC' || tok === 'MENU' || tok === 'VCALC' || tok === 'VGRAPH') { close(); return true; }

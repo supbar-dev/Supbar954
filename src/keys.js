@@ -21,9 +21,9 @@ export const WIZ_STEP_KEYS = [
   [W('Show all', 'SW:all', 'sk sk-all'), W('Restart', 'SW:restart', 'sk sk-restart')],
   [W('Edit values', 'SW:edit', 'sk sk-edit'), W('To history', 'SW:send', 'sk sk-send')],
   [W('Present', 'SW:present', 'sk sk-present'), W('Board / one step', 'SW:board', 'sk sk-board')],
-  [W('Close', 'SW:close', 'sk sk-close')],
+  [W('Save PDF', 'SW:pdf', 'sk sk-pdf'), W('Close', 'SW:close', 'sk sk-close')],
 ];
-const STEP_ICONS = { 'SW:back': '◀', 'SW:next': '▶', 'SW:all': '☰', 'SW:restart': '↺', 'SW:edit': '✎', 'SW:send': '⤓', 'SW:present': '⛶', 'SW:board': '▦', 'SW:close': '✕' };
+const STEP_ICONS = { 'SW:back': '◀', 'SW:next': '▶', 'SW:all': '☰', 'SW:restart': '↺', 'SW:edit': '✎', 'SW:send': '⤓', 'SW:present': '⛶', 'SW:board': '▦', 'SW:pdf': '⎙', 'SW:close': '✕' };
 
 /** build the wizard keypad into container; stage 'entry' = the typing keys, 'steps' = the Back/Next actions */
 export function buildWizKeys(container, press, set = 'calc', stage = 'entry') {
