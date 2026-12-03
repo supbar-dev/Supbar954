@@ -49,6 +49,14 @@ const ivTex = (iv) => {
   return `${l}, ${r}`;
 };
 export const setTex = (set) => (set.length ? set.map(ivTex).join(` ${BS}cup `) : BS + 'varnothing');
+/** the same set written as plain inequalities (x ≥ a, a < x < b, ... or ...): one notation only, no intervals */
+export const ineqTex = (set) => (set.length ? set.map((iv) => {
+  if (iv.lo === -Infinity && iv.hi === Infinity) return `${BS}text{every real } x`;
+  if (iv.lo === -Infinity) return `x ${iv.hiC ? BS + 'le' : '<'} ${endTex(iv.hiT)}`;
+  if (iv.hi === Infinity) return `x ${iv.loC ? BS + 'ge' : '>'} ${endTex(iv.loT)}`;
+  if (iv.lo === iv.hi) return `x = ${endTex(iv.loT)}`;
+  return `${endTex(iv.loT)} ${iv.loC ? BS + 'le' : '<'} x ${iv.hiC ? BS + 'le' : '<'} ${endTex(iv.hiT)}`;
+}).join(`${BS}quad ${BS}text{or}${BS}quad `) : `${BS}text{no value of } x`);
 export function intersect(A, B) {
   const out = [];
   for (const a of A) for (const b of B) {
@@ -366,12 +374,12 @@ async function modulus(v) {
     const k1 = await rootsOnCond(c1, condPos.set), k2 = await rootsOnCond(c2, condNeg.set);
     const show = async (k) => `${k.keep.length ? k.keep.map((x) => `x = ${x.s}`).join(', ') : 'none'}${k.drop.length ? `   (rejected: ${k.drop.map((x) => x.s).join(', ')})` : ''}`;
     steps.push({
-      title: `Case 1:  ${A.replace(/\*/g, '')} ≥ 0`, note: 'Solve with |A| = A, then keep only the answers that satisfy the condition.',
-      blocks: [`${c1.rel}`, `${c1.listing.length ? c1.listing.map((x) => `x = ${x.s}`).join(`,${BS}quad `) : text('no real solution')}`, text(k1.drop.length ? `rejected, not in this case: ${k1.drop.map((x) => x.s).join(', ')}` : k1.keep.length ? 'satisfies the condition ✓' : 'no answer in this case')], text: `case 1: ${await show(k1)}`,
+      title: 'Case 1', note: 'Solve with |A| = A, then keep only the answers that satisfy the condition.',
+      blocks: [`${c1.rel}`, `${c1.listing.length ? c1.listing.map((x) => `x = ${x.s}`).join(`,${BS}quad `) : text('no real solution')}`, `${text(k1.drop.length ? `Rejected: ${k1.drop.map((x) => x.s).join(', ')} is not in ` : k1.keep.length ? 'It satisfies ' : 'No answer in ')}${ineqTex(condPos.set)}${k1.drop.length ? '' : text(' ✓')}`], text: `case 1: ${await show(k1)}`,
     });
     steps.push({
-      title: `Case 2:  ${A.replace(/\*/g, '')} < 0`, note: 'Solve with |A| = −A, then keep only the answers that satisfy the condition.',
-      blocks: [`${c2.rel}`, `${c2.listing.length ? c2.listing.map((x) => `x = ${x.s}`).join(`,${BS}quad `) : text('no real solution')}`, text(k2.drop.length ? `rejected, not in this case: ${k2.drop.map((x) => x.s).join(', ')}` : k2.keep.length ? 'satisfies the condition ✓' : 'no answer in this case')], text: `case 2: ${await show(k2)}`,
+      title: 'Case 2', note: 'Solve with |A| = −A, then keep only the answers that satisfy the condition.',
+      blocks: [`${c2.rel}`, `${c2.listing.length ? c2.listing.map((x) => `x = ${x.s}`).join(`,${BS}quad `) : text('no real solution')}`, `${text(k2.drop.length ? `Rejected: ${k2.drop.map((x) => x.s).join(', ')} is not in ` : k2.keep.length ? 'It satisfies ' : 'No answer in ')}${ineqTex(condNeg.set)}${k2.drop.length ? '' : text(' ✓')}`], text: `case 2: ${await show(k2)}`,
     });
     finalRoots = sortUniq([...k1.keep, ...k2.keep]);
     steps.push({ title: 'The solutions', blocks: [finalRoots.length ? finalRoots.map((x) => `x = ${color(GREEN, '__X__')}`).join(`,${BS}quad `) : text('There is no solution.')].map((b) => b), text: finalRoots.length ? finalRoots.map((x) => `x=${x.s}`).join(' or ') : 'no solution' });
@@ -379,15 +387,15 @@ async function modulus(v) {
   } else {
     const s1 = intersect(c1.set, condPos.set), s2 = intersect(c2.set, condNeg.set);
     steps.push({
-      title: `Case 1:  ${A.replace(/\*/g, '')} ≥ 0`, note: 'Solve with |A| = A, then intersect with the condition.',
-      blocks: [`${c1.rel}`, `x ${BS}in ${setTex(c1.set)}${BS}quad ${text('and')}${BS}quad ${AT} ${BS}ge 0: x ${BS}in ${setTex(condPos.set)}`, `${text('Both: ')}x ${BS}in ${setTex(s1)}`], text: 'case 1',
+      title: 'Case 1', note: 'Solve with |A| = A, then keep only the values this case allows.',
+      blocks: [`${c1.rel}`, `${text('This gives ')}${ineqTex(c1.set)}`, `${text('This case needs ')}${ineqTex(condPos.set)}`, `${text('So here: ')}${ineqTex(s1)}`], text: 'case 1',
     });
     steps.push({
-      title: `Case 2:  ${A.replace(/\*/g, '')} < 0`, note: 'Solve with |A| = −A, then intersect with the condition.',
-      blocks: [`${c2.rel}`, `x ${BS}in ${setTex(c2.set)}${BS}quad ${text('and')}${BS}quad ${AT} < 0: x ${BS}in ${setTex(condNeg.set)}`, `${text('Both: ')}x ${BS}in ${setTex(s2)}`], text: 'case 2',
+      title: 'Case 2', note: 'Solve with |A| = −A, then keep only the values this case allows.',
+      blocks: [`${c2.rel}`, `${text('This gives ')}${ineqTex(c2.set)}`, `${text('This case needs ')}${ineqTex(condNeg.set)}`, `${text('So here: ')}${ineqTex(s2)}`], text: 'case 2',
     });
     finalSet = union([s1, s2]);
-    steps.push({ title: 'Combine the two cases', blocks: [`x ${BS}in ${color(GREEN, setTex(finalSet))}`], text: `x in ${finalSet.map((iv) => `${iv.loC ? '[' : '('}${iv.loT},${iv.hiT}${iv.hiC ? ']' : ')'}`).join(' U ') || 'empty'}` });
+    steps.push({ title: 'Combine the two cases', blocks: [color(GREEN, ineqTex(finalSet))], text: `x in ${finalSet.map((iv) => `${iv.loC ? '[' : '('}${iv.loT},${iv.hiT}${iv.hiC ? ']' : ')'}`).join(' U ') || 'empty'}` });
   }
   if (v.method === 'line') {
     // number-line view: regions cut at the zeros of A, the form of |A| in each region, and the solution line
@@ -403,7 +411,7 @@ async function modulus(v) {
         solTexts.push(tx.length ? tx.join(', ') : BS + 'varnothing');
       } else {
         const iv = { lo: p.a.n, hi: p.b.n, loC: pos, hiC: pos, loT: p.a.s, hiT: p.b.s };
-        solTexts.push(setTex(intersect(pos ? c1.set : c2.set, [iv])));
+        solTexts.push(ineqTex(intersect(pos ? c1.set : c2.set, [iv])));
       }
     }
     const regionChart = {
@@ -445,18 +453,18 @@ async function modulus(v) {
   const [given, split, case1Step, case2Step] = steps;
   const check = steps[steps.length - 1], end = steps[steps.length - 2], between = steps.slice(4, -2);
   // the conditions as ranges of x, and each case written with the bracket still showing what replaced the modulus
-  const range1 = setTex(condPos.set), range2 = setTex(condNeg.set);
+  const range1 = ineqTex(condPos.set), range2 = ineqTex(condNeg.set);
   const written = async (sign) => `${await texOf(replaceAbs(l, lAbs, sign))} ${opTex[op]} ${await texOf(replaceAbs(r || '0', rAbs, sign))}`;
   const [w1, w2] = [await written(1), await written(-1)];
   const out = [
     mainLine('The relation', given.blocks, '', given.text),
     sideStep({
       ...split, note: 'A modulus keeps a positive number and changes the sign of a negative one. So first ask where the inside is positive.',
-      blocks: [split.blocks[0], `${AT} ${BS}ge 0 ${BS}quad ${BS}Rightarrow ${BS}quad x ${BS}in ${range1}`, `${AT} < 0 ${BS}quad ${BS}Rightarrow ${BS}quad x ${BS}in ${range2}`],
+      blocks: [split.blocks[0], `${AT} ${BS}ge 0 ${BS}quad ${BS}Rightarrow ${BS}quad ${range1}`, `${AT} < 0 ${BS}quad ${BS}Rightarrow ${BS}quad ${range2}`],
     }),
     mainLine('Two cases', [lines([
-      `&${BS}text{Case 1: } x ${BS}in ${range1} &&${BS}quad ${w1}`,
-      `&${BS}text{Case 2: } x ${BS}in ${range2} &&${BS}quad ${w2}`,
+      `&${BS}text{Case 1: } ${range1} &&${BS}quad ${w1}`,
+      `&${BS}text{Case 2: } ${range2} &&${BS}quad ${w2}`,
     ])], 'Replace the modulus, one case at a time', 'two cases'),
     sideStep(case1Step), sideStep(case2Step), ...between.map(sideStep),
     mainLine(op === '=' ? 'The solutions' : 'The solution set', end.blocks, 'Put the two cases together', end.text),
