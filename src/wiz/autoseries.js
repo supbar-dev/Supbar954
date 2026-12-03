@@ -388,7 +388,7 @@ export async function autoSeries(v) {
       const anti = []; for (let k = 0; k <= N; k++) anti.push(await norm(`(${res[k]})/${k + 1}`));
       const antiPoly = anti.map((c, k) => `(${c})*x^${k + 1}`).join('+');
       const val = await norm(`evalf(subst(${antiPoly},x=${b})-subst(${antiPoly},x=${a}))`);
-      const exact = await numOf(`romberg(${f},x,${a},${b})`);
+      const exact = await numOf(`gaussquad(${f},x,${a},${b})`);
       steps.push({
         title: 'Integrate the series term by term', link: 'The series is a polynomial, so it can be integrated term by term: the integral of c·xᵏ is c·xᵏ⁺¹/(k + 1).',
         blocks: [`${BS}int_{${aT}}^{${bT}} f(x)${BS},dx ${BS}approx ${BS}int_{${aT}}^{${bT}} ${wrap(await seriesTex(res, false))}${BS},dx`, `= ${BS}left[${await seriesTex(anti.map((c, k) => c).reduce((acc, c, k) => { acc[k + 1] = c; return acc; }, Array.from({ length: N + 2 }, () => '0')), false)}${BS}right]_{${aT}}^{${bT}}`, `${BS}approx ${color(GREEN, fmt(await numOf(val), 6))}`, text(`CAS value: ${fmt(exact, 6)}`)], text: `integral ${fmt(await numOf(val), 7)}`,

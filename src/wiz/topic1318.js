@@ -7,8 +7,18 @@ import * as S from './statlib.js';
 
 const r = (x, d = 4) => (Number.isFinite(x) ? String(Math.round(x * 10 ** d) / 10 ** d) : 'undefined');
 const num = async (s) => { const n = await numOf(await norm(E(s))); if (!Number.isFinite(n)) throw new Error(`"${s}" is not a number.`); return n; };
+/** take off brackets only when they surround the whole list: "(1,2,3)" yes, "((1)/(6)),((1)/(2))" no */
+const unwrapList = (s) => {
+  if (!/^[[({]/.test(s)) return s;
+  let d = 0;
+  for (let i = 0; i < s.length; i++) {
+    if ('([{'.includes(s[i])) d++;
+    else if (')]}'.includes(s[i]) && --d === 0) return i === s.length - 1 ? s.slice(1, -1) : s;
+  }
+  return s;
+};
 const list = async (s) => {
-  const t = E(s).trim().replace(/^[[({]|[\])}]$/g, '');
+  const t = unwrapList(E(s).trim());
   const out = []; for (const q of splitTop(t)) { if (q.trim()) out.push(await num(q)); }
   return out;
 };
@@ -227,7 +237,7 @@ async function poisson(v) {
 // ---- 14 general discrete distribution table ------------------------------------------------------------------------------------------------------
 async function discrete(v) {
   const xs = await list(v.xs); let ps = [];
-  const pe = E(v.ps || '').trim().replace(/^[[({]|[\])}]$/g, '');
+  const pe = unwrapList(E(v.ps || '').trim());
   const unknown = splitTop(pe).some((q) => /(^|[^A-Za-z])k([^A-Za-z]|$)/.test(q));
   const steps = [];
   if (unknown) {

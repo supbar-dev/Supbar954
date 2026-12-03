@@ -1,6 +1,7 @@
 // STPM 954 step-by-step wizards (used by the STPM954 menu through stepwiz.js).
 // Every wizard returns a list of explained steps: { title, note?, blocks: [LaTeX], text, tex }.
 // Maths is done by Giac (via norm/texOf); the explanation text is written here.
+import { EXAMPLES } from './wiz/examples.js';
 import { hooks } from './wiz/hooks.js';
 import { Q } from './wiz/paint.js';
 import { giac, preprocess, angleIsRad } from './engine.js';
@@ -1547,3 +1548,5 @@ hooks.partial = partial;
 const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
 for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;   // the colour key (wiz/paint.js) is looked up by id
+// the numbered examples (ten or more each) are kept together in wiz/examples.js
+for (const [id, list] of Object.entries(EXAMPLES)) if (STEP_WIZARDS[id]) { STEP_WIZARDS[id].examples = list; delete STEP_WIZARDS[id].example; }

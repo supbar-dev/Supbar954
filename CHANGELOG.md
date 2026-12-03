@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added and fixed (2026-12-03): examples
+
+- Every wizard has at least ten numbered examples, each labelled with the kind of question it is.
+- Lists of fractions such as 1/6, 1/6, ... are read correctly in the discrete variable, Bayes and other list boxes.
+- Series wizard: the CAS value beside an estimated integral showed "undefined".
+- Polar curve: in Deg mode, curves symmetric about the line θ = π/2 were said to have no symmetry.
+
 ## [0.51.1] - 2026-12-03
 
 ### Fixed (2026-12-03)

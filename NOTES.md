@@ -16,6 +16,13 @@ Decision: landscape only, also on iPad (#rotate overlay). Ignore portrait from n
 3. Exam view: hide the side column, leaving the clean answer a student should write.
 4. (In progress, see the handover below) The two-column layout in every wizard that benefits.
 
+## Examples (2026-12-03, 0.52.0)
+
+- All numbered examples live in `src/wiz/examples.js` (85 wizards, at least 10 each, labelled by question type). They replace each spec's `example` / `examples`.
+- Check them with `test/examples.browser.js` on the dev server app page: `(await import('/test/examples.browser.js')).runExamples()`; it fills the real entry form and also reports boxes that read back differently (partial #4/#10, limit oo and dy/dx are known to be equivalent). Last run: 863 run, 0 failed.
+- In an example write infinity as `oo` (the input box reads `inf` as i*n*f).
+- Noticed, not changed: remainder-theorem inequalities with >= show "x < -2 or x = -2" instead of x <= -2; large factorials print as 8.07e+67; GP with a ratio like 21/20 gives huge fractions.
+
 ## Windows app and versions (2026-12-03, latest)
 
 User's decision: test with the compiled Windows app first; the browser version later.

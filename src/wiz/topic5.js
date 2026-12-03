@@ -396,7 +396,7 @@ export const SPECS = {
     intro: 'A table of values, symmetry tests and the graph of a polar curve.',
     fields: [expr('r', 'r =', '2(1 + cos(theta))', 'Use theta for the angle, e.g. 2cos(theta), 1 + sin(theta), 3sin(2theta)')],
     example: { r: '2*(1+cos(theta))' },
-    build: polarCurve,
+    build: (v) => inRadians(() => polarCurve(v)),   // symmetry is tested with pi
   },
   polarconv: {
     title: 'Polar ↔ Cartesian',
