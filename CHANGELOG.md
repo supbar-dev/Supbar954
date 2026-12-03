@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-03
+
 ### Added (2026-12-03): Windows app, versions, credits
 
 - Windows desktop app: runs offline from `Supbar954.exe`; Save PDF asks where to keep the file.
