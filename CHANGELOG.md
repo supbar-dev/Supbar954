@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+- Remainder and factor theorem: long division is now set out as by hand, built one quotient term per step, with divide / multiply / subtract beside it.
+
 ### Changed (2026-12-03): Term 1 concept pass, quadratic and inequality
 - Two-column working now also in the quadratic, inequality and modulus wizards; two-column text is a size smaller; side charts stay on screen.
 - Exponential and logarithmic wizard: two columns, the main equation line by line with the side working beside it (its own press), a "What could we do next?" prompt, tap an older line to relight its working.

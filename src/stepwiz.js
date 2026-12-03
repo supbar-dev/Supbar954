@@ -412,6 +412,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     if (lg) body.append(lg);
     steps.slice(0, at + 1).forEach((st, i) => {
       const cur = i === at;
+      if (st.fold && !cur) return;                       // an in-between picture that a later step completes
       const cs = i > 0 ? connectorOf(st) : { conn: '', rest: st.note || '' };
       if (cs.conn) body.append(el('div', 'pconn', `↓  ${cs.conn}`));
       else if (i > 0) body.append(el('div', 'pconn arrow', '↓'));
@@ -420,7 +421,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       if (cs.rest && cur) card.append(el('div', 'adjnote', cs.rest));
       const work = el('div', 'pwork' + (cur && hidden ? ' hide' : ''));
       renderBlocks(st, work);
-      if (st.widget && cur) { const w = el('div', 'wwidget'); work.append(w); queueMicrotask(() => st.widget(w)); }
+      if (st.widget && (cur || st.keep)) { const w = el('div', 'wwidget'); work.append(w); queueMicrotask(() => st.widget(w)); }
       card.append(work);
       if (cur && hidden) card.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); revealed = true; drawPresent(); });
       body.append(card);

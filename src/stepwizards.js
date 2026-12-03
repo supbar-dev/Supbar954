@@ -10,6 +10,7 @@ import { createPlot2D } from './plot2d.js';
 import { toFunction } from './tofn.js';
 import { parseVec, parsePlane, numOf, vec3, mainLine, sideStep } from './wiz/common.js';
 export { parseVec, parsePlane, numOf };
+import { longDivisionSteps } from './wiz/longdiv.js';
 import * as M_T1B from './wiz/topic1b.js';
 import * as M_T3B from './wiz/topic3b.js';
 import * as M_T4 from './wiz/topic4.js';
@@ -222,28 +223,8 @@ async function remainder(v) {
     text: zero ? 'factor' : `remainder ${R}`,
   });
 
-  // long division, one line at a time
-  {
-    const dn = Number(await degreeOf(f));
-    let rem = f;
-    const rows = [];
-    let quoSoFar = '0';
-    for (let guard = 0; guard < 8; guard++) {
-      const dr = Number(await degreeOf(rem));
-      if (rem === '0' || dr < 1) break;
-      const lead = await norm(`coeff(${rem},x,${dr})/coeff(${d},x,1)`);
-      const term = await norm(`(${lead})*x^(${dr}-1)`);
-      const sub = await norm(`expand((${term})*(${d}))`);
-      const next = await norm(`expand((${rem})-(${sub}))`);
-      rows.push(`${BS}text{divide the leading terms: } ${await texOf(await norm(`(${term})*coeff(${d},x,1)*x`))} ${BS}div ${await texOf(await norm(`coeff(${d},x,1)*x`))} = ${color(GREEN, await texOf(term))}`);
-      rows.push(`${BS}text{multiply: } ${wrap(await texOf(term))}(${dT}) = ${await texOf(sub)}`);
-      rows.push(`${BS}text{subtract: } ${await texOf(rem)} - (${await texOf(sub)}) = ${await texOf(next)}`);
-      quoSoFar = await norm(`(${quoSoFar})+(${term})`);
-      rem = next;
-      if (dn < 1) break;
-    }
-    if (rows.length) steps.push({ title: 'Long division, line by line', note: 'Divide the leading term of what is left by the leading term of the divisor, multiply back, subtract, and repeat until the degree is lower than the divisor.', blocks: [alignLines(rows)], text: `long division: quotient ${quoSoFar}, remainder ${rem}` });
-  }
+  // long division, set out as by hand
+  steps.push(...await longDivisionSteps(f, d));
   const quo = await norm(`quo(${f},${d},x)`);
   const quoT = await texOf(quo);
   steps.push({
@@ -1462,7 +1443,7 @@ export const STEP_WIZARDS = {
 // ---- test cases for /wizards.html (one list for all wizards; modules in src/wiz/ add theirs) ----------------
 export const ALL_TESTS = [
   ['quadratic', { eq: '2x^2 + 3x - 5 = 0' }], ['quadratic', { eq: 'x^2 + 2x + 5 = 0' }], ['quadratic', { eq: 'x^2 - 2 = 0' }], ['quadratic', { eq: 'x^2 - 4x + 4 = 0' }], ['quadratic', { eq: '4x^2 = 9' }], ['quadratic', { eq: '-x^2 + 3x = 0' }],
-  ['remainder', { f: 'x^3 - 2x^2 - 5x + 6', d: 'x - 3' }], ['remainder', { f: '2x^3 - x + 4', d: '2x + 1' }],
+  ['remainder', { f: 'x^3 - 2x^2 - 5x + 6', d: 'x - 3' }], ['remainder', { f: '2x^3 - x + 4', d: '2x + 1' }], ['remainder', { f: 'x^4 - 1', d: 'x + 1' }], ['remainder', { f: '3x^3 + x^2 - 2', d: '3x - 2' }],
   ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
   ['composite', { f: '2x + 1', g: 'x^2 - 3' }], ['inverse', { f: '(2x + 1)/(x - 3)' }],
   ['maclaurin', { f: 'exp(sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'tan(x)', a: '', n: '5' }], ['maclaurin', { f: 'ln(1+sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'exp(cos(x))', a: '', n: '4' }],

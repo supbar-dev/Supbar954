@@ -108,15 +108,15 @@
     "semantic_hash": ""
   },
   "src/stepwiz.js": {
-    "mtime": 1796283044.9323027,
-    "seen": 1796283071.6000924,
-    "ast_hash": "286afbc725024b02eb1e3720bb8af49d",
+    "mtime": 1796283698.9262302,
+    "seen": 1796283727.3819852,
+    "ast_hash": "a4327b029d92e799e5ac99fcbe52676f",
     "semantic_hash": ""
   },
   "src/stepwizards.js": {
-    "mtime": 1796282608.9416363,
-    "seen": 1796282786.053802,
-    "ast_hash": "84b6440cfb9037207892ccd1ae42dba3",
+    "mtime": 1796283612.8208926,
+    "seen": 1796283727.3819852,
+    "ast_hash": "e1175c2f3d76e84b93928918bef27699",
     "semantic_hash": ""
   },
   "src/tofn.js": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796282748.533211,
-    "seen": 1796282786.053802,
-    "ast_hash": "a4b4b59ac2458849d9725b6c98ab2f46",
+    "mtime": 1796283698.9262302,
+    "seen": 1796283727.3819852,
+    "ast_hash": "ec3bc067ead81748077f85389bc3636c",
     "semantic_hash": ""
   },
   "README.md": {
@@ -393,6 +393,12 @@
     "mtime": 1796174653.2036583,
     "seen": 1796174684.3194885,
     "ast_hash": "b48e699a34bd0643d58ae9bddb48baaf",
+    "semantic_hash": ""
+  },
+  "src/wiz/longdiv.js": {
+    "mtime": 1796283698.9262302,
+    "seen": 1796283727.3819852,
+    "ast_hash": "d6cc5bc94a37912199c97ee9b79b4a4e",
     "semantic_hash": ""
   },
   "package-lock.json": {

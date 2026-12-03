@@ -841,3 +841,15 @@ body.wiz-dock #wizdock .wsb,#wizdock .wsb{font-size:18px;line-height:1.35;paddin
 #rowops .fhead{font-size:14px}
 #rowops .frow{align-items:start}
 #rowops .fmain{min-height:64px}
+/* long division, set out as by hand */
+.ldwrap{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;justify-content:center;padding:10px 0}
+table.ldiv{border-collapse:collapse;font-size:clamp(20px,1.8vw,30px)}
+table.ldiv td{padding:3px 10px;text-align:right;white-space:nowrap;height:1.7em}
+table.ldiv td.ldhead{padding-right:12px}
+table.ldiv td.lddivisor{border-right:3px solid var(--fg);border-radius:0 40% 40% 0}
+table.ldiv td.ldbar{border-top:3px solid var(--fg)}
+table.ldiv td.ldline{border-bottom:2px solid var(--fg)}
+table.ldiv .ldminus{color:#e8590c;font-weight:700}
+.ldacts{display:flex;flex-direction:column;gap:10px;min-width:300px}
+.ldact{border:2px solid var(--line2);border-radius:12px;padding:8px 14px;font-size:clamp(18px,1.4vw,23px);text-align:center}
+.ldname{font-family:KaTeX_Main,serif;font-size:18px;font-style:italic;color:var(--dim);text-align:left;margin-bottom:2px}
