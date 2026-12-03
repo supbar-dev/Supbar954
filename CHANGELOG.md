@@ -8,6 +8,14 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-03): teacher review
+
+- A "Try first" button beside the step controls; the question stays visible, the working waits.
+- Show all also works in the technique advisors, and earlier side working is no longer faded.
+- ln x stays ln x; it is not rewritten as ln|x|.
+- 2x and 2i are written without a dot.
+- Error messages are amber, not green.
+
 ## [0.57.1] - 2026-12-03
 
 ### Fixed (2026-12-03): end-user test report

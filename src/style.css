@@ -749,6 +749,7 @@ body.present #rowops:not([hidden]){animation:fadeIn .2s ease}
 #wizpad.steps .wk.sk-restart{background:linear-gradient(#f2b542,#d98c12);color:#2a1800;text-shadow:none;box-shadow:0 3px 0 #96600a,inset 0 1px 0 #ffffff66}
 #wizpad.steps .wk.sk-restart:active{color:#2a1800}
 #wizpad.steps .wk.sk-edit{background:linear-gradient(#a07cf0,#7a52d6);box-shadow:0 3px 0 #4f309a,inset 0 1px 0 #ffffff55}
+#wizpad.steps .wk.sk-try{background:linear-gradient(#d9a53a,#a8760f);box-shadow:0 3px 0 #6f4d08,inset 0 1px 0 #ffffff55}
 #wizpad.steps .wk.sk-present{background:linear-gradient(#ee6aa8,#c93c80);box-shadow:0 3px 0 #8a2257,inset 0 1px 0 #ffffff55}
 #wizpad.steps .wk.sk-board{background:linear-gradient(#4fb0e8,#2a85c0);box-shadow:0 3px 0 #1a5a85,inset 0 1px 0 #ffffff55}
 #wizpad.steps .wk.sk-close{background:linear-gradient(#e8665f,#c23a34);box-shadow:0 3px 0 #86221e,inset 0 1px 0 #ffffff55}
@@ -973,3 +974,9 @@ body[data-view=home] .tnone{font-size:20px}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(14, 143, 143)"],[style*="color:#0e8f8f"]){color:#3fd0d0!important}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(107, 114, 128)"],[style*="color:#6b7280"]){color:#aab2bf!important}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(194, 24, 91)"],[style*="color:#c2185b"]){color:#ff7eb0!important}
+
+/* a message that is not progress is a warning, not a success */
+#rowops .rmsg.err:not(:empty){background:#d9731a26;border-color:#d9731a;color:var(--fg)}
+/* earlier side working stays readable from the back of the room */
+#rowops .fside.old{opacity:.65}
+:root[data-theme=light] #rowops .fside.old{opacity:.8}

@@ -5,6 +5,7 @@ import 'mathlive';
 import { MathfieldElement } from 'mathlive';
 import { evaluate, initEngine, cancel, clearVars, isUserFunction, setAngle } from './engine.js';
 import { giacToLatex } from './giactex.js';
+import { noDot } from './nodot.js';
 import { latexToGiac } from './latex.js';
 import { mathPress, pasteResult } from './mathinput.js';
 import { buildWizKeys } from './keys.js';
@@ -275,7 +276,7 @@ function render() {
       // typed lines carry MathLive's LaTeX; other lines (the input forms) are Giac text and are converted here
       const shown = it.latex || it.nat || giacToLatex(it.input);
       if (shown) {
-        try { katex.render(shown, i, { throwOnError: true }); if (!it.latex) it.nat = shown; }
+        try { katex.render(noDot(shown), i, { throwOnError: true }); if (!it.latex) it.nat = shown; }
         catch { i.textContent = it.input; i.classList.add('plain'); }
       } else { i.textContent = it.input; i.classList.add('plain'); }
     }
@@ -283,7 +284,7 @@ function render() {
     o.className = 'out';
     if (it.err) o.textContent = it.err;
     else {
-      try { katex.render(it.tex, o, { throwOnError: true, displayMode: false }); }
+      try { katex.render(noDot(it.tex), o, { throwOnError: true, displayMode: false }); }
       catch { o.textContent = it.text; }
     }
     // tap an entry to paste it into the entry line, tap a result to paste the result

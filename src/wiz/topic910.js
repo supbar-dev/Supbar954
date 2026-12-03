@@ -47,7 +47,7 @@ const noX = (t) => !/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(t) && !/undef|infinity|
 // textbook look for Giac's LaTeX: ln|x| instead of ln(|x|), and no dot between a number and a letter (3x, not 3·x)
 const tidy = (t) => t
   .replace(/\\ln\s*\\left\(\s*\\left\|\s*\{?x\}?\s*\\right\|\s*\\right\)/g, `${BS}ln|x|`)
-  .replace(/\\ln\s*\\left\(\s*\{?x\}?\s*\\right\)/g, `${BS}ln|x|`)
+  .replace(/\\ln\s*\\left\(\s*\{?x\}?\s*\\right\)/g, `${BS}ln x`)
   .replace(/\\ln\s*\\left\(\s*\|\s*x\s*\|\s*\\right\)/g, `${BS}ln|x|`)
   .replace(/\\ln\s*\(\s*\|\s*x\s*\|\s*\)/g, `${BS}ln|x|`)
   .replace(/\\ln\s*\\left\(\s*\|([^|]+)\|\s*\\right\)/g, (m, a) => `${BS}ln|${a.trim()}|`)
