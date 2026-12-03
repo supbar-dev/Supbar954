@@ -865,3 +865,5 @@ table.ldiv .ldminus{color:#e8590c;font-weight:700}
 #rowops .wexlab{font-size:19px;font-weight:700;color:var(--dim)}
 #rowops button.wexno{min-width:56px;height:52px;border-radius:12px;border:2px solid #f2b441;background:transparent;color:inherit;font-size:21px;font-weight:700}
 #rowops button.wexno.on{background:#f2b441;color:#2a1800}
+/* "you can type your own question" */
+#rowops .wown{margin:6px 12px;padding:10px 16px;border-left:6px solid #4c8dff;border-radius:8px;background:rgba(76,141,255,.14);font-size:21px}

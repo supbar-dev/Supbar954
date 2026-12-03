@@ -128,9 +128,17 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     // numbered examples: any one can be picked again later
     if (exShown && exShown.spec !== spec) { exShown = null; exIdx = 0; }
     ranExample = null;
+    // say plainly that the examples are only samples
+    const boxes = spec.fields.filter((f) => f.type !== 'select').length;
+    if (boxes && (spec.examples || spec.example)) {
+      const own = el('div', 'wown');
+      own.append(el('strong', '', boxes > 1 ? '✎  You can type your own question in the boxes above.' : '✎  You can type your own question in the box above.'),
+        el('span', '', (spec.examples || []).length > 1 ? ' The examples are only samples.' : ' Example only fills in a sample.'));
+      form.append(own);
+    }
     if ((spec.examples || []).length > 1) {
       const row = el('div', 'wexrow');
-      row.append(el('span', 'wexlab', 'Examples'));
+      row.append(el('span', 'wexlab', 'Or try an example'));
       spec.examples.forEach((_, i) => row.append(btn(String(i + 1), () => example(i), 'wexno')));
       form.append(row, el('div', 'wexinfo'));
     }

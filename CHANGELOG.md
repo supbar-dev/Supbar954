@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+- Entry forms say that you can type your own question; examples are only samples.
+
 - Partial fractions keeps the fraction as typed; a common factor is cancelled in its own step. Ten examples.
 - Wizards with several examples: numbered buttons to pick one, and the number shows on the working.
 

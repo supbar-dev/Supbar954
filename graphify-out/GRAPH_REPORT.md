@@ -1,7 +1,7 @@
 # Graph Report - myinspire  (2026-12-03)
 
 ## Corpus Check
-- 62 files · ~172,258 words
+- 62 files · ~172,358 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .woff2 20, (none) 2, .css 1)
 - WARNING: 24 of 91 files seen (26%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8de9bf5d`
+- Built from commit: `90968423`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -71,8 +71,8 @@
   NOTES.md → src/wiz/macrel.js
 - `Architecture (src/)` --references--> `isUserFunction()`  [INFERRED]
   NOTES.md → src/engine.js
-- `Direction (decided 2026-11-30)` --references--> `setWizardLimits()`  [INFERRED]
-  NOTES.md → src/wizard.js
+- `Direction (decided 2026-11-30)` --references--> `closeDialogs()`  [INFERRED]
+  NOTES.md → src/main.js
 
 ## Import Cycles
 - None detected.
@@ -211,16 +211,16 @@ Nodes (28): createPlot2D(), draw(), polyline(), resize(), setScene(), css(), fmt
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `norm()` connect `stepwizards.js` to `solveeq.js`, `topic3b.js`, `rowops.js`, `topic6b.js`, `determinant.js`, `topic1318.js`, `de.js`, `topic1b.js`, `norm`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
 - **Are the 13 inferred relationships involving `texOf()` (e.g. with `Architecture (src/)` and `Gotchas learned`) actually correct?**
   _`texOf()` has 13 INFERRED edges - model-reasoned connections that need verification._
 - **Should `stepwizards.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09565217391304348 - nodes in this community are weakly interconnected._
-- **Why does `latexToGiac()` connect `latexToGiac` to `engine.js`, `main.js`, `rowops.js`, `createStepWiz`, `topic6b.js`, `keys.js`, `norm`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `texOf()` connect `norm` to `stepwizards.js`, `topic3b.js`, `solveeq.js`, `rowops.js`, `topic6b.js`, `determinant.js`, `topic1318.js`, `de.js`, `topic1b.js`, `Supbar954 — project notes`?**
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `numOf()` (e.g. with `refresh()` and `nums()`) actually correct?**
   _`numOf()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `topic3b.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10460992907801418 - nodes in this community are weakly interconnected._
-- **Why does `texOf()` connect `norm` to `stepwizards.js`, `topic3b.js`, `solveeq.js`, `rowops.js`, `topic6b.js`, `determinant.js`, `topic1318.js`, `de.js`, `topic1b.js`, `Supbar954 — project notes`?**
-  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+- **Why does `latexToGiac()` connect `latexToGiac` to `engine.js`, `main.js`, `rowops.js`, `createStepWiz`, `topic6b.js`, `keys.js`, `norm`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
