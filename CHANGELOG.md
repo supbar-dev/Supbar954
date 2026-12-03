@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-03
+
 ### Changed (2026-12-03): derivative answers as written by hand
 
 - Brackets and roots are kept, not expanded or rationalised: 10(2x+1)^4, (x-1)^2 below the line, -x/sqrt(1-x^2).
