@@ -8,6 +8,12 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-03): derivative answers as written by hand
+
+- Brackets and roots are kept, not expanded or rationalised: 10(2x+1)^4, (x-1)^2 below the line, -x/sqrt(1-x^2).
+- Repeated factors cancel in quotients: -12/(2x-1)^3, 4/(x^2+4)^(3/2).
+- The check step now also compares the answer shown.
+
 ## [0.56.1] - 2026-12-03
 
 ### Fixed (2026-12-03): differentiation working

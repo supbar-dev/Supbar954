@@ -7,6 +7,7 @@ import {
 } from './common.js';
 import { hooks } from './hooks.js';
 import { parseGiac, printGiac } from '../giactex.js';
+import { handForm } from '../handform.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
 import { signAnalysis, realRoots, setTex, member } from './topic1b.js';
@@ -466,6 +467,65 @@ const plainP = (g) => String(g).replace(/\*/g, '');
 const plainA = (g) => String(g).replace(/\*/g, '');
 const atX = (tex, valT) => tex.replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${valT})`);   // x -> (value), left unevaluated
 
+// the top line of a quotient rule: expanded when it is a polynomial, otherwise the shorter way of writing it
+const hasCall = (g) => /[A-Za-z_]\w*\(/.test(g) || /\^\(?\(?[^0-9()]/.test(g);
+const ask = async (cmd) => String(await giac(cmd)).split('=')[0].trim();              // "1/2=0.5" -> "1/2"
+const unwrap = (n) => (n.t === 'paren' ? unwrap(n.x) : n);
+
+/** top / v^2  ->  { n, base, e }: the tidied top line over base^e, repeated factors cancelled */
+async function tidyQuotient(top, v, x) {
+  const vv = unwrap(v), g = printGiac(top);
+  if (vv.t === 'call' && vv.name === 'sqrt') {                       // v = √w: everything goes over w^(3/2)
+    const w = printGiac(unwrap(vv.args[0]));
+    let t = await ask(`simplify((${g})*sqrt(${w}))`);
+    if (/sqrt/.test(t)) t = await ask(`simplify(normal(${t}))`);
+    if (/sqrt|\^\(?-?\d+\//.test(t)) throw new Error('keep the CAS form');
+    return { n: t, base: w, e: [3, 2] };
+  }
+  let base = vv, k = 1;
+  if (vv.t === 'bin' && vv.op === '^' && /^\d+$/.test(printGiac(unwrap(vv.r)))) { base = unwrap(vv.l); k = Number(printGiac(unwrap(vv.r))); }
+  const b = printGiac(base);
+  const written = await handForm(top, (t, w) => tidyQuotient(t, w, x));
+  if (/sqrt/.test(written)) throw new Error('keep the CAS form');
+  const poly = !hasCall(g) && !hasCall(b);
+  let n = written;
+  if (!hasCall(g)) n = await ask(`normal(${g})`);
+  else {
+    for (const c of [await norm(g), await ask(`simplify(${g})`)]) if (c.length < 0.7 * written.length && c.length < n.length) n = c;
+  }
+  let m = 2 * k;
+  while (m > 0 && n !== '0') {
+    if (poly) {
+      if (await ask(`rem(${n},${b},${x})`) !== '0') break;
+      n = await ask(`quo(${n},${b},${x})`);
+    } else {
+      const t = await ask(`simplify((${n})/(${b}))`);
+      if (t.includes('/') || t.length >= n.length) break;
+      n = t;
+    }
+    m -= 1;
+  }
+  if (poly && m > 0 && await ask(`gcd(${n},${b})`) !== '1') throw new Error('part of a factor cancels');
+  return { n, base: b, e: [m, 1] };
+}
+
+/** the derivative as written by hand, or the CAS form when that does not work out (or does not have the same values) */
+async function neat(raw, v) {
+  const cas = async () => (/sin|cos|tan/.test(raw) ? norm(raw) : ask(`simplify(${raw})`));
+  try {
+    const hand = await handForm(parseGiac(raw), (t, w) => tidyQuotient(t, w, v));
+    let seen = 0;
+    for (const x of [0.37, 0.71, 1.3, 0.12]) {
+      const at = `[${v},y,yp]=[${x},${x + 0.4},0.9]`;
+      const p = await numOf(`subst(${hand},${at})`), q = await numOf(`subst(${raw},${at})`);
+      if (!Number.isFinite(p) || !Number.isFinite(q)) continue;              // outside the domain
+      if (Math.abs(p - q) > 1e-7 * Math.max(1, Math.abs(q))) return cas();
+      seen++;
+    }
+    return seen ? hand : cas();
+  } catch { return cas(); }
+}
+
 /** d/dx of every term of an expression: [{ sign, side, posT, termT, rawT, simpT, simpG, raw, uniq, simple }] */
 async function termParts(termList, { implicit = false, fix = (t) => t, v = 'x' } = {}) {
   const T = async (g) => fix(cdotOff(await texOf(g)));
@@ -478,7 +538,7 @@ async function termParts(termList, { implicit = false, fix = (t) => t, v = 'x' }
     const uniq = [];
     for (const l of log) if (!uniq.some((q) => q.node === l.node && q.rule === l.rule)) uniq.push(l);
     const simple = uniq.every((l) => SIMPLE_RULES.has(l.rule)) && !uniq.some((l) => l.parts);
-    const simpG = /sin|cos|tan/.test(raw) ? await norm(raw) : String(await giac(`simplify(${raw})`)).trim();
+    const simpG = await neat(raw, v);
     parts.push({ sign: t.sign, side: t.side, raw, termG, uniq, simple, simpG, posT: await T(printGiac(t.n)), termT: await T(termG), rawT: await T(raw), simpT: await T(simpG) });
   }
   return parts;
@@ -531,8 +591,8 @@ async function partsSteps(parts, { many, tag = '', fix = (t) => t, v = 'x' } = {
 /** d/dx of the terms joined with their signs:  a + b − c  (the simplified term derivatives, as LaTeX) */
 async function collectTex(parts, fix = (t) => t) {
   const pieces = [];
-  for (const p of parts) { const sg = signedG(p.simpG); pieces.push({ neg: sg.neg, tex: fix(cdotOff(await texOf(sg.pos))) }); }
-  return pieces.map((q, i) => `${i === 0 ? (q.neg ? '-' : '') : q.neg ? '- ' : '+ '}${q.neg ? wrap(q.tex) : q.tex}`).join(' ');
+  for (const p of parts) { const sg = signedG(p.simpG); const a = unwrap(parseGiac(sg.pos) || { t: 'id' }); pieces.push({ neg: sg.neg, sum: a.t === 'bin' && (a.op === '+' || a.op === '-'), tex: fix(cdotOff(await texOf(sg.pos))) }); }
+  return pieces.map((q, i) => `${i === 0 ? (q.neg ? '-' : '') : q.neg ? '- ' : '+ '}${q.neg && q.sum ? wrap(q.tex) : q.tex}`).join(' ');
 }
 
 /**
@@ -575,8 +635,11 @@ async function deriv(v) {
     const dg = await norm(`diff(${f},x)`);
     let ok = true;
     for (const x of [0.37, 0.71, 1.3, -0.45, 2.2]) {
-      const p = await numOf(`subst(${w.sumRaw},x=${x})`), q = await numOf(`subst(${dg},x=${x})`);
-      if (Number.isFinite(p) && Number.isFinite(q) && Math.abs(p - q) > 1e-7 * Math.max(1, Math.abs(q))) ok = false;
+      const q = await numOf(`subst(${dg},x=${x})`);
+      for (const g of [w.sumRaw, w.sumG]) {
+        const p = await numOf(`subst(${g},x=${x})`);
+        if (Number.isFinite(p) && Number.isFinite(q) && Math.abs(p - q) > 1e-7 * Math.max(1, Math.abs(q))) ok = false;
+      }
     }
     steps.push({ title: 'Check', note: 'The answer is compared with the CAS derivative at several values of x.', blocks: [ok ? `${text('Agrees with the CAS ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: ok ? 'check ok' : 'check failed' });
     return steps;
