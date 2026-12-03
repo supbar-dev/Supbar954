@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-03
+
 ### Added (2026-12-03): fast keys on the wizard keypad
 
 - x², x³, sin², cos², tan² (calculus, differential equation and complex number keypads).
