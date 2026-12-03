@@ -1,7 +1,7 @@
 // Topics 9 and 10: integration (standard integrals, substitution, by parts, definite integrals, area, volume of revolution)
 // and the separable, linear and substitution differential equations (the first-order ones in the syllabus; see de.js).
 import {
-  BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms,
+  BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms, mainLine, twoColumns,
 } from './common.js';
 import { parseGiac, printGiac } from '../giactex.js';
 import { createPlot2D } from '../plot2d.js';
@@ -270,6 +270,7 @@ async function integSub(v) {
         blocks: [lines([`x = ${loT} ${BS}quad &${BS}Rightarrow ${BS}quad u = ${await texOf(uLo)}`, `x = ${hiT} ${BS}quad &${BS}Rightarrow ${BS}quad u = ${await texOf(uHi)}`])], text: `limits ${uLo} to ${uHi}`,
       });
     }
+    steps[steps.length - 1].then = { title: 'The integral in u', blocks: [definite ? I(`${hT}${BS},du`, await texOf(uLo), await texOf(uHi)) : `${BS}int ${hT}${BS},du`], link: 'Everything is now in u' };
     let Fu = await dint(h, 'u'), ratSteps = null;
     if (await rationalParts(await norm(`subst(${h},u=x)`))) ratSteps = await rationalIntegral(h, 'u');
     if (ratSteps) Fu = ratSteps.F;
@@ -281,17 +282,22 @@ async function integSub(v) {
     }
     const uLoT = definite ? await texOf(uLo) : '', uHiT = definite ? await texOf(uHi) : '';
     steps.push({ title: 'Integrate with respect to u', blocks: [definite ? `${I(`${hT}${BS},du`, uLoT, uHiT)} = ${BS}left[${FuT}${BS}right]_{${uLoT}}^{${uHiT}}` : `${BS}int ${hT}${BS},du = ${FuT} + C`], text: `F(u)=${Fu}` });
+    {
+      const st = steps[steps.length - 1];
+      st.then = { title: 'Integrated', blocks: [definite ? `${BS}left[${FuT}${BS}right]_{${uLoT}}^{${uHiT}}` : `${FuT} + C`], link: 'Integrate with respect to u' };
+    }
     if (definite) {
       const val = await norm(`subst(${Fu},u=${uHi})-(subst(${Fu},u=${uLo}))`);
       const chk = await norm(`integrate(${f},x,${lo},${hi})`);
       steps.push({ title: 'Evaluate between the limits', blocks: [`${await texOf(await norm(`subst(${Fu},u=${uHi})`))} - ${wrap(await texOf(await norm(`subst(${Fu},u=${uLo})`)))} = ${color(GREEN, await texOf(val))} ${BS}approx ${fx(await numOf(val), 5)}`], text: `value ${val}` });
+      steps[steps.length - 1].then = { title: 'The value', blocks: [`${color(GREEN, await texOf(val))}`], link: 'Upper limit minus lower limit' };
       steps.push({ title: 'Check', blocks: [okLine(isZ(await norm(`simplify((${val})-(${chk}))`)) || Math.abs((await numOf(val)) - (await numOf(chk))) < 1e-8)], text: 'check ok' });
       return steps;
     }
     // put x back WITHOUT letting the CAS expand the bracket again: (x^2+1)^4/4, not a long polynomial
     const backRaw = String(await giac(`subst(${Fu},u=(${rawU}))`)).trim();
     const backT = tidy(await texOf(backRaw));
-    steps.push({ title: 'Put x back', note: 'Replace u by g(x) so that the answer is in terms of x.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${backT} + C`)}`], text: `F(x) = ${backRaw} + C` });
+    steps.push({ title: 'Put x back', note: 'Replace u by g(x) so that the answer is in terms of x.', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${backT} + C`)}`], text: `F(x) = ${backRaw} + C`, isMain: true, mainLink: 'Put x back in place of u' });
     const ok = await sameFn(`diff(${backRaw},x)`, f);
     steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
     return steps;
@@ -383,6 +389,10 @@ async function integParts(v) {
           `&= ${uvT} - ${BS}int ${vduT}${BS},dx`,
         ])], text: 'uv - integral of v du',
       });
+      {                                    // the whole line so far, for the main column
+        const sofar = pieces.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${wrap(p.tex)}`).join(' ');
+        steps[steps.length - 1].then = { title: `After parts${head}`, blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${sofar} ${pieces[pieces.length - 1].s > 0 ? '-' : '+'} ${BS}int ${vduT}${BS},dx`], link: round === 1 ? 'uv minus a new integral' : 'Parts again on the new integral' };
+      }
       remainder = await standardTerms(vdu);
       integrand = vdu;
       if (remainder) break;
@@ -430,6 +440,7 @@ async function integParts(v) {
         note: 'Call the original integral I. The orange integral on the right is I again (times a number), so replace it by that multiple of I. Then collect the I terms on the left and divide.',
         blocks: [lines([`I &= ${BS}int ${wrap(fT)}${BS},dx`, `&= ${PT} ${t < 0 ? '-' : '+'} ${color(ORANGE, `${BS}int ${rounds[rounds.length - 1].vduT}${BS},dx`)}`, `&= ${PT} ${tcTerm}`, `${k1 === '1' ? '' : wrap(k1T)}I &= ${PsT}`, `I &= ${color(GREEN, `${ansT} + C`)}`])],
         text: `F(x) = ${ans} + C`,
+        then: { title: 'The answer', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${ansT} + C`)}`], link: 'Solve for the original integral' },
       });
       const ok = await sameFn(`diff(${ans},x)`, f);
       steps.push({ title: 'Check by differentiating', blocks: [okLine(ok, 'The derivative of the answer is the integrand ')], text: ok ? 'check ok' : 'check failed' });
@@ -449,6 +460,7 @@ async function integParts(v) {
     const facT = tidy(await texOf(fac));
     const sameForm = facT.replace(/\s/g, '') === longT.replace(/\s/g, '');
     steps.push({
+      then: { title: 'The answer', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${facT} + C`)}`], link: 'All the pieces together' },
       title: 'The answer', note: 'Put the pieces together and add C. Take out the common factor if you wish.',
       blocks: [lines([`${BS}int ${wrap(fT)}${BS},dx &= ${longT} + C`, ...(sameForm ? [] : [`&= ${color(GREEN, `${facT} + C`)}`])])], text: `F(x) = ${total} + C`,
     });
@@ -472,6 +484,7 @@ async function limitSteps({ FT, Fraw, f, fT, a, b, aT, bT }) {
   const valT = tidy(await texOf(val));
   const vn = await numOf(val);
   steps.push({
+    then: { title: 'The value', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx = ${color(GREEN, valT)}`], link: 'Put in the limits' },
     title: 'Substitute the limits:  F(b) − F(a)', note: 'Evaluate F at the upper limit, subtract F at the lower limit.',
     blocks: [lines([
       `F(${bT}) &= ${atLimit(FT, bT)} = ${FbT}`,
@@ -1038,7 +1051,12 @@ export const SPECS = {
       { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }, { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }, { f: '5*exp(2*x)/sqrt(exp(x)-3)', u: 'exp(x)-3', a: 'ln(7)', b: 'ln(12)' },
     ],
     board: true,
-    build: async (v) => withLinks(paintU(await integSub(v))),
+    build: async (v) => {
+      const [first, ...rest] = paintU(await integSub(v));          // the integral is the first main line; choosing u sits beside it
+      const steps = rest.map((st) => (st.then ? { ...st, then: { ...st.then, blocks: st.then.blocks.map(colorUDU) } } : st));
+      const choose = { title: 'Choose u', note: first.note, blocks: [colorUDU(first.blocks[1])], text: first.text };
+      return withLinks(twoColumns(mainLine('The integral', [first.blocks[0]], '', first.text), [choose, ...steps]));
+    },
   },
   integparts: {
     title: 'Integration by parts',
@@ -1049,7 +1067,12 @@ export const SPECS = {
       { f: 'x^2*exp(x)', u: 'x^2', a: '', b: '' }, { f: 'x^2*sin(x)', u: 'x^2', a: '', b: '' }, { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)', a: '', b: '' },
     ],
     board: true,
-    build: async (v) => withLinks(await integParts(v)),
+    build: async (v) => {
+      const steps = withLinks(await integParts(v));
+      const definite = steps[0].title === 'The definite integral';
+      const given = definite ? steps[0] : { blocks: [steps[0].goal], text: steps[0].text };
+      return twoColumns(mainLine('The integral', given.blocks, '', given.text), definite ? steps.slice(1) : steps);
+    },
   },
   defint: {
     title: 'Definite integral',

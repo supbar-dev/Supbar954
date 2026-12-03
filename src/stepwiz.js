@@ -372,13 +372,14 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       const last = n === rows.length - 1;
       if (n > 0) { const r = el('div', 'frow'); r.append(el('div', 'farrow', `\u2193  ${row.main.link || ''}`), el('div')); body.append(r); }
       const r = el('div', 'frow');
-      const has = row.sides.length > 0;
+      const shown = row.sides.filter((st) => !st.fold || st === steps[at]);   // in-between pictures drop out once passed
+      const has = shown.length > 0;
       const left = el('div', 'fmain' + (last && !has ? ' cur' : ''));
       left.append(el('span', 'fnum', String(n + 1)));
       const lines = el('div', 'flines'); renderBlocks(row.main, lines); left.append(lines);
       const right = el('div', 'fcol');
-      row.sides.forEach((st, k) => {
-        const card = el('div', 'fside' + (!last ? ' old' : k === row.sides.length - 1 ? ' cur' : ''));
+      shown.forEach((st, k) => {
+        const card = el('div', 'fside' + (!last ? ' old' : k === shown.length - 1 ? ' cur' : ''));
         card.append(el('h3', '', st.title));
         if (st.note) card.append(el('div', 'adjnote', st.note));
         renderBlocks(st, card);

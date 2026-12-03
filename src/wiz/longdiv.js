@@ -59,7 +59,18 @@ export async function longDivisionSteps(f, d, x = 'x') {
   for (let i = 0; i <= n; i++) data.dividend.push(await term(A[i], n - i, x, i === 0));
   const cur = [...A];
   const qs = [];
-  for (let i = 0; i <= n - m; i++) {
+  // where the quotient really ends: zero terms after that are not worked through, everything left is simply brought down
+  let end = 0;
+  {
+    const t = [...A];
+    for (let i = 0; i <= n - m; i++) {
+      const q = await norm(`(${t[i]})/(${B[0]})`);
+      if (q === '0') continue;
+      end = i;
+      for (let j = 0; j <= m; j++) t[i + j] = await norm(`(${t[i + j]})-(${q})*(${B[j]})`);
+    }
+  }
+  for (let i = 0; i <= end; i++) {
     const lead = cur[i];
     const q = await norm(`(${lead})/(${B[0]})`);
     const qPow = n - m - i;
@@ -68,11 +79,11 @@ export async function longDivisionSteps(f, d, x = 'x') {
     const prod = [];
     for (let j = 0; j <= m; j++) prod.push(await norm(`(${q})*(${B[j]})`));
     for (let j = 0; j <= m; j++) cur[i + j] = await norm(`(${cur[i + j]})-(${prod[j]})`);
-    const last = i === n - m;
+    const last = i === end;
     // what is left: the difference, and the next term brought down
     const shown = [];
-    for (let j = i + 1; j <= i + m; j++) shown.push(j);
-    if (!last) shown.push(i + m + 1);
+    for (let j = i + 1; j <= (last ? n : i + m + 1); j++) shown.push(j);
+    while (last && shown.length > 1 && cur[shown[0]] === '0') shown.shift();
     const left = [];
     for (let s = 0; s < shown.length; s++) left.push({ col: shown[s], tex: await term(cur[shown[s]], n - shown[s], x, s === 0) });
     qs.push(q);

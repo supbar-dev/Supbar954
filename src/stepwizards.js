@@ -8,7 +8,7 @@ import { norm, texOf } from './rowopsym.js';
 import { createGraph3D } from './graph3d.js';
 import { createPlot2D } from './plot2d.js';
 import { toFunction } from './tofn.js';
-import { parseVec, parsePlane, numOf, vec3, mainLine, sideStep } from './wiz/common.js';
+import { parseVec, parsePlane, numOf, vec3, mainLine, sideStep, twoColumns } from './wiz/common.js';
 export { parseVec, parsePlane, numOf };
 import { longDivisionSteps } from './wiz/longdiv.js';
 import * as M_T1B from './wiz/topic1b.js';
@@ -342,6 +342,13 @@ async function partial(v) {
       note: 'The degree of the numerator is not less than the degree of the denominator, so divide to get a polynomial plus a proper fraction.',
       blocks: [`${BS}frac{${N0T}}{${DT}} = ${quotT} + ${BS}frac{${RT}}{${DT}}`], text: `quotient ${quotient}, remainder ${R}`,
     });
+    const divided = steps[steps.length - 1];
+    divided.then = { title: 'After dividing', blocks: divided.blocks, link: 'Only the proper fraction still needs splitting' };
+    // the division itself, set out as by hand, comes before its result
+    const [nx, dx] = await Promise.all([N, D].map((q) => norm(`expand(${q})`)));
+    const rounds = await longDivisionSteps(nx, dx);
+    if (rounds.length) rounds[0].link = 'The top is not of lower degree, so divide first';
+    steps.splice(steps.length - 1, 0, ...rounds);
     N = R;
     if (R === '0') {
       steps.push({ title: 'Result', blocks: [`${BS}frac{${N0T}}{${DT}} = ${color(GREEN, quotT)}`], text: quotient });
@@ -368,6 +375,13 @@ async function partial(v) {
     text: `denominator = ${(await giac(`factor(${D})`)).trim()}`,
   });
 
+  {
+    const st = steps[steps.length - 1], factored = st.blocks[0].slice(st.blocks[0].indexOf('= ') + 2);
+    if (factored.replace(/\s|\\left|\\right|[()]/g, '') !== DT.replace(/\s|\\left|\\right|[()]/g, '')) {
+      st.then = { title: 'Denominator in factors', blocks: [`${BS}frac{${NT}}{${DT}} = ${BS}frac{${NT}}{${factored}}`], link: 'The factors decide the form' };
+    }
+  }
+
   // the assumed form
   const unk = []; let n = 0;
   for (const x of facs) {
@@ -386,6 +400,8 @@ async function partial(v) {
     blocks: [`${BS}frac{${NT}}{${DT}} = ${formTex}`], text: `form with ${unk.join(', ')}`,
   });
 
+  steps[steps.length - 1].then = { title: 'Assumed form', blocks: steps[steps.length - 1].blocks, link: 'One fraction for each factor' };
+
   // multiply through by the denominator
   const others = [];   // for each term: product of the other factors (a polynomial)
   const rhsParts = [];
@@ -402,6 +418,8 @@ async function partial(v) {
     title: 'Multiply both sides by the denominator',
     blocks: [`${NT} = ${rhsTex.join(' + ')}`], text: `${N} = ${rhsParts.join('+')}`,
   });
+
+  steps[steps.length - 1].then = { title: 'The identity', blocks: steps[steps.length - 1].blocks, link: 'No fractions left: true for every x' };
 
   // substitution: highest power of each linear factor
   const known = {};
@@ -486,7 +504,7 @@ async function partial(v) {
   }
   const join = termT.map((t, k) => (k === 0 ? t : /^-/.test(t) ? `- ${t.slice(1)}` : `+ ${t}`)).join(' ');
   const all = quotient && quotient !== '0' ? `${quotT}${/^-/.test(join) ? ' ' : ' + '}${join}` : join;
-  steps.push({ title: 'The partial fractions', blocks: [`${BS}frac{${N0T}}{${DT}} = ${color(GREEN, all)}`], text: `${whole} = ${(quotient && quotient !== '0' ? `(${quotient})+` : '') + termG.join('+')}` });
+  steps.push({ title: 'The partial fractions', blocks: [`${BS}frac{${N0T}}{${DT}} = ${color(GREEN, all)}`], text: `${whole} = ${(quotient && quotient !== '0' ? `(${quotient})+` : '') + termG.join('+')}`, isMain: true, mainLink: 'Put the constants into the assumed form' });
 
   const diff = await norm(`normal((${(quotient && quotient !== '0' ? `(${quotient})+` : '') + termG.join('+')})-(${whole}))`);
   steps.push({
@@ -1337,7 +1355,7 @@ export const STEP_WIZARDS = {
     intro: 'Splits a fraction into partial fractions: linear factors (also repeated) and quadratic factors. An improper fraction is divided first.',
     fields: [expr('f', 'Fraction in x', '(3x + 5)/((x - 1)(x + 2))', 'Type it as a fraction. The denominator may be given factorised or expanded.')],
     example: { f: '(3x + 5)/((x - 1)(x + 2))' },
-    build: partial,
+    build: async (v) => { const [first, ...rest] = await partial(v); return twoColumns(mainLine(first.title, first.blocks, '', first.text), rest); },
   },
   ap: {
     title: 'Arithmetic progression',

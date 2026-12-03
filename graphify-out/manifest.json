@@ -108,15 +108,15 @@
     "semantic_hash": ""
   },
   "src/stepwiz.js": {
-    "mtime": 1796283698.9262302,
-    "seen": 1796283727.3819852,
-    "ast_hash": "a4327b029d92e799e5ac99fcbe52676f",
+    "mtime": 1796284053.8102171,
+    "seen": 1796284291.8059485,
+    "ast_hash": "1013ad1b83cb0b469a63d2f41c01d779",
     "semantic_hash": ""
   },
   "src/stepwizards.js": {
-    "mtime": 1796283612.8208926,
-    "seen": 1796283727.3819852,
-    "ast_hash": "e1175c2f3d76e84b93928918bef27699",
+    "mtime": 1796284151.2719405,
+    "seen": 1796284291.8059485,
+    "ast_hash": "491177d88e019de71573e37c6fd9c7db",
     "semantic_hash": ""
   },
   "src/tofn.js": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/wiz/common.js": {
-    "mtime": 1796282608.9336116,
-    "seen": 1796282786.053802,
-    "ast_hash": "f19b0315d7e03451c9dca772a4a49b2d",
+    "mtime": 1796284181.3860085,
+    "seen": 1796284291.8059485,
+    "ast_hash": "b5fe72d52fdf88e3482804922c2cce27",
     "semantic_hash": ""
   },
   "src/wiz/statlib.js": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "src/wiz/topic910.js": {
-    "mtime": 1796126288.0348425,
-    "seen": 1796167804.1785595,
-    "ast_hash": "6e7ba9349ee5ff0e45b048b4c03e1eef",
+    "mtime": 1796284053.8677578,
+    "seen": 1796284291.8059485,
+    "ast_hash": "e4a43f6d1ef74279465f4d3bc6dcd4a3",
     "semantic_hash": ""
   },
   "src/wizard.js": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "NOTES.md": {
-    "mtime": 1796282608.942646,
-    "seen": 1796282786.053802,
-    "ast_hash": "cb560e67b8573298564b295db644e715",
+    "mtime": 1796284287.3573568,
+    "seen": 1796284291.8059485,
+    "ast_hash": "c98d528c9c615a3cb6193405d13a246d",
     "semantic_hash": ""
   },
   "index.html": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796283698.9262302,
-    "seen": 1796283727.3819852,
-    "ast_hash": "ec3bc067ead81748077f85389bc3636c",
+    "mtime": 1796284053.868764,
+    "seen": 1796284291.8059485,
+    "ast_hash": "472f3f172bef09666b1c706de560a57e",
     "semantic_hash": ""
   },
   "README.md": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "src/wiz/longdiv.js": {
-    "mtime": 1796283698.9262302,
-    "seen": 1796283727.3819852,
-    "ast_hash": "d6cc5bc94a37912199c97ee9b79b4a4e",
+    "mtime": 1796284151.2719405,
+    "seen": 1796284291.8059485,
+    "ast_hash": "95b15cc817b9a5c0c8b2360f9d4f64f7",
     "semantic_hash": ""
   },
   "package-lock.json": {

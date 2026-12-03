@@ -17,7 +17,7 @@ Decision: landscape only, also on iPad (#rotate overlay). Ignore portrait from n
 4. (In progress) The two-column layout in every wizard that benefits.
 
 ## Two-column rollout (2026-12-03)
-Done: explog, quadratic, inequality, modulus. Helpers mainLine / sideStep in wiz/common.js.
+Done: explog, quadratic, inequality, modulus; batch 2 (partial fractions with long division in wiz/longdiv.js, substitution, by parts) done 2026-12-03, via twoColumns() in wiz/common.js. Helpers mainLine / sideStep in wiz/common.js.
 Next batches, after the user has tried batch 1: (2) integration by substitution, by parts, partial fractions; (3) differential equations (separable, linear, substitution, modelling); (4) Term 1 composite, inverse, remainder, unknown constants, parametric, conics; (5) differentiation, limits, Maclaurin; (6) Term 3 where there is a chain (normal, find mu/sigma, CI, tests). Matrix row operations, graphs-only tools and the advisors do not need it.
 
 ## HANDOVER: start here (end of 2026-12-02)

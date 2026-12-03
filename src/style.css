@@ -853,3 +853,7 @@ table.ldiv .ldminus{color:#e8590c;font-weight:700}
 .ldacts{display:flex;flex-direction:column;gap:10px;min-width:300px}
 .ldact{border:2px solid var(--line2);border-radius:12px;padding:8px 14px;font-size:clamp(18px,1.4vw,23px);text-align:center}
 .ldname{font-family:KaTeX_Main,serif;font-size:18px;font-style:italic;color:var(--dim);text-align:left;margin-bottom:2px}
+/* the long division tableau inside the narrow side column */
+#rowops .fside table.ldiv{font-size:clamp(16px,1.2vw,21px)}
+#rowops .fside table.ldiv td{padding:2px 5px}
+#rowops .fside .ldacts{min-width:0;width:100%}

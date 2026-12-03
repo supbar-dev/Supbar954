@@ -139,3 +139,15 @@ export const augTex = (texes, bar = -1, hi = []) => {
 /** two-column wizards: a line of the main equation, and a step of side working beside it (see flowInto in stepwiz.js) */
 export const mainLine = (title, blocks, link = '', text = title) => ({ lane: 'main', title, blocks, link, text });
 export const sideStep = (step) => ({ ...step, lane: 'side', link: step.title });
+
+/** arrange plain steps in two columns: each is side working beside the latest main line. A step may carry
+ *  then: { title, blocks, link }  (the main line it produces)  or  isMain: true  (it is itself a main line). */
+export const twoColumns = (first, steps) => undot([first, ...steps.flatMap((st) => {
+  if (st.isMain) return [mainLine(st.title, st.blocks, st.mainLink || '', st.text)];
+  const side = sideStep(st);
+  return st.then ? [side, mainLine(st.then.title, st.then.blocks, st.then.link || '', st.text)] : [side];
+})]);
+
+/** 2·x is written 2x */
+const DOT_X = new RegExp('([0-9]) *' + String.fromCharCode(92, 92) + 'cdot *x(?![A-Za-z])', 'g');
+const undot = (steps) => steps.map((st) => ({ ...st, blocks: st.blocks.map((b) => b.replace(DOT_X, '$1x')) }));
