@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-03
+
 ### Changed (2026-12-03)
 
 - "To history" is removed from the step wizards and the matrix tools.
