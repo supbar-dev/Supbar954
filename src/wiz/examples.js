@@ -614,7 +614,7 @@ W('integadvice', 'f a b',
   ['partial fractions', '1/(x^2-1)', '', ''],
   ['derivative over function', '(2*x-4)/(x^2-2*x+5)', '', ''],
   ['standard integrals only', '3*x^2-4*x+5', '', ''],
-  ['powers of sin and cos', 'sin(2*x)^2*cos(x)', '', ''],
+  ['powers of sin and cos', 'sin(x)^2*cos(x)^3', '', ''],
   ['repeating by parts', 'exp(x)*sin(x)', '', ''],
   ['definite integral', 'x*exp(x^2)', '0', '1']);
 
@@ -631,12 +631,12 @@ W('integbasic', 'f',
   ['product of cosines', 'cos(3*x)*cos(x)']);
 
 W('integtrig', 'f a b',
-  ['even power times cos', 'sin(2*x)^2*cos(x)', '', ''],
+  ['even power times cos', 'sin(x)^2*cos(x)', '', ''],
   ['odd power of sine', 'sin(x)^3', '', ''],
   ['odd power of cosine, with limits', 'cos(x)^3', '0', 'pi/2'],
   ['sin^2 cos^3', 'sin(x)^2*cos(x)^3', '', ''],
   ['sin^3 cos^2', 'sin(x)^3*cos(x)^2', '', ''],
-  ['double angle times cos^2', 'sin(2*x)*cos(x)^2', '', ''],
+  ['double angle times cos', 'sin(2*x)*cos(x)', '', ''],
   ['fifth power', 'sin(x)^5', '', ''],
   ['sin^4 cos', 'sin(x)^4*cos(x)', '', ''],
   ['both odd', 'sin(x)^3*cos(x)^3', '', ''],

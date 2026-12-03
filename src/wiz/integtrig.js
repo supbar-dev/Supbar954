@@ -116,9 +116,9 @@ export async function integTrig(v, integSub) {
 
 export const SPEC = {
   title: 'Powers of sin x and cos x  (identity, then substitution)',
-  intro: 'For sin²(2x) cos x, sin³x, sin²x cos³x and similar: write everything in sin x and cos x, split off one spare factor for du, turn the even power into the other function with sin²x + cos²x = 1, then substitute u = sin x (or cos x).',
+  intro: 'For sin²x cos x, sin³x, sin²x cos³x and similar: write everything in sin x and cos x, split off one spare factor for du, turn the even power into the other function with sin²x + cos²x = 1, then substitute u = sin x (or cos x).',
   fields: [
-    { key: 'f', label: 'Integrand f(x) =', type: 'expr', placeholder: 'sin(2x)^2 cos(x)', hint: 'e.g. sin²(2x) cos x,  sin³x,  sin²x cos³x,  cos³x' },
+    { key: 'f', label: 'Integrand f(x) =', type: 'expr', placeholder: 'sin(x)^2 cos(x)', hint: 'e.g. sin²x cos x,  sin³x,  sin²x cos³x,  sin 2x cos x' },
     { key: 'a', label: 'Lower limit (optional)', type: 'expr', placeholder: '0', optional: true },
     { key: 'b', label: 'Upper limit (optional)', type: 'expr', placeholder: 'pi/2', optional: true },
   ],

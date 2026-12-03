@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-03)
+
+- Trig examples use a power or a multiple angle, not both (Integration: which technique?, example 8; Powers of sin and cos, examples 1 and 6, e.g. line and hint).
+
 ## [0.55.2] - 2026-12-03
 
 ### Fixed (2026-12-03)
