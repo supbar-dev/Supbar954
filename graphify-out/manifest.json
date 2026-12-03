@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "src/stepwiz.js": {
-    "mtime": 1796285885.632362,
-    "seen": 1796285888.2345443,
-    "ast_hash": "bb56abd3e38eb2f984eaf1022452c640",
+    "mtime": 1796286089.0757508,
+    "seen": 1796286203.1965303,
+    "ast_hash": "65a15e28df1bf828f9bbfda8421ce3e4",
     "semantic_hash": ""
   },
   "src/stepwizards.js": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796285885.706433,
-    "seen": 1796285888.2345443,
-    "ast_hash": "8c4c0c2f92a371c86d12a18cff3a36cf",
+    "mtime": 1796286089.0851333,
+    "seen": 1796286203.1965303,
+    "ast_hash": "72b75e203e132c890b97b16a257d824e",
     "semantic_hash": ""
   },
   "README.md": {
@@ -399,6 +399,12 @@
     "mtime": 1796284151.2719405,
     "seen": 1796284291.8059485,
     "ast_hash": "95b15cc817b9a5c0c8b2360f9d4f64f7",
+    "semantic_hash": ""
+  },
+  "src/breaktex.js": {
+    "mtime": 1796286088.6405065,
+    "seen": 1796286203.1965303,
+    "ast_hash": "c1b9b196f1aaee8d9a06a74b736c419d",
     "semantic_hash": ""
   },
   "package-lock.json": {

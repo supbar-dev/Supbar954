@@ -12,6 +12,7 @@
 import { withLinks } from './wiz/links.js';
 import { PAINT, paintSteps } from './wiz/paint.js';
 import katex from 'katex';
+import { breakTex } from './breaktex.js';
 import { latexToGiac } from './latex.js';
 import { isUserFunction } from './engine.js';
 import { guardMathfield } from './touch.js';
@@ -326,12 +327,19 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     return box2;
   };
   /** the working is set large; a formula too wide for its box is shrunk until it fits (also after the iPad is turned) */
-  const fitWidth = (d) => {
-    let seen = 0;
+  // a formula too wide for its box is first broken over several lines; only what is still too wide is made smaller
+  const fitWidth = (d, tex) => {
+    let seen = 0, broken = false;
+    const put = (t) => katex.render(t, d, { throwOnError: true, displayMode: true });
     new ResizeObserver(() => {
       if (!d.clientWidth || d.clientWidth === seen) return;
       seen = d.clientWidth;
       d.style.fontSize = '';
+      if (broken) { put(tex); broken = false; }
+      if (tex && d.scrollWidth > d.clientWidth * 1.08) {          // only slightly too wide: shrinking is easier to read
+        const lines = breakTex(tex);
+        if (lines) try { put(lines); broken = true; } catch { put(tex); }
+      }
       // a few rounds, because padding and spacing do not shrink in proportion
       for (let i = 0; i < 4 && d.scrollWidth > d.clientWidth + 1; i++) {
         const size = parseFloat(getComputedStyle(d).fontSize);
@@ -345,7 +353,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       const d = el('div', 'rmat adjblock');
       try { katex.render(b, d, { throwOnError: true, displayMode: true }); } catch { d.textContent = b; }
       into.append(d);
-      fitWidth(d);
+      fitWidth(d, b);
     }
   };
 
@@ -374,7 +382,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       const d = el('div', 'rmat adjblock');
       try { katex.render(pv.blocks[pv.blocks.length - 1], d, { throwOnError: true, displayMode: true }); } catch { d.textContent = pv.blocks[pv.blocks.length - 1]; }
       from.append(d);
-      fitWidth(d);
+      fitWidth(d, pv.blocks[pv.blocks.length - 1]);
       if (cs.conn) from.append(el('div', 'pconn', `↓  ${cs.conn}`));
       form.append(from);
     }

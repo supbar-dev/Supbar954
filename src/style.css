@@ -894,8 +894,8 @@ body.exporting #rowops .wwidget button{display:none !important}
 /* paper does not need projector-size lettering */
 body.exporting #rowops .pbody{zoom:.75}
 /* the reason for each move: a solid label, so it is not missed from the back of the class */
-#rowops .farrow,#rowops .pconn:not(.arrow){justify-self:start;align-self:flex-start;width:fit-content;max-width:100%;margin:8px 0 8px 10px;padding:7px 18px;border-radius:999px;background:#2f6fe0;color:#fff;font-size:clamp(20px,1.6vw,28px);font-style:normal;font-weight:700;line-height:1.35;text-align:left}
-#rowops .pconn.arrow{font-size:30px;font-weight:700}
+#rowops .farrow,#rowops .pconn:not(.arrow){justify-self:start;align-self:flex-start;width:fit-content;max-width:100%;margin:6px 0 6px 10px;padding:4px 14px;border-radius:999px;background:#2f6fe0;color:#fff;font-size:clamp(16px,1.2vw,21px);font-style:normal;font-weight:700;line-height:1.35;text-align:left}
+#rowops .pconn.arrow{font-size:24px;font-weight:700}
 #rowops .farrow,#rowops .pconn{white-space:pre-wrap}
 /* fade the previous result, not the reason under it */
 #rowops .adjfrom{opacity:1}
