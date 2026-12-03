@@ -13,6 +13,8 @@
     "mathlive": "^0.111.4"
   },
   "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.0",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0"
   },
@@ -20,6 +22,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
+    "desktop": "node scripts/build-desktop.mjs",
+    "release": "node scripts/release.mjs",
     "test": "echo Engine tests run in the browser: npm run dev, then open /tests.html"
   }
 }

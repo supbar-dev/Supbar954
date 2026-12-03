@@ -8,6 +8,12 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (2026-12-03): Windows app, versions, credits
+
+- Windows desktop app: runs offline from `Supbar954.exe`; Save PDF asks where to keep the file.
+- Credits page, opened from the top bar.
+- Numbered releases: each release has a git tag and its own entry here.
+
 ### Added and changed (2026-12-03): step pages, examples, PDF
 
 - Integration by parts: a minus in front of a negative term, such as − (−x cos x), is shown once and combined on the next line.

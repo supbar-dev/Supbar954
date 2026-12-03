@@ -9,6 +9,7 @@ import { latexToGiac } from './latex.js';
 import { mathPress, pasteResult } from './mathinput.js';
 import { buildWizKeys } from './keys.js';
 import { VERSION, openChangelog } from './changelog.js';
+import { openCredits } from './credits.js';
 import { initFeedback } from './feedback.js';
 import { buildTeacherKeys, buildTeacherBar, buildTeacherActions } from './teacherkeys.js';
 import { hooks } from './wiz/hooks.js';
@@ -366,6 +367,7 @@ function applyTheme(t) {
 }
 initFeedback({ soundChip: $('snd'), entry });
 $('ver').textContent = `v${VERSION}`; $('ver').onclick = openChangelog;
+$('credits').onclick = openCredits;
 console.info(`Supbar954 v${VERSION}`);
 $('theme').onclick = () => applyTheme(theme === 'dark' ? 'light' : 'dark');
 $('clear').onclick = () => { items = []; render(); };

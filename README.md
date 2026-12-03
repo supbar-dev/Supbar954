@@ -14,10 +14,22 @@ Vite + vanilla JavaScript, [Giac/Xcas](https://www-fourier.univ-grenoble-alpes.f
 
 Tests run in the browser on the dev server: `/tests.html` (engine), `/wizards.html` (every wizard). See `TESTING.md` and `NOTES.md`.
 
+## Windows app
+
+    npm run desktop      # makes release/Supbar954-win32-x64/Supbar954.exe
+
+Copy the whole folder to another PC to use it there; it needs no internet. The app is not signed, so Windows may warn on
+first start.
+
+## Versions
+
+New work is listed under `[Unreleased]` in `CHANGELOG.md`. To make a version: commit, then `npm run release -- 0.52.0`
+(a new feature raises the middle number, a fix the last), then `npm run desktop`. The release is tagged `v0.52.0`.
+
 ## Licence
 
 Supbar954 is free software under the **GNU General Public License, version 3 or later** (see `LICENSE`), because it ships the Giac
 computer algebra system (GPL-3.0-or-later). You may use, study, change and share it under the same licence; the complete source of
 the version you are using is at <https://github.com/supbar-dev/Supbar954>.
 
-Third-party components: Giac/Xcas (GPL-3.0-or-later), MathLive (MIT), KaTeX (MIT, fonts under the SIL OFL), Vite (MIT).
+Third-party components: Giac/Xcas (GPL-3.0-or-later), MathLive (MIT), KaTeX (MIT, fonts under the SIL OFL), Vite (MIT), Electron (MIT).

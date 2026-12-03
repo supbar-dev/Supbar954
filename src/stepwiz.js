@@ -512,8 +512,8 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     box.hidden = false; box.innerHTML = '';
     const bar = el('div', 'xbar');
     const tool = (label, fn, cls) => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
-    bar.append(tool('\u2399  Save as PDF', () => window.print(), 'xsave'), tool('\u2190  Back to the wizard', endExport, 'xback'),
-      el('span', 'xhint', 'In the print window choose \u201cSave as PDF\u201d. On iPad, pinch out on the preview and share it.'));
+    bar.append(tool('\u2399  Save as PDF', () => (window.desktop ? window.desktop.savePdf(document.title) : window.print()), 'xsave'), tool('\u2190  Back to the wizard', endExport, 'xback'),
+      el('span', 'xhint', window.desktop ? 'Choose where to keep the file; it opens when saved.' : 'In the print window choose \u201cSave as PDF\u201d. On iPad, pinch out on the preview and share it.'));
     const head = el('div', 'xhead');
     head.append(el('strong', '', heading().replace('  \u00b7  step by step', '')), el('span', '', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })));
     const body = el('div', 'wform pbody board');

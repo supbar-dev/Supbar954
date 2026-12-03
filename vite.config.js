@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
 
-export default defineConfig({
+// mode 'desktop' (npm run desktop) leaves out the service worker: the Windows app already has every file
+export default defineConfig(({ mode }) => ({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   worker: { format: 'es' },
-  plugins: [
+  plugins: mode === 'desktop' ? [] : [
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
@@ -24,4 +25,4 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2,wasm}'], maximumFileSizeToCacheInBytes: 30_000_000 },
     }),
   ],
-});
+}));
