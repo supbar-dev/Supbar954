@@ -8,23 +8,17 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added and changed (2026-12-03): step pages, examples, PDF
+
 - Save PDF now makes an A4 portrait sheet.
-
 - Long equations break over several lines, lined up at = with one term per line; slightly smaller step-reason labels.
-
 - Bigger, solid labels for the reason between steps.
-
 - Save PDF: once a wizard question is finished, the whole solution opens as a white sheet that can be saved as a PDF.
-
 - Entry forms say that you can type your own question; examples are only samples.
-
 - Partial fractions keeps the fraction as typed; a common factor is cancelled in its own step. Ten examples.
 - Wizards with several examples: numbered buttons to pick one, and the number shows on the working.
-
 - Partial fractions: seven examples covering each type of denominator; the form says which type is filled in.
-
 - Partial fractions, integration by substitution and by parts: two-column working. Improper fractions show the long division.
-
 - Remainder and factor theorem: long division is now set out as by hand, built one quotient term per step, with divide / multiply / subtract beside it.
 
 ### Changed (2026-12-03): Term 1 concept pass, quadratic and inequality

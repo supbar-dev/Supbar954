@@ -14,13 +14,39 @@ Decision: landscape only, also on iPad (#rotate overlay). Ignore portrait from n
 1. Choose the move: offer buttons such as Substitute / Take logs / Factorise; a wrong choice shows why it does not help.
 2. Highlight the part about to be replaced in the main line before the side working appears.
 3. Exam view: hide the side column, leaving the clean answer a student should write.
-4. (In progress) The two-column layout in every wizard that benefits.
+4. (In progress, see the handover below) The two-column layout in every wizard that benefits.
 
-## Two-column rollout (2026-12-03)
-Done: explog, quadratic, inequality, modulus; batch 2 (partial fractions with long division in wiz/longdiv.js, substitution, by parts) done 2026-12-03, via twoColumns() in wiz/common.js. Helpers mainLine / sideStep in wiz/common.js.
-Next batches, after the user has tried batch 1: (2) integration by substitution, by parts, partial fractions; (3) differential equations (separable, linear, substitution, modelling); (4) Term 1 composite, inverse, remainder, unknown constants, parametric, conics; (5) differentiation, limits, Maclaurin; (6) Term 3 where there is a chain (normal, find mu/sigma, CI, tests). Matrix row operations, graphs-only tools and the advisors do not need it.
+## HANDOVER: start here (end of 2026-12-03)
 
-## HANDOVER: start here (end of 2026-12-02)
+**State.** v0.50.0, everything under `## [Unreleased]` in CHANGELOG.md. All committed and pushed to the private repo; nothing deployed (the repo holds no auto-deploy config). Last full `/wizards.html`: 447 ok, 0 failed (before the PDF and line-breaking work, which changed display only). The line breaker was run over all test formulas: 4949 blocks, 1761 breakable, 0 failing to render.
+
+**How the user works now.** They check the wizards one by one and say what bothers them. Do not convert or polish wizards unasked.
+
+**Done 2026-12-03.**
+- Two-column working (main equation | side working): quadratic, inequality, modulus, explog, partial fractions, integration by substitution, by parts. Helpers `mainLine` / `sideStep` / `twoColumns` (wiz/common.js); a step may carry `then` (the main line it produces) or `isMain`. `fold` = in-between picture, hidden once passed; `keep` = widget stays drawn on the board. Arrange columns where the wizard is registered, not inside functions that others reuse (partial, integSub).
+- Long division set out as by hand (`wiz/longdiv.js`), in the remainder theorem wizard and for improper partial fractions.
+- Modulus: plain inequalities only. Interval notation stays elsewhere until the user finds another form better.
+- Partial fractions: keeps the fraction as typed (`typedFraction`, `inFactors` in stepwizards.js); a common factor is cancelled in its own step; ten examples.
+- Entry forms: example above the box, large buttons, 'you can type your own question' note, numbered example buttons (any wizard with `examples`), example number in the working's heading.
+- Save PDF (`exportSheet` in stepwiz.js, `SW:pdf` key): white preview, then the browser's print. A4 portrait with side working stacked under each main line.
+- Long formulas break at = and + / - (`breaktex.js`), then shrink if still too wide. Bigger step-page text; solid labels for the reason between steps. Landscape only on screen.
+
+**Not checked yet.** The real print window / saved PDF file and page breaks; printing and everything else on a real iPad; dark theme and board view after the label change; definite integrals in the two-column view on screen.
+
+**Open offers (not asked for yet).**
+- By parts: show `- (-3/2 ...)` once, then tidy to `+ 3/2 ...` in the next line (asked 2026-12-03, no answer).
+- Partial fractions: an example with two different repeated factors (four unknowns), if that is what 'two repeated' meant.
+
+**Next batches of the two-column rollout, when the user says.** (3) differential equations; (4) composite, inverse, remainder, unknown constants, parametric, conics; (5) differentiation, limits, Maclaurin; (6) Term 3 where there is a chain. Matrix row operations, graph tools and advisors do not need it.
+
+**Gotchas from 2026-12-03.**
+- `/wizards.html` does not run step widgets: check anything drawn by a widget on screen.
+- `texOf` writes brackets as plain `(`, not `\left(`; regexes on its output must allow both.
+- Typed input reaches a wizard as `((top)/(bottom))`; test through the UI as well as by calling `build` directly (strings without `*` parse differently).
+- Obscura cannot load the Giac module worker: use Claude in Chrome for this app. Long browser scripts time out after 45 s: start them and poll.
+- Do not call `window.print()` from browser automation; check the preview instead.
+
+## Earlier handover (end of 2026-12-02)
 
 **Two projects now.** (1) **Supbar954** (this repo, syllabus-bound, step-by-step first). (2) **SupbarMath**, a NEW separate repo at `C:\Users\User\ClaudeProjects\SupbarMath` (answer first, optional Show steps, Nspire-style numbered menus, HP Prime style keypad, every multi-input function is a wizard, graphs with slope fields). SupbarMath has its own `README.md` and `NOTES.md` (read that one when working on it). It has **no git remote yet**: ask the user before creating a GitHub repo.
 
