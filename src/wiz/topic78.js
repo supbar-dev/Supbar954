@@ -349,6 +349,19 @@ const hasSym = (g, k) => new RegExp(`(^|[^A-Za-z_])${k}([^A-Za-z_]|$)`).test(g);
 const PRIME = { sin: (u) => `cos(${u})`, cos: (u) => `-sin(${u})`, tan: (u) => `1/cos(${u})^2`, exp: (u) => `exp(${u})`, ln: (u) => `1/(${u})`, sqrt: (u) => `1/(2*sqrt(${u}))`, asin: (u) => `1/sqrt(1-(${u})^2)`, acos: (u) => `-1/sqrt(1-(${u})^2)`, atan: (u) => `1/(1+(${u})^2)`, sinh: (u) => `cosh(${u})`, cosh: (u) => `sinh(${u})`, tanh: (u) => `1-tanh(${u})^2`, log10: (u) => `1/((${u})*ln(10))`, abs: (u) => `(${u})/abs(${u})` };
 const strip = (n) => (n.t === 'paren' ? strip(n.x) : n);
 
+// the working as it is written by hand: no "+ 0", no factor 1, no x^(2-1)
+const addD = (a, op, b) => (b === '0' ? a : a === '0' ? (op === '-' ? `-(${b})` : b) : `(${a})${op}(${b})`);
+const timesD = (f, d) => (d === '1' ? f : d === '0' ? '0' : `(${f})*(${d})`);
+/** n u^(n-1) with the new power worked out, when n is a whole number or a fraction */
+const powerD = (n, u) => {
+  const m = /^(-?\d+)(?:\/(\d+))?$/.exec(n.replace(/[()\s]/g, ''));
+  if (!m) return `(${n})*(${u})^((${n})-1)`;
+  const q = Number(m[2] || 1), top = Number(m[1]) - q;
+  if (top === 0) return `${n}`;
+  if (top === q) return `(${n})*(${u})`;
+  return `(${n})*(${u})^(${q === 1 ? top : `${top}/${q}`})`;
+};
+
 /** derivative of an AST with respect to v; `log` collects the rules used. In implicit mode y is a function of x (dy/dx = yp). */
 function diffAst(n, v, log, implicit = false) {
   const S = printGiac;
@@ -369,10 +382,10 @@ function diffAst(n, v, log, implicit = false) {
       case 'neg': return `-(${D(m.x)})`;
       case 'bin': {
         const { op, l, r } = m;
-        if (op === '+' || op === '-') { const d1 = D(l), d2 = D(r); log.push({ rule: 'Sum / difference rule', node: S(m), note: 'Differentiate term by term.' }); return `(${d1})${op}(${d2})`; }
+        if (op === '+' || op === '-') { const d1 = D(l), d2 = D(r); log.push({ rule: 'Sum / difference rule', node: S(m), note: 'Differentiate term by term.' }); return addD(d1, op, d2); }
         if (op === '*') {
-          if (!dep(l)) { log.push({ rule: 'Constant multiple', node: S(m), note: `${S(l)} is a constant factor.` }); return `(${S(l)})*(${D(r)})`; }
-          if (!dep(r)) { log.push({ rule: 'Constant multiple', node: S(m), note: `${S(r)} is a constant factor.` }); return `(${D(l)})*(${S(r)})`; }
+          if (!dep(l)) { log.push({ rule: 'Constant multiple', node: S(m), note: `${S(l)} is a constant factor.` }); return timesD(S(l), D(r)); }
+          if (!dep(r)) { log.push({ rule: 'Constant multiple', node: S(m), note: `${S(r)} is a constant factor.` }); return timesD(S(r), D(l)); }
           const du = D(l), dv = D(r);
           log.push({ rule: 'Product rule', node: S(m), note: `u = ${S(strip(l))},  v = ${S(strip(r))}:  (uv)′ = u′v + uv′`, parts: [`u = ${S(strip(l))}`, `v = ${S(strip(r))}`, `u′ = ${du}`, `v′ = ${dv}`] });
           return `(${du})*(${S(r)})+(${S(l)})*(${dv})`;
@@ -381,7 +394,9 @@ function diffAst(n, v, log, implicit = false) {
           if (!dep(r)) { log.push({ rule: 'Constant divisor', node: S(m), note: `Divide by the constant ${S(r)} after differentiating.` }); return `(${D(l)})/(${S(r)})`; }
           const rr = strip(r);
           const pw = rr.t === 'id' && rr.v === v ? '1' : (rr.t === 'bin' && rr.op === '^' && strip(rr.l).t === 'id' && strip(rr.l).v === v && !dep(rr.r) ? S(rr.r) : null);
-          if (!dep(l) && pw) { log.push({ rule: 'Power rule', node: S(m), note: 'Write c/xⁿ as c xⁿ⁻ⁿ and use the power rule.' }); return `-(${S(l)})*(${pw})*(${v})^(-(${pw})-1)`; }
+          if (!dep(l) && pw) { log.push({ rule: 'Power rule', node: S(m), note: 'Write c/xⁿ as c xⁿ⁻ⁿ and use the power rule.' }); const c = S(l).replace(/[()]/g, ''), whole = /^\d+$/;
+            const k = pw.replace(/[()]/g, '');
+            return whole.test(c) && whole.test(k) ? `-${c * k}*(${v})^(-${Number(k) + 1})` : `-(${S(l)})*(${pw})*(${v})^(-(${pw})-1)`; }
           const du = D(l), dv = D(r);
           log.push({ rule: 'Quotient rule', node: S(m), note: `u = ${S(strip(l))},  v = ${S(strip(r))}:  (u/v)′ = (u′v − uv′) / v²`, parts: [`u = ${S(strip(l))}`, `v = ${S(strip(r))}`, `u′ = ${du}`, `v′ = ${dv}`] });
           return `((${du})*(${S(r)})-(${S(l)})*(${dv}))/(${S(r)})^2`;
@@ -391,14 +406,14 @@ function diffAst(n, v, log, implicit = false) {
             const d = D(l);
             const simple = strip(l).t === 'id' && strip(l).v === v;
             log.push({ rule: simple ? 'Power rule' : 'Power rule with the chain rule', node: S(m), note: simple ? 'd/dx (xⁿ) = n xⁿ⁻¹' : 'd/dx (uⁿ) = n uⁿ⁻¹ · u′', parts: simple ? undefined : [`u = ${S(strip(l))}`, `u′ = ${d}`] });
-            return simple ? `(${S(r)})*(${S(l)})^((${S(r)})-1)` : `(${S(r)})*(${S(l)})^((${S(r)})-1)*(${d})`;
+            return simple ? powerD(S(r), S(l)) : timesD(powerD(S(r), S(l)), d);
           }
           if (!dep(l)) {
             const d = D(r);
             const isE = strip(l).t === 'id' && strip(l).v === 'e';
             const xOnly = strip(r).t === 'id' && strip(r).v === v;
             log.push({ rule: xOnly ? 'Standard derivative' : 'Exponential', node: S(m), note: isE ? 'd/dx (e^u) = e^u · u′' : 'd/dx (aᵘ) = aᵘ ln a · u′', parts: xOnly ? undefined : [`u = ${S(strip(r))}`, `u′ = ${d}`] });
-            return isE ? `(${S(m)})*(${d})` : `(${S(m)})*ln(${S(l)})*(${d})`;
+            return isE ? timesD(S(m), d) : timesD(`(${S(m)})*ln(${S(l)})`, d);
           }
           const dl = D(l), dr = D(r);
           log.push({ rule: 'Logarithmic differentiation', node: S(m), note: 'For uᵛ: (uᵛ)′ = uᵛ (v′ ln u + v u′/u)' });
@@ -411,7 +426,7 @@ function diffAst(n, v, log, implicit = false) {
           const u = m.args[0], d = D(u), outer = PRIME[m.name](S(u));
           const simple = strip(u).t === 'id' && strip(u).v === v;
           log.push({ rule: simple ? 'Standard derivative' : 'Chain rule', node: S(m), note: simple ? `d/dx ${m.name}(x) = ${PRIME[m.name]('x')}` : `d/dx ${m.name}(u) = ${PRIME[m.name]('u')} · u′  with u = ${S(strip(u))}`, parts: simple ? undefined : [`u = ${S(strip(u))}`, `u′ = ${d}`] });
-          return simple ? outer : `(${outer})*(${d})`;
+          return simple ? outer : timesD(outer, d);
         }
         throw new Error(`The function ${m.name} is not supported by this wizard.`);
       }
@@ -487,7 +502,7 @@ async function partsSteps(parts, { many, tag = '', fix = (t) => t, v = 'x' } = {
   for (const p of parts) {
     k++;
     if (p.simple) continue;
-    const outer = [...p.uniq].reverse().filter((l) => !SIMPLE_RULES.has(l.rule) || l.parts).slice(0, 4);
+    const outer = [...p.uniq].reverse().filter((l) => RULE_TEX[l.rule] || l.parts).slice(0, 4);
     const blocksC = [];
     for (const l of outer) {
       blocksC.push(`${text(l.rule)}:${BS}quad ${rtex(l.rule)}`);

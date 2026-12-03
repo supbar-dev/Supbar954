@@ -8,6 +8,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed (2026-12-03): differentiation working
+
+- No more empty "Sum / difference rule" headings (shown when u or v was a sum).
+- The working no longer shows "+ 0", factors of 1 or powers such as x^(2-1).
+
 ## [0.56.0] - 2026-12-03
 
 ### Added (2026-12-03): fast keys on the wizard keypad
