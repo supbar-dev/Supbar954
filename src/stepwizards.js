@@ -1354,7 +1354,15 @@ export const STEP_WIZARDS = {
     title: 'Partial fractions',
     intro: 'Splits a fraction into partial fractions: linear factors (also repeated) and quadratic factors. An improper fraction is divided first.',
     fields: [expr('f', 'Fraction in x', '(3x + 5)/((x - 1)(x + 2))', 'Type it as a fraction. The denominator may be given factorised or expanded.')],
-    example: { f: '(3x + 5)/((x - 1)(x + 2))' },
+    examples: [
+      { f: '(3x + 5)/((x - 1)(x + 2))', about: 'two linear factors (A, B)' },
+      { f: '(6x^2 - x - 1)/(x(x - 1)(x + 1))', about: 'three linear factors (A, B, C)' },
+      { f: '(2x + 3)/((x - 1)^2)', about: 'a repeated factor (A, B)' },
+      { f: '(2x^2 - 3x + 4)/((x + 1)(x - 2)^2)', about: 'one linear and one repeated factor (A, B, C)' },
+      { f: '(3x^2 + x - 2)/((x - 1)(x^2 + 1))', about: 'a linear and a prime quadratic factor (A, B, C)' },
+      { f: '(3x^2 - 2x - 1)/((x - 2)(x^2 + x + 1))', about: 'a prime quadratic with an x term (A, B, C)' },
+      { f: '(x^3 + 2)/((x - 1)(x + 2))', about: 'improper fraction: divide first' },
+    ],
     build: async (v) => { const [first, ...rest] = await partial(v); return twoColumns(mainLine(first.title, first.blocks, '', first.text), rest); },
   },
   ap: {
@@ -1462,7 +1470,7 @@ export const STEP_WIZARDS = {
 export const ALL_TESTS = [
   ['quadratic', { eq: '2x^2 + 3x - 5 = 0' }], ['quadratic', { eq: 'x^2 + 2x + 5 = 0' }], ['quadratic', { eq: 'x^2 - 2 = 0' }], ['quadratic', { eq: 'x^2 - 4x + 4 = 0' }], ['quadratic', { eq: '4x^2 = 9' }], ['quadratic', { eq: '-x^2 + 3x = 0' }],
   ['remainder', { f: 'x^3 - 2x^2 - 5x + 6', d: 'x - 3' }], ['remainder', { f: '2x^3 - x + 4', d: '2x + 1' }], ['remainder', { f: 'x^4 - 1', d: 'x + 1' }], ['remainder', { f: '3x^3 + x^2 - 2', d: '3x - 2' }],
-  ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
+  ...[['(6x^2-x-1)/(x*(x-1)*(x+1))'], ['(2x+3)/((x-1)^2)'], ['(2x^2-3x+4)/((x+1)*(x-2)^2)'], ['(3x^2+x-2)/((x-1)*(x^2+1))'], ['(3x^2-2x-1)/((x-2)*(x^2+x+1))'], ['(x^3+2)/((x-1)*(x+2))']].map(([f]) => ['partial', { f }]), ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
   ['composite', { f: '2x + 1', g: 'x^2 - 3' }], ['inverse', { f: '(2x + 1)/(x - 3)' }],
   ['maclaurin', { f: 'exp(sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'tan(x)', a: '', n: '5' }], ['maclaurin', { f: 'ln(1+sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'exp(cos(x))', a: '', n: '4' }],
   ['maclaurin', { f: 'sqrt(sin(x)^2+9)', a: '', n: '4' }], ['maclaurin', { f: '1/sqrt(cos(x)^2+3)', a: '', n: '4' }], ['maclaurin', { f: '(1+exp(x))^(1/3)', a: '', n: '4' }], ['maclaurin', { f: 'sqrt(1+x)', a: '', n: '3' }], ['maclaurin', { f: 'sqrt(1+x^2+sin(x))', a: '', n: '5' }],

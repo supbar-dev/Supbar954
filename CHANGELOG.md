@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+- Partial fractions: seven examples covering each type of denominator; the form says which type is filled in.
+
 - Partial fractions, integration by substitution and by parts: two-column working. Improper fractions show the long division.
 
 - Remainder and factor theorem: long division is now set out as by hand, built one quotient term per step, with divide / multiply / subtract beside it.

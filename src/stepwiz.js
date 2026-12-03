@@ -207,6 +207,10 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     const list = spec.examples || (spec.example ? [spec.example] : []);
     if (!list.length) return;
     const ex = list[exIdx++ % list.length];
+    if (ex.about) {                                             // say which kind of question this example is
+      const info = host.querySelector('.wexinfo') || host.querySelector('.wform').appendChild(el('div', 'wexinfo'));
+      info.textContent = `Example ${((exIdx - 1) % list.length) + 1} of ${list.length}: ${ex.about}. Tap Example for the next.`;
+    }
     for (const inp of host.querySelectorAll('[data-key]')) {
       const k = inp.dataset.key;
       const has = Object.prototype.hasOwnProperty.call(ex, k);

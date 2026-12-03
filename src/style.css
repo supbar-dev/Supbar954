@@ -857,3 +857,6 @@ table.ldiv .ldminus{color:#e8590c;font-weight:700}
 #rowops .fside table.ldiv{font-size:clamp(16px,1.2vw,21px)}
 #rowops .fside table.ldiv td{padding:2px 5px}
 #rowops .fside .ldacts{min-width:0;width:100%}
+/* which kind of question the Example button filled in */
+#rowops .wexinfo{padding:6px 12px;font-size:20px;font-weight:700;color:#f2b441}
+:root[data-theme=light] #rowops .wexinfo{color:#8a4f00}
