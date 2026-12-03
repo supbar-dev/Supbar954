@@ -1,6 +1,6 @@
 # Supbar954 — project notes
 
-Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-02 (evening). **Start with the section 'HANDOVER: start here' just below.**
+Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-04. **Start with the section 'HANDOVER: start here' just below.**
 
 ## Update 2026-12-03: Term 1 concept pass started
 Quadratic and inequality wizards done (see CHANGELOG). `/wizards.html` 427 ok / 0 failed. Next in the same pass: modulus, exponential/log, composite, then AP, GP, sigma, matrices, complex numbers.
@@ -46,7 +46,33 @@ User's decision: test with the compiled Windows app first; the browser version l
 - Credits page: `src/credits.js`, chip in the top bar. Shows the name "Supbar".
 - The app can be driven for tests by starting the exe with `--remote-debugging-port=9333` and using CDP from node.
 
-## HANDOVER: start here (end of 2026-12-03)
+## HANDOVER: start here (2026-12-04)
+
+**State.** v0.57.2, released, built (`release/Supbar954-win32-x64/Supbar954.exe`) and pushed to the private repo; nothing deployed. Last runs: examples 863 run, 0 failed; `/wizards.html` 447 ok, 0 failed. The MIS notes in the examples run (partial #4/#10, limit #6, deadvice #2-4) are equivalent forms.
+
+**Since 0.50.0 (detail in CHANGELOG.md).** exp(x) written as e^x; fast keys on the wizard keypad; derivative answers as written by hand (`handform.js`); the six fixes from the end-user report (0.57.1); the six fixes from the teacher review (0.57.2: Try first key, Show all in every wizard and unfaded, ln x kept, no dot after a number (`nodot.js`, display only), amber errors).
+
+**Decisions.**
+- The graph and trig calculus stay in radians whatever the Deg / Rad button says; both say so on screen.
+- A trig example has either a multiple angle or a power, never both (the specimen paper is an exception).
+
+**Teacher review, still open (2026-12-04).**
+- Long italic explanations; no short / full choice. Sketching a cubic takes 14 steps.
+- At 1366 x 768 there is a lot of scrolling and the sketch graph starts partly off screen.
+- No way to save own questions as a lesson set, no student worksheet, no method marks, nothing on common mistakes.
+- Calculator: an equation entered without `solve(...)` is echoed back; `solve` with complex roots gives `[]` (asked: show the complex roots or say 'no real roots'; no answer yet).
+
+**Suggested next.** Try it with one or two colleagues and one real lesson, then choose one bigger feature (suggested: worksheets).
+
+**Only the user can do.** Check the formula pages and the working, chapter by chapter.
+
+**Not checked.** Real projector, real printer / Save dialog, iPad, sound, keyboard-only use.
+
+**In the project folder, not in git.** `End User Comments.md` (the report behind 0.57.1) and `Teacher Suggestions.md` (not yet read or acted on).
+
+**Testing.** `graphify query` first. The test and screenshot scripts live in the session scratchpad, not in the repo. In dev, switch the browser cache off or stale modules are run.
+
+## Earlier handover (end of 2026-12-03)
 
 **State.** v0.50.0, everything under `## [Unreleased]` in CHANGELOG.md. All committed and pushed to the private repo; nothing deployed (the repo holds no auto-deploy config). Last full `/wizards.html`: 447 ok, 0 failed (before the PDF and line-breaking work, which changed display only). The line breaker was run over all test formulas: 4949 blocks, 1761 breakable, 0 failing to render.
 
