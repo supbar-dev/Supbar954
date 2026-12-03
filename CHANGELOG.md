@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-03
+
 ### Fixed (2026-12-03)
 
 - Save PDF: the goal and the date are no longer cut off at the edges, and a graph prints in full.
