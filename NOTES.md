@@ -6,6 +6,10 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 Quadratic and inequality wizards done (see CHANGELOG). `/wizards.html` 427 ok / 0 failed. Next in the same pass: modulus, exponential/log, composite, then AP, GP, sigma, matrices, complex numbers.
 Gotchas: `/wizards.html` does not run step widgets (a missing import left a graph blank while all tests passed), so check graphs in the app. Obscura cannot load the Giac module worker: use Chrome for this project.
 
+## Later on 2026-12-03: two-column working, landscape only
+User's idea, being trialled on explog: main equation on the left, every side operation (law, substitution, check) on the right, its result becoming the next main line. A wizard opts in by giving each step lane 'main' or 'side' (flowInto in stepwiz.js; styles .frow/.fmain/.fside). Candidates next, if the user likes it in class: substitution in integration, partial fractions, differential equations.
+Decision: landscape only, also on iPad (#rotate overlay). Ignore portrait from now on.
+
 ## HANDOVER: start here (end of 2026-12-02)
 
 **Two projects now.** (1) **Supbar954** (this repo, syllabus-bound, step-by-step first). (2) **SupbarMath**, a NEW separate repo at `C:\Users\User\ClaudeProjects\SupbarMath` (answer first, optional Show steps, Nspire-style numbered menus, HP Prime style keypad, every multi-input function is a wizard, graphs with slope fields). SupbarMath has its own `README.md` and `NOTES.md` (read that one when working on it). It has **no git remote yet**: ask the user before creating a GitHub repo.

@@ -5,17 +5,19 @@
   "3": "mathinput.js",
   "4": "engine.js",
   "5": "main.js",
-  "6": "common.js",
+  "6": "solveeq.js",
   "7": "rowops.js",
   "8": "latexToGiac",
   "9": "solveeq.js",
   "10": "package.json",
-  "11": "explore3d.js",
+  "11": "createStepWiz",
   "12": "determinant.js",
   "13": "keys.js",
   "14": "topic6b.js",
   "15": "topic1318.js",
+  "16": "wizard.js",
   "17": "topic1b.js",
+  "18": "keys.js",
   "19": "deselect",
   "20": "createMenu",
   "21": "norm",
@@ -27,5 +29,5 @@
   "29": "giactex.js",
   "30": "changelog.js",
   "32": "Supbar954",
-  "35": "createGraph3D"
+  "35": "menutree.js"
 }

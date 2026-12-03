@@ -15,7 +15,7 @@ export default defineConfig({
         name: 'Supbar954',
         short_name: 'Supbar954',
         display: 'standalone',
-        orientation: 'any',
+        orientation: 'landscape',
         background_color: '#1b1d22',
         theme_color: '#1b1d22',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],

@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "src/stepwiz.js": {
-    "mtime": 1796281355.363636,
-    "seen": 1796281383.7074428,
-    "ast_hash": "e75d2a071c7bd52ab418a2567f3746f9",
+    "mtime": 1796281977.2848363,
+    "seen": 1796282308.7940876,
+    "ast_hash": "7f65570fdea56b77addbc94e6ec50e06",
     "semantic_hash": ""
   },
   "src/stepwizards.js": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "src/wiz/topic1b.js": {
-    "mtime": 1796280588.5939405,
-    "seen": 1796280631.868762,
-    "ast_hash": "ba45424dbe3ce3ec0456384bc3d1a696",
+    "mtime": 1796282291.7270656,
+    "seen": 1796282308.7940876,
+    "ast_hash": "fb4c0ce70b4cb209a448a4fdf12bd519",
     "semantic_hash": ""
   },
   "src/wiz/topic3b.js": {
@@ -216,21 +216,21 @@
     "semantic_hash": ""
   },
   "vite.config.js": {
-    "mtime": 1796101794.83001,
-    "seen": 1796167804.1785595,
-    "ast_hash": "14ec96fd60e14ff0dc29dabe37ebd1ab",
+    "mtime": 1796281977.2858956,
+    "seen": 1796282308.7940876,
+    "ast_hash": "8478eafad942d981b95e5a060f5f4dc3",
     "semantic_hash": ""
   },
   "NOTES.md": {
-    "mtime": 1796280626.1525602,
-    "seen": 1796280631.868762,
-    "ast_hash": "8b1490e4100995ad4910ab16bfb2fd98",
+    "mtime": 1796282180.5920646,
+    "seen": 1796282308.7940876,
+    "ast_hash": "ae911f4ea81ec06109d46bf8dc3a5290",
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796222319.5686102,
-    "seen": 1796222789.9974165,
-    "ast_hash": "213e51ac52472f9db98c5c31aa80ed04",
+    "mtime": 1796281977.2858956,
+    "seen": 1796282308.7940876,
+    "ast_hash": "d7a62647fc58f27850b3fd0b0c2b8215",
     "semantic_hash": ""
   },
   "tests.html": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796281380.622725,
-    "seen": 1796281383.7074428,
-    "ast_hash": "2c79caec5a5191a2e7860de1430b7868",
+    "mtime": 1796282180.5920646,
+    "seen": 1796282308.7940876,
+    "ast_hash": "05612f85c37d29d88859193cb19f5317",
     "semantic_hash": ""
   },
   "README.md": {

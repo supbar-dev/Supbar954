@@ -1,7 +1,7 @@
 // Topic 1 (continued): inequalities with a sign analysis, modulus equations and inequalities,
 // exponential and logarithmic equations.
 import {
-  BS, GREEN, ORANGE, BLUE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf,
+  BS, GREEN, ORANGE, BLUE, PURPLE, GRAY, color, text, wrap, subTex, isRat, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf,
 } from './common.js';
 import { numberLine } from './numline.js';
 import { createPlot2D } from '../plot2d.js';
@@ -429,84 +429,236 @@ async function modulus(v) {
 }
 
 // ---- exponential and logarithmic equations -----------------------------------------------------------------------
+// Two columns: the MAIN lines are the equation as a student would write it down; each SIDE step is the work (an index
+// law, a substitution, a quadratic, a check) that turns one main line into the next. A step carries lane: 'main' | 'side'.
+const main = (title, blocks, text, link = '') => ({ lane: 'main', title, blocks, text, link });
+const side = (title, blocks, text, note = '') => ({ lane: 'side', title, blocks, text, note, link: title });
+const noDot = (t) => t.replace(new RegExp('([0-9]) *' + BS + BS + 'cdot *x(?![A-Za-z])', 'g'), '$1x');
+const tick = (ok) => (ok ? color(GREEN, BS + 'checkmark') : color(ORANGE, BS + 'times'));
+const round4 = (n) => (Math.abs(n) < 5e-9 ? 0 : Math.round(n * 10000) / 10000);
+
+/** the powers b^(...) / exp(...) written in the equation, as { base, exp } (Giac text) */
+function findPowers(s) {
+  const out = [];
+  const re = /exp\(|(\d+(?:\.\d+)?|\be|\(\d+\/\d+\))\^/g;
+  let m;
+  while ((m = re.exec(s))) {
+    const isExp = m[0] === 'exp(';
+    const base = isExp ? 'e' : m[1].replace(/[()]/g, '');
+    let k = m.index + m[0].length - (isExp ? 1 : 0), arg;
+    if (s[k] === '(') {
+      let d = 0, t = k;
+      for (; t < s.length; t++) { if (s[t] === '(') d++; else if (s[t] === ')' && --d === 0) break; }
+      arg = s.slice(k + 1, t);
+    } else arg = (/^-?[A-Za-z0-9.]+/.exec(s.slice(k)) || [''])[0];
+    if (/\bx\b/.test(arg.replace(/(\d)x/g, '$1 x')) && !out.some((q) => q.base === base && q.exp === arg)) out.push({ base, exp: arg });
+  }
+  return out;
+}
+
+/** solve  poly = 0  in the letter v : real roots as [{ s, n }] */
+async function rootsIn(g, v) {
+  const out = [];
+  for (const t of listItems(await giac(`solve(${g}=0,${v})`))) {
+    if (!t || cpx(t)) continue;
+    const ex = await norm(t.replace(new RegExp(`^${v}=`), ''));
+    out.push({ s: ex, n: await numOf(ex) });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+
+/** the working that solves a polynomial equation in v: factors if they help, the formula if a quadratic does not factorise */
+async function polyWorking(g, v, roots) {
+  const out = [];
+  const deg = Number(await degreeOf(g, v));
+  const fac = String(await giac(`factor(${g})`)).trim();
+  if (deg >= 2 && /\)\s*\*|\*\s*\(|\)\^/.test(fac)) out.push(`${await texOf(fac)} = 0`);
+  else if (deg === 2) {
+    const [a, b, c] = await Promise.all([2, 1, 0].map((k) => norm(`coeff(${g},${v},${k})`)));
+    const D = await norm(`(${b})^2-4*(${a})*(${c})`);
+    out.push(`b^{2} - 4ac = ${await texOf(D)}`);
+    if ((await numOf(D)) >= 0) out.push(`${v} = ${BS}frac{-b ${BS}pm ${BS}sqrt{b^{2}-4ac}}{2a}`);
+    else out.push(text('negative, so there is no real root'));
+  }
+  for (const r of roots) out.push(`${v} = ${await texOf(r.s)}`);
+  return out.length ? out : [text('no real root')];
+}
+
+async function explogLog(v, s) {
+  const steps = [];
+  const base10 = /log10\(/.test(s);
+  if (base10 && /(^|[^A-Za-z_])ln\(/.test(s)) throw new Error('Use one kind of logarithm in the equation: all ln, or all log.');
+  // The laws of logarithms are the same in every base, so the algebra is done with ln and shown as log (base 10).
+  // The numbers (solving and checking) use the true value  log A = ln A / ln 10.
+  const asLn = s.replace(/log10\(/g, 'ln(');
+  const truth = s.replace(/log10\(/g, '(1/ln(10))*ln(');
+  const [L, R] = await Promise.all(asLn.split('=').map(norm));
+  const [Lv, Rv] = await Promise.all(truth.split('=').map(norm));
+  const e = `(${Lv})-(${Rv})`;
+  const named = (t) => (base10 ? t.split(`${BS}ln`).join(`${BS}log_{10}`) : t);
+  const logTex = async (g) => named(await texOf(g));
+  const args = [];
+  for (const src of [L, R]) {
+    const re = /ln\(/g;
+    let m;
+    while ((m = re.exec(src))) {
+      let d = 0, j = m.index + m[0].length - 1;
+      for (; j < src.length; j++) { if (src[j] === '(') d++; else if (src[j] === ')') { d--; if (d === 0) break; } }
+      args.push(src.slice(m.index + m[0].length, j));
+    }
+  }
+  let dom = [{ lo: -Infinity, hi: Infinity, loC: false, hiC: false, loT: '-' + INF.s, hiT: INF.s }];
+  const domLines = [];
+  for (const a of [...new Set(args)]) {
+    const an = await norm(a);
+    const set = (await signAnalysis(an, '>')).set;
+    dom = intersect(dom, set);
+    domLines.push(`${await texOf(an)} > 0 ${BS}Rightarrow x ${BS}in ${setTex(set)}`);
+  }
+  const [rawL, rawR] = asLn.split('=');
+  const first = `${await logTex(rawL)} = ${await logTex(rawR)}`;
+  steps.push(main('The equation', [first], `${L} = ${R}`));
+  steps.push(side('The domain first', [...domLines, `${text('so ')}x ${BS}in ${color(PURPLE, setTex(dom))}`], 'domain', 'A logarithm only exists for a positive number.'));
+
+  // Numbers standing beside the logarithms must be taken out first: collecting them with the logs would turn
+  // 1 into a logarithm to base e, which is wrong for a base-10 equation.
+  const numberPart = async (g) => {
+    let flat = g;
+    for (let at = flat.indexOf('ln('); at >= 0; at = flat.indexOf('ln(')) {
+      let d = 0, j = at + 2;
+      for (; j < flat.length; j++) { if (flat[j] === '(') d++; else if (flat[j] === ')' && --d === 0) break; }
+      flat = `${flat.slice(0, at)}0${flat.slice(j + 1)}`;
+    }
+    return norm(flat);
+  };
+  const collect = async (g) => String(await giac(`lncollect(${g})`)).trim();
+  const kl = await numberPart(L), kr = await numberPart(R);
+  let cl, cr;
+  if (kl === '0' && kr === '0') { cl = await collect(L); cr = await collect(R); }
+  else {                                              // logs to the left, numbers to the right
+    cl = await collect(await norm(`((${L})-(${kl}))-((${R})-(${kr}))`));
+    cr = await norm(`(${kr})-(${kl})`);
+  }
+  const collected = `${await logTex(cl)} = ${await logTex(cr)}`;
+  steps.push(main('One logarithm on each side', [collected], `${cl} = ${cr}`, 'Use the laws of logarithms'));
+
+  // ln A = ln B  ->  A = B ;   ln A = c  ->  A = e^c  (10^c for base 10)
+  const inside = (g) => { const m = /^ln\((.*)\)$/.exec(g); return m ? { a: m[1] } : null; };
+  const power = async (c) => ({ g: base10 ? `10^(${c})` : `exp(${c})`, tex: `${base10 ? '10' : 'e'}^{${await texOf(c)}}` });
+  const powerWhy = base10 ? 'log A = c means A = 10ᶜ.' : 'ln A = c means A = eᶜ.';
+  const a = inside(cl), b = inside(cr);
+  let A = null, B = null, why = '', shown = null;
+  if (a && b) { A = a.a; B = b.a; why = 'Equal logarithms have equal arguments.'; }
+  else if (a && !/ln|x/.test(cr)) { A = a.a; const p = await power(cr); B = p.g; shown = p.tex; why = powerWhy; }
+  else if (b && !/ln|x/.test(cl)) { A = b.a; const p = await power(cl); B = p.g; shown = p.tex; why = powerWhy; }
+  const sols = await rootsIn(e, 'x');
+  if (A !== null) {
+    const AT = await texOf(A), BT = shown || (await texOf(B));
+    steps.push(side('Remove the logarithms', [`${AT} = ${BT}`], 'remove logs', why));
+    steps.push(main('Without logarithms', [`${AT} = ${BT}`], `${A} = ${B}`, 'Now it is an ordinary equation'));
+    const g = await norm(`expand((${A})-(${B}))`);
+    steps.push(side('Solve it', [`${await texOf(g)} = 0`, ...(await polyWorking(g, 'x', await rootsIn(g, 'x')))], 'solve'));
+  } else steps.push(side('Solve', sols.length ? await Promise.all(sols.map(async (x) => `x = ${await texOf(x.s)}`)) : [text('no real solution')], 'solve'));
+
+  const all = A !== null ? await rootsIn(await norm(`expand((${A})-(${B}))`), 'x') : sols;
+  const listTex = async (xs) => (await Promise.all(xs.map(async (x) => `x = ${await texOf(x.s)}`))).join(`${BS}quad ${text('or')}${BS}quad `);
+  steps.push(main('The candidates', [all.length ? await listTex(all) : text('no real solution')], all.map((x) => `x=${x.s}`).join(' or ') || 'none', 'These are only candidates'));
+  const keep = all.filter((x) => member(dom, x.n));
+  const verdict = await Promise.all(all.map(async (x) => `x = ${await texOf(x.s)}${BS}quad ${member(dom, x.n) ? color(GREEN, text('in the domain ✓')) : color(ORANGE, text('rejected: not in the domain'))}`));
+  steps.push(side('Are they in the domain?', verdict.length ? verdict : [text('nothing to check')], 'domain check'));
+  steps.push(main('The solution', [keep.length ? color(GREEN, await listTex(keep)) : text('There is no solution.')], keep.length ? keep.map((x) => `x=${x.s}`).join(' or ') : 'no solution', 'Keep only what the domain allows'));
+  const checks = [];
+  for (const x of keep) {
+    const l = await numOf(`subst(${Lv},x=${x.s})`), r = await numOf(`subst(${Rv},x=${x.s})`);
+    checks.push(`x = ${await texOf(x.s)}:${BS}quad ${text('LHS')} = ${round4(l)},${BS};${text('RHS')} = ${round4(r)}${BS}quad ${tick(Math.abs(l - r) < 1e-7)}`);
+  }
+  steps.push(side('Check in the original equation', checks.length ? checks : [text('nothing to check')], 'check'));
+  return steps;
+}
+
 async function explog(v) {
-  const s = E(v.q);
+  // log with a subscript 10 arrives as logb(A,10): the same as log10(A)
+  const s = E(v.q).replace(/logb\(((?:[^()]|\([^()]*\))*),10\)/g, 'log10($1)');
+  if (s.includes('logb(')) throw new Error('Use ln or log (base 10); other bases are not handled yet.');
   const i = s.indexOf('=');
   if (i < 0) throw new Error('Type an equation, for example 2^(x+1) = 5  or  ln(x) + ln(x-2) = ln(3).');
+  if (/(^|[^A-Za-z_])(ln|log10|logb|log)\(/.test(s)) return explogLog(v, s);
   const L = await norm(s.slice(0, i)), R = await norm(s.slice(i + 1));
-  const [LT, RT] = await Promise.all([L, R].map(texOf));
-  const steps = [];
-  steps.push({ title: 'The equation', blocks: [`${LT} = ${RT}`], text: `${L} = ${R}` });
-  const hasLog = /(^|[^A-Za-z_])(ln|log10|logb|log)\(/.test(`${L}=${R}`);
+
   const e = `(${L})-(${R})`;
-
-  if (hasLog) {
-    // domain: the argument of every logarithm must be positive
-    const args = [];
-    const re = /(?:ln|log10)\(/g;
-    for (const src of [L, R]) { let m; const rr = new RegExp(re); while ((m = rr.exec(src))) { let d = 0, j = m.index + m[0].length - 1; for (; j < src.length; j++) { if (src[j] === '(') d++; else if (src[j] === ')') { d--; if (d === 0) break; } } args.push(src.slice(m.index + m[0].length, j)); } }
-    const uniq = [...new Set(args)];
-    const domSets = [];
-    const domLines = [];
-    for (const a of uniq) {
-      const an = await norm(a);
-      const sa = await signAnalysis(an, '>');
-      domSets.push(sa.set);
-      domLines.push(`${await texOf(an)} > 0 ${BS}Rightarrow x ${BS}in ${setTex(sa.set)}`);
-    }
-    let dom = domSets[0] || [{ lo: -Infinity, hi: Infinity, loC: false, hiC: false, loT: '-' + INF.s, hiT: INF.s }];
-    for (const d of domSets.slice(1)) dom = intersect(dom, d);
-    steps.push({ title: 'The domain', note: 'The argument of a logarithm must be positive, so check it before solving and again afterwards.', blocks: [lines(domLines), `${text('so ')}x ${BS}in ${setTex(dom)}`], text: `domain x in ${dom.map((iv) => `(${iv.loT},${iv.hiT})`).join(' U ')}` });
-    const collected = await norm(`lncollect(${L})`), collectedR = await norm(`lncollect(${R})`);
-    steps.push({ title: 'Use the laws of logarithms', note: 'ln a + ln b = ln(ab),  ln a − ln b = ln(a/b),  n ln a = ln(aⁿ). Collect each side into a single logarithm.', blocks: [`${await texOf(collected)} = ${await texOf(collectedR)}`], text: `${collected} = ${collectedR}` });
-    const sols = [];
-    for (const t of listItems(await giac(`solve(${e}=0,x)`))) { if (!t || cpx(t)) continue; const ex = await norm(t.replace(/^x=/, '')); sols.push({ s: ex, n: await numOf(ex) }); }
-    // equation without logs: A = B (after cancelling ln) or A = e^c
-    const exps = await norm(`expand(simplify(${collected}-(${collectedR})))`);
-    void exps;
-    steps.push({ title: 'Solve', note: 'Remove the logarithms (two equal logarithms have equal arguments; ln A = c means A = eᶜ) and solve.', blocks: [sols.length ? lines(sols.map((x) => `x = ${''}${'__'}`)) : text('no real solution')], text: `candidates ${sols.map((x) => x.s).join(', ')}` });
-    steps[steps.length - 1].blocks = [sols.length ? (await Promise.all(sols.map(async (x) => `x = ${await texOf(x.s)} ${BS}approx ${Math.round(x.n * 10000) / 10000}`))).join(`,${BS}quad `) : text('There is no real solution.')];
-    const keep = sols.filter((x) => member(dom, x.n)), drop = sols.filter((x) => !member(dom, x.n));
-    steps.push({
-      title: 'Check against the domain', note: 'An answer that makes a logarithm\'s argument zero or negative must be rejected.',
-      blocks: [lines([...keep.map((x) => `x = ${x.s}: ${text('accepted')}`), ...drop.map((x) => `x = ${x.s}: ${text('rejected, not in the domain')}`)]) || text('nothing to check'), keep.length ? `${text('Solution: ')}${(await Promise.all(keep.map(async (x) => `x = ${color(GREEN, await texOf(x.s))}`))).join(`,${BS}quad `)}` : text('There is no solution.')], text: keep.length ? keep.map((x) => `x=${x.s}`).join(' or ') : 'no solution',
-    });
-    return steps;
-  }
-
-  // exponential: write every power of the base in terms of u = base^x, when there is one base
-  const bases = new Set();
-  for (const m of `${L}=${R}`.matchAll(/(?:^|[^A-Za-z0-9_.])(\d+(?:\.\d+)?|e|\(\d+(?:\/\d+)?\))\^/g)) bases.add(m[1].replace(/[()]/g, ''));
-  if (/exp\(/.test(`${L}=${R}`)) bases.add('e');
+  const powers = findPowers(s);
+  const bases = new Set(powers.map((q) => q.base));
   if (bases.size !== 1) throw new Error('Use an equation with one base, such as 2^(2x) − 5·2^x + 4 = 0, 3^(x+1) = 7 or e^(2x) = 5.');
   const base = [...bases][0];
   const bG = base === 'e' ? 'exp(1)' : base;
   const bT = base === 'e' ? 'e' : await texOf(base);
-  steps.push({ title: `Write the powers of ${base} using u = ${base}ˣ`, note: `Every power of ${base} can be written with u = ${base}ˣ, for example ${base}^(x+1) = ${base}·u and ${base}^(2x) = u².`, blocks: [`u = ${bT}^{x}${BS}quad (u > 0)`], text: `u = ${base}^x` });
+  const uT = `${bT}^{x}`;
+  const U = color(ORANGE, 'u');
   const poly = await norm(`expand(simplify(subst(${e},x=ln(u)/ln(${bG}))))`);
   if (/ln|exp|\bx\b/.test(poly)) throw new Error('Could not turn this into an equation in u. Try writing each power with the same base.');
   const polyT = await texOf(poly);
-  steps.push({ title: 'The equation in u', blocks: [`${polyT} = 0`], text: `${poly} = 0` });
-  const us = [];
-  for (const t of listItems(await giac(`solve(${poly}=0,u)`))) { if (!t || cpx(t)) continue; const ex = await norm(t.replace(/^u=/, '')); us.push({ s: ex, n: await numOf(ex) }); }
-  const pos = us.filter((q) => q.n > 1e-12), neg = us.filter((q) => q.n <= 1e-12);
-  steps.push({
-    title: 'Solve for u, keep u > 0', note: `${base}ˣ is always positive, so a value u ≤ 0 gives no solution.`,
-    blocks: [us.length ? lines(us.map((q) => `u = ${'__'}`)) : text('no real value of u')], text: `u values ${us.map((q) => q.s).join(', ')}`,
-  });
-  steps[steps.length - 1].blocks = [us.length ? (await Promise.all(us.map(async (q) => `u = ${await texOf(q.s)}${BS}quad ${q.n > 1e-12 ? color(GREEN, text('valid')) : color(ORANGE, text('rejected (u ≤ 0)'))}`))).join(` ${BS}${BS} `) : text('There is no real value of u.')].map((b) => `${BS}begin{aligned}${b}${BS}end{aligned}`);
-  void neg;
-  const xs = [];
-  const lines2 = [];
-  for (const q of pos) {
-    const x = await norm(`ln(${q.s})/ln(${bG})`);
-    xs.push({ s: x, n: await numOf(x) });
-    lines2.push(`${base}^{x} = ${await texOf(q.s)} ${BS}Rightarrow x = ${BS}frac{${BS}ln ${wrap(await texOf(q.s))}}{${BS}ln ${base === 'e' ? 'e' : bT}} = ${color(GREEN, await texOf(x))} ${BS}approx ${Math.round((await numOf(x)) * 10000) / 10000}`);
+
+  const steps = [];
+  const rawL = s.slice(0, i), rawR = s.slice(i + 1);
+  steps.push(main('The equation', [noDot(`${await texOf(rawL)} = ${await texOf(rawR)}`)], `${L} = ${R}`));
+
+  // index laws: write every power in terms of base^x
+  const laws = [];
+  for (const q of powers) {
+    const k = await norm(`coeff(${q.exp},x,1)`), c = await norm(`coeff(${q.exp},x,0)`);
+    if (!isRat(k) || !isRat(c) || (k === '1' && c === '0')) continue;
+    const eT = noDot(await texOf(q.exp));
+    const power = k === '1' ? color(ORANGE, uT) : `(${color(ORANGE, uT)})^{${await texOf(k)}}`;
+    const factor = c === '0' ? '' : `${bT}^{${await texOf(c)}}${BS}cdot `;
+    const value = c === '0' || base === 'e' ? '' : ` = ${await texOf(await norm(`(${bG})^(${c})`))}${BS}cdot ${power}`;
+    laws.push(`${bT}^{${eT}} = ${factor}${power}${value}`);
   }
-  steps.push({ title: 'Take logarithms to find x', note: 'If bˣ = u then x ln b = ln u, so x = ln u / ln b.', blocks: [lines2.length ? lines(lines2) : text('There is no solution.')], text: xs.length ? xs.map((x) => `x=${x.s}`).join(' or ') : 'no solution' });
-  let ok = true;
-  for (const x of xs) { const val = await numOf(`subst(${e},x=${x.s})`); if (!(Math.abs(val) < 1e-7)) ok = false; }
-  steps.push({ title: 'Check', note: 'Each answer is put back into the original equation.', blocks: [ok ? `${text('Every answer satisfies the equation ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: ok ? 'check ok' : 'check failed' });
+  const rule = color(GRAY, 'a^{m+n} = a^{m}a^{n}\\qquad a^{mn} = (a^{m})^{n}');
+  steps.push(side('Index laws', laws.length ? [rule, ...laws] : [`${text('every power is already ')}${color(ORANGE, uT)}`], 'index laws', ''));
+  const rewritten = subTex(polyT, 'u', color(ORANGE, uT));
+  steps.push(main(`Everything in terms of ${base}ˣ`, [`${rewritten} = 0`], `${poly} = 0 with u = ${base}^x`, 'Rewrite with the same power everywhere'));
+
+  steps.push(side('Substitute', [`${text('Let ')}${U} = ${color(ORANGE, uT)}`, `${U} > 0 ${BS}quad ${text(`because a power of ${base} is always positive`)}`], `u = ${base}^x`, 'One repeated expression: give it a single letter.'));
+  const uPoly = subTex(polyT, 'u', U).split(`${BS}left(${U}${BS}right)`).join(U);
+  steps.push(main('The equation in u', [`${uPoly} = 0`], `${poly} = 0`, 'Replace it by u'));
+
+  const us = await rootsIn(poly, 'u');
+  const pos = us.filter((q) => q.n > 1e-12);
+  const working = await polyWorking(poly, 'u', []);
+  const verdicts = await Promise.all(us.map(async (q) => `u = ${await texOf(q.s)}${BS}quad ${q.n > 1e-12 ? color(GREEN, BS + 'checkmark') : color(ORANGE, text('rejected: u must be positive'))}`));
+  const solveTitle = Number(await degreeOf(poly, 'u')) === 1 ? 'Make u the subject' : 'Solve for u';
+  steps.push(side(solveTitle, [...working.filter((w) => w !== text('no real root')), ...(verdicts.length ? verdicts : [text('there is no real value of u')])], `u = ${us.map((q) => q.s).join(', ') || 'none'}`));
+
+  if (!pos.length) {
+    steps.push(main('No real solution', [color(ORANGE, text('The equation has no real solution.'))], 'no solution', 'No value of u survives'));
+    steps.push(side('Why', [`${color(ORANGE, uT)} > 0 ${BS}text{ for every real } x`], 'check'));
+    return steps;
+  }
+  const uTexes = await Promise.all(pos.map((q) => texOf(q.s)));
+  const or = `${BS}quad ${text('or')}${BS}quad `;
+  steps.push(main('Back to x', [uTexes.map((t) => `${color(ORANGE, uT)} = ${t}`).join(or)], pos.map((q) => `${base}^x = ${q.s}`).join(' or '), 'u was only a helper: put the power back'));
+
+  const xs = [], how = [];
+  for (let k = 0; k < pos.length; k++) {
+    const q = pos[k];
+    const x = await norm(`ln(${q.s})/ln(${bG})`);
+    const exact = await norm(`simplify(ln(${q.s})/ln(${bG}))`);
+    const xv = isRat(exact) ? exact : x;
+    xs.push({ s: xv, n: await numOf(x) });
+    if (isRat(xv)) how.push(`${uTexes[k]} = ${bT}^{${await texOf(xv)}} ${BS}Rightarrow x = ${await texOf(xv)}`);
+    else how.push(`x${base === 'e' ? '' : `${BS}ln ${bT}`} = ${BS}ln ${wrap(uTexes[k])} ${BS}Rightarrow x = ${await texOf(xv)} ${BS}approx ${round4(await numOf(x))}`);
+  }
+  const allRat = xs.every((x) => isRat(x.s));
+  steps.push(side(allRat ? 'Same base, so equal indices' : 'Take logarithms', how, 'find x', allRat ? '' : 'When the number is not an exact power of the base, take ln of both sides.'));
+  const answer = (await Promise.all(xs.map(async (x) => `x = ${await texOf(x.s)}`))).join(or);
+  steps.push(main('The solution', [color(GREEN, answer)], xs.map((x) => `x=${x.s}`).join(' or '), 'Collect the answers'));
+
+  const checks = [];
+  for (const x of xs) {
+    const l = await numOf(`subst(${L},x=${x.s})`), r = await numOf(`subst(${R},x=${x.s})`);
+    checks.push(`x = ${await texOf(x.s)}:${BS}quad ${text('LHS')} = ${round4(l)},${BS};${text('RHS')} = ${round4(r)}${BS}quad ${tick(Math.abs(l - r) < 1e-7)}`);
+  }
+  steps.push(side('Check in the original equation', checks, 'check'));
   return steps;
 }
 
@@ -527,7 +679,7 @@ export const SPECS = {
   },
   explog: {
     title: 'Exponential and logarithmic equations',
-    intro: 'Exponential equations with one base (using u = bˣ and logarithms) and logarithmic equations (domain, laws of logarithms, rejecting answers outside the domain).',
+    intro: 'The equation stays on the left, line by line. Each index law, substitution or check is worked beside it, and its result becomes the next line.',
     fields: [expr('q', 'Equation', '2^(2x) - 5 * 2^x + 4 = 0', 'e.g. 3^(x+1) = 7,   e^(2x) = 5,   ln(x) + ln(x-2) = ln(3)')],
     example: { q: '2^(2x) - 5*2^x + 4 = 0' },
     build: explog,
@@ -538,6 +690,6 @@ export const TESTS = [
   ['ineq', { q: '(2*x-1)/(x+3) < 1' }], ['ineq', { q: '1/(x-1) > 1/(x+2)' }], ['ineq', { q: '(x-1)/(x^2+1) >= 0' }],
   ['ineq', { q: '(x+1)/(x-2) >= 3' }], ['ineq', { q: 'x^2 - x - 6 < 0' }], ['ineq', { q: 'x^3 - 4*x > 0' }], ['ineq', { q: '1/x <= 2' }], ['ineq', { q: 'x^2 + 1 > 0' }], ['ineq', { q: '(x+1)/(x-2) >= 3', method: 'line' }], ['ineq', { q: '-2*x^2 + 2 > 0', method: 'line' }], ['ineq', { q: 'x^3 - 4*x > 0', method: 'line' }], ['ineq', { q: 'x^2 + 1 > 0', method: 'line' }],
   ['modulus', { q: 'abs(2*x-1)=x+3' }], ['modulus', { q: 'abs(x-2)<3' }], ['modulus', { q: 'abs(x+1)>=2*x-3' }], ['modulus', { q: 'abs(x)=-2' }], ['modulus', { q: 'abs(x-2)<3', method: 'line' }], ['modulus', { q: 'abs(x+1)>=2*x-3', method: 'line' }], ['modulus', { q: 'abs(2*x-1)=x+3', method: 'line' }], ['modulus', { q: 'abs(x^2-4)>3', method: 'line' }], ['modulus', { q: 'abs(x)=-2', method: 'line' }],
-  ['explog', { q: '2^(2*x)-5*2^x+4=0' }], ['explog', { q: '3^(x+1)=7' }], ['explog', { q: 'exp(2*x)=5' }],
+  ['explog', { q: '2^(2*x)-5*2^x+4=0' }], ['explog', { q: '2^(2*x)-2^(x+1)-8=0' }], ['explog', { q: '2^(2*x)+2^(x+1)+4=0' }], ['explog', { q: 'log10(x)+1=log10(5*x+5)' }], ['explog', { q: 'log10(2*x)-1=0' }], ['explog', { q: 'ln(x)=1+ln(x-1)' }], ['explog', { q: 'logb(x,10)+logb(x-3,10)=1' }], ['explog', { q: 'ln(x+1)=2' }], ['explog', { q: '3^(x+1)=7' }], ['explog', { q: 'exp(2*x)=5' }],
   ['explog', { q: 'ln(x)+ln(x-2)=ln(3)' }], ['explog', { q: 'log10(x)+log10(x-3)=1' }],
 ];

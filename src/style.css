@@ -795,3 +795,32 @@ body.wiz-dock #wizdock .wsb,#wizdock .wsb{font-size:18px;line-height:1.35;paddin
 #rowops .pfoot .xb{height:auto;min-height:56px;min-width:140px;font-size:20px;font-weight:700}
 #rowops .pfoot .pcount{font-size:19px}
 #rowops .rfoot.pfoot .wok{height:auto;min-height:56px;min-width:180px;font-size:21px;font-weight:700}
+
+/* two columns: the equation's own lines on the left, the working that leads to the next line on the right */
+#rowops .frow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;flex:none}
+#rowops .fhead{font-family:KaTeX_SansSerif,sans-serif;font-size:17px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+#rowops .fmain{display:flex;align-items:center;gap:12px;padding:10px 14px;border:2px solid var(--line2);border-left:8px solid var(--acc);border-radius:12px;background:var(--bg)}
+#rowops .fmain.cur{box-shadow:0 0 0 3px var(--acc)}
+#rowops .fmain.tap,#rowops .fside.old{cursor:pointer}
+#rowops .fnum{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);font-family:KaTeX_Main,serif;font-size:21px;font-weight:700}
+#rowops .flines{flex:1;min-width:0}
+#rowops .fmain .adjblock{border:0;background:none;padding:4px;margin:0;font-size:clamp(24px,2.2vw,38px)}
+#rowops .fside{padding:8px 14px;border:2px dashed var(--line2);border-radius:12px;min-width:0}
+#rowops .fside.cur{border-color:#f2b441;border-style:solid}
+#rowops .fside.old{opacity:.38}
+#rowops .fside.ask{display:grid;place-items:center;border-color:#f2b44188}
+#rowops .fask{font-family:KaTeX_Main,serif;font-style:italic;font-size:24px;color:#f2b441}
+:root[data-theme=light] #rowops .fask{color:#8a4f00}
+#rowops .fside h3{margin:0;font-family:KaTeX_Main,serif;font-size:25px;color:#f2b441}
+:root[data-theme=light] #rowops .fside h3{color:#8a4f00}
+#rowops .fside .adjnote{font-size:19px;padding:2px 0}
+#rowops .fside .adjblock{border:0;background:none;padding:3px;margin:0;font-size:clamp(20px,1.65vw,28px)}
+#rowops .farrow{font-family:KaTeX_Main,serif;font-style:italic;font-size:22px;color:var(--acc);padding-left:22px}
+
+/* landscape only: in portrait the app is covered by a request to turn the device */
+#rotate{display:none}
+@media (orientation:portrait){
+  #rotate{display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:var(--bg);color:var(--fg)}
+  #rotate b{font-size:64px;line-height:1}
+  #rotate span{font-size:24px;font-weight:700}
+}

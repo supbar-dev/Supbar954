@@ -9,6 +9,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ## [Unreleased]
 
 ### Changed (2026-12-03): Term 1 concept pass, quadratic and inequality
+- Exponential and logarithmic wizard: two columns, the main equation line by line with the side working beside it (its own press), a "What could we do next?" prompt, tap an older line to relight its working.
+- Fixed: base-10 logarithm equations gave wrong answers (log x + log(x - 3) = 1 now gives x = 5).
+- Landscape only: portrait shows a request to turn the device; the installed app asks for landscape.
 - Step pages: much larger formulas, headings, reasons, colour key, step list and Present controls, set in the KaTeX serif, italic and sans fonts; a formula too wide for its box shrinks to fit.
 - Entry forms: Start, Example and Cancel are much larger and sit under the last field (Start first, Example amber, Cancel apart on the right).
 - All wizards: the example is shown above each entry box in amber (it was a grey placeholder that vanished on typing).

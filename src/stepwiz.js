@@ -320,7 +320,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
 
   function drawSteps() {
     if (presenting) return drawPresent();
-    if (useBoard()) return drawBoard();
+    if (useBoard() || isFlow()) return drawBoard();
     stage = 'steps';
     host = box;
     drawDock();
@@ -355,7 +355,43 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
   }
 
   // ---- the board: every step so far on one page, the current one outlined, a connector saying why one leads to the next
+  /** wizards whose steps carry lane 'main' / 'side' are drawn as two columns: the equation's lines, and the working beside each */
+  const isFlow = () => steps.some((s) => s.lane);
+  function flowInto(body) {
+    const lg = legendEl();
+    if (lg) body.append(lg);
+    const head = el('div', 'frow fhead');
+    head.append(el('div', '', 'Main equation'), el('div', '', 'Side working'));
+    body.append(head);
+    const rows = [];
+    steps.slice(0, at + 1).forEach((st, i) => {
+      if (st.lane === 'main' || !rows.length) rows.push({ main: st, side: null, at: i });
+      else rows[rows.length - 1].side = st;
+    });
+    rows.forEach((row, n) => {
+      const last = n === rows.length - 1;
+      if (n > 0) { const r = el('div', 'frow'); r.append(el('div', 'farrow', `\u2193  ${row.main.link || ''}`), el('div')); body.append(r); }
+      const r = el('div', 'frow');
+      const left = el('div', 'fmain' + (last && !row.side ? ' cur' : ''));
+      left.append(el('span', 'fnum', String(n + 1)));
+      const lines = el('div', 'flines'); renderBlocks(row.main, lines); left.append(lines);
+      const right = el('div', 'fside' + (row.side ? (last ? ' cur' : ' old') : ' ask'));
+      if (row.side) {
+        right.append(el('h3', '', row.side.title));
+        if (row.side.note) right.append(el('div', 'adjnote', row.side.note));
+        renderBlocks(row.side, right);
+        if (!last) {                                       // tap an earlier line to light its working again
+          const toggle = (e) => { e.stopPropagation(); right.classList.toggle('old'); };
+          left.classList.add('tap'); left.addEventListener('click', toggle); right.addEventListener('click', toggle);
+        }
+      } else if (at < steps.length - 1) right.append(el('div', 'fask', 'What could we do next?'));
+      r.append(left, right);
+      body.append(r);
+    });
+    return false;
+  }
   function cardsInto(body, gate) {
+    if (isFlow()) return flowInto(body);
     const hidden = gate && tryFirst && !revealed;
     // the goal stays pinned at the top while the working scrolls under it
     const goal = steps[0] && (steps[0].goal || (/^The /.test(steps[0].title) ? steps[0].blocks[0] : ''));      // 'The equation', 'The integral' ...: the problem statement
@@ -393,7 +429,8 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     head.append(el('span', 'ptext', `${spec.title}  ·  step by step`));
     const tb = el('button', 'pbtn', 'One step at a time'); tb.type = 'button';
     tb.addEventListener('pointerdown', (e) => { e.preventDefault(); setBoard(false); });
-    head.append(tb); box.append(head);
+    if (!isFlow()) head.append(tb);
+    box.append(head);
     const body = el('div', 'wform pbody board');
     cardsInto(body, false);
     box.append(body, stepFoot());
