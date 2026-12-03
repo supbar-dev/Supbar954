@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.56.1] - 2026-12-03
+
 ### Fixed (2026-12-03): differentiation working
 
 - No more empty "Sum / difference rule" headings (shown when u or v was a sum).
