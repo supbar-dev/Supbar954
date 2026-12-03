@@ -1,7 +1,7 @@
 # Graph Report - myinspire  (2026-12-03)
 
 ## Corpus Check
-- 62 files · ~172,652 words
+- 62 files · ~172,661 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .woff2 20, (none) 2, .css 1)
 - WARNING: 24 of 91 files seen (26%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f2cac6a0`
+- Built from commit: `95f48c11`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -75,14 +75,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Gotchas learned` --references--> `texOf()`  [INFERRED]
   NOTES.md → src/rowopsym.js
+- `Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass)` --references--> `texOf()`  [INFERRED]
+  NOTES.md → src/rowopsym.js
 - `Earlier handover (end of 2026-12-01)` --references--> `inverse()`  [INFERRED]
   NOTES.md → src/stepwizards.js
 - `Architecture (src/)` --references--> `isUserFunction()`  [INFERRED]
   NOTES.md → src/engine.js
-- `Handover (state at the end of 2026-11-30)` --references--> `stpmKeyWizard()`  [INFERRED]
-  NOTES.md → src/main.js
-- `Direction (decided 2026-11-30)` --references--> `installKeyboardGuard()`  [INFERRED]
-  NOTES.md → src/touch.js
+- `Architecture (src/)` --references--> `parsePlane()`  [INFERRED]
+  NOTES.md → src/wiz/common.js
 
 ## Import Cycles
 - None detected.
@@ -261,16 +261,16 @@ Nodes (9): BS, opt(), bad(), integTrig(), powTex(), SPEC, T(), termTex() (+1 mor
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `norm()` connect `stepwizards.js` to `solveeq.js`, `topic3b.js`, `noKeyboard`, `createDeterminant`, `topic78.js`, `firstp.js`, `wrap`, `giac`, `BS`, `determinant.js`, `topic6b.js`, `topic1318.js`, `de.js`, `topic1b.js`, `adjoint.js`, `color`, `E`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+  _High betweenness centrality (0.109) - this node is a cross-community bridge._
 - **Are the 13 inferred relationships involving `texOf()` (e.g. with `Architecture (src/)` and `Gotchas learned`) actually correct?**
   _`texOf()` has 13 INFERRED edges - model-reasoned connections that need verification._
 - **Should `stepwizards.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09649122807017543 - nodes in this community are weakly interconnected._
-- **Why does `texOf()` connect `stepwizards.js` to `solveeq.js`, `topic3b.js`, `topic78.js`, `firstp.js`, `wrap`, `giac`, `BS`, `determinant.js`, `topic6b.js`, `topic1318.js`, `de.js`, `topic1b.js`, `adjoint.js`, `color`, `Supbar954 — project notes`, `E`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+- **Why does `latexToGiac()` connect `latexToGiac` to `wizard.js`, `engine.js`, `main.js`, `createStepWiz`, `topic6b.js`, `color`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `numOf()` (e.g. with `refresh()` and `nums()`) actually correct?**
   _`numOf()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `topic3b.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10460992907801418 - nodes in this community are weakly interconnected._
-- **Why does `latexToGiac()` connect `latexToGiac` to `wizard.js`, `engine.js`, `main.js`, `createStepWiz`, `topic6b.js`, `color`?**
-  _High betweenness centrality (0.060) - this node is a cross-community bridge._
+- **Why does `texOf()` connect `stepwizards.js` to `solveeq.js`, `topic3b.js`, `topic78.js`, `firstp.js`, `wrap`, `giac`, `BS`, `determinant.js`, `topic6b.js`, `topic1318.js`, `de.js`, `topic1b.js`, `adjoint.js`, `color`, `Supbar954 — project notes`, `E`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._

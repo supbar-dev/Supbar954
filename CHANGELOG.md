@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+- Bigger, solid labels for the reason between steps.
+
 - Save PDF: once a wizard question is finished, the whole solution opens as a white sheet that can be saved as a PDF.
 
 - Entry forms say that you can type your own question; examples are only samples.
