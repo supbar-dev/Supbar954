@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-03)
+
+- Complex numbers: the short form is written r cis θ (STPM notation), not r e^(iθ).
+
 ## [0.52.0] - 2026-12-03
 
 ### Added and fixed (2026-12-03): examples

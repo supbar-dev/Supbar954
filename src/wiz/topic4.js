@@ -79,8 +79,8 @@ async function polarSteps(z, steps, label = 'z') {
     blocks: [`${BS}text{${label} lies on ${quad}.}`, aN !== 0 && bN !== 0 ? `${BS}alpha = ${BS}tan^{-1}${BS}left|${BS}frac{b}{a}${BS}right| = ${BS}tan^{-1}${BS}left|${BS}frac{${bT}}{${aT}}${BS}right| = ${await texOf(ref)}` : ' ', `${BS}theta = arg ${label} = ${color(GREEN, thT)} = ${fix(thN, 4)}${BS}text{ rad} = ${fix((thN * 180) / Math.PI, 2)}^{${BS}circ}`].filter((x) => x.trim()), text: `theta=${th}`,
   });
   steps.push({
-    title: 'Modulus-argument (polar) form', note: 'r(cos θ + i sin θ), and the exponential form r e^{iθ}.',
-    blocks: [`${label} = ${color(GREEN, `${rT === '1' ? '' : wrap(rT)}${BS}left(${BS}cos ${wrap(thT)} + i${BS}sin ${wrap(thT)}${BS}right)`)}`, `${label} = ${rT === '1' ? '' : wrap(rT)}e^{i${wrap(thT)}}`], text: `${label} = ${r}(cos(${th}) + i sin(${th}))`,
+    title: 'Modulus-argument (polar) form', note: 'r(cos θ + i sin θ), written shortly as r cis θ.',
+    blocks: [`${label} = ${color(GREEN, `${rT === '1' ? '' : wrap(rT)}${BS}left(${BS}cos ${wrap(thT)} + i${BS}sin ${wrap(thT)}${BS}right)`)}`, `${label} = ${rT === '1' ? '' : `${wrap(rT)}${BS},`}${BS}operatorname{cis}${BS}left(${thT}${BS}right)`], text: `${label} = ${r}(cos(${th}) + i sin(${th}))`,
   });
   return { a: aN, b: bN, r, rN: await numOf(r), th, thN, rT, thT };
 }
@@ -195,7 +195,7 @@ export const SPECS = {
   },
   cxpolar: {
     title: 'Modulus-argument form  (Argand diagram)',
-    intro: 'Finds |z| and arg z (using the quadrant), writes z as r(cos θ + i sin θ) and r e^{iθ}, and draws it on an Argand diagram.',
+    intro: 'Finds |z| and arg z (using the quadrant), writes z as r(cos θ + i sin θ) and r cis θ, and draws it on an Argand diagram.',
     fields: [expr('z', 'z =', '-1 + sqrt(3) i')],
     example: { z: '-1+sqrt(3)*i' },
     build: cxPolar,
