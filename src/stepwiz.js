@@ -53,7 +53,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     }
     return out;
   };
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = /^(adjnote|pconn|farrow)/.test(cls || '') ? String(text).replace(/\u2212/g, '\u2013') : text; return e; };
   const btn = (label, fn, cls = 'xb') => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!working) fn(); }); return b; };
   const note = (m) => { const x = host.querySelector('.rmsg'); if (x) x.textContent = m; };
 
