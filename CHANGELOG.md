@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-03): Term 1 concept pass, quadratic and inequality
+- Quadratic: completing the square leads to the formula (letters, then the numbers), the discriminant comes from it, a parabola graph with the turning point, and the sum/product check is explained.
+- Inequality: a 'do not just multiply by the denominator' step with a counterexample (when it applies), a link sentence on every step, and a graph of g(x) with the answer shaded.
+
 ### Changed (2026-12-02, late)
 - Wizard entry boxes show their example (e.g. 2k^2 + 3k) in natural notation instead of plain text.
 - Wizard step keypad: each key has a colour and symbol for its job (Next blue, Back grey, Show all teal, Restart amber, Edit violet, To history green, Present magenta, Board sky blue, Close red); icons sit in a fixed slot so keys line up.

@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "src/stepwizards.js": {
-    "mtime": 1796174456.8369222,
-    "seen": 1796174684.3194885,
-    "ast_hash": "9ed173576d332ef8d9bd226398e8cdfe",
+    "mtime": 1796280473.817214,
+    "seen": 1796280631.868762,
+    "ast_hash": "6d93b6434f0c666974c2e42fa4c1b381",
     "semantic_hash": ""
   },
   "src/tofn.js": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "src/wiz/topic1b.js": {
-    "mtime": 1796084912.7899556,
-    "seen": 1796167804.1785595,
-    "ast_hash": "4a92a3d976039e44c5f627f01e9fcf92",
+    "mtime": 1796280588.5939405,
+    "seen": 1796280631.868762,
+    "ast_hash": "ba45424dbe3ce3ec0456384bc3d1a696",
     "semantic_hash": ""
   },
   "src/wiz/topic3b.js": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "NOTES.md": {
-    "mtime": 1796222785.3439963,
-    "seen": 1796222789.9974165,
-    "ast_hash": "97604fd68e52cd083fd2f38e4b6bb2ad",
+    "mtime": 1796280626.1525602,
+    "seen": 1796280631.868762,
+    "ast_hash": "8b1490e4100995ad4910ab16bfb2fd98",
     "semantic_hash": ""
   },
   "index.html": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796222785.3439963,
-    "seen": 1796222789.9974165,
-    "ast_hash": "0b110cd94fa36626ccfd7d84670d52b8",
+    "mtime": 1796280626.1505654,
+    "seen": 1796280631.868762,
+    "ast_hash": "20986bd7612b9344df083b5a79273033",
     "semantic_hash": ""
   },
   "README.md": {

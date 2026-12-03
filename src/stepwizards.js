@@ -6,6 +6,8 @@ import { Q } from './wiz/paint.js';
 import { giac, preprocess, angleIsRad } from './engine.js';
 import { norm, texOf } from './rowopsym.js';
 import { createGraph3D } from './graph3d.js';
+import { createPlot2D } from './plot2d.js';
+import { toFunction } from './tofn.js';
 import { parseVec, parsePlane, numOf, vec3 } from './wiz/common.js';
 export { parseVec, parsePlane, numOf };
 import * as M_T1B from './wiz/topic1b.js';
@@ -56,31 +58,62 @@ async function quadratic(v) {
 
   steps.push({
     title: 'Write in the form ax² + bx + c = 0',
-    blocks: [`${lT} = ${rT}`, `${pT} = 0`, `a = ${aT},${BS}quad b = ${bT},${BS}quad c = ${cT}`],
+    blocks: [...(rN === "0" && lN === p ? [] : [`${lT} = ${rT}`]), `${pT} = 0`, `a = ${aT},${BS}quad b = ${bT},${BS}quad c = ${cT}`],
     text: `a=${a}, b=${b}, c=${c}`,
   });
 
   const D = await norm(`(${b})^2-4*(${a})*(${c})`);
-  const DT = await texOf(D);
+  const h = await norm(`(${b})/(2*(${a}))`);            // half the coefficient of x after dividing by a
+  const k = await norm(`(${D})/(4*(${a})^2)`);           // what the square must equal
+  const ba = await norm(`(${b})/(${a})`), mca = await norm(`-(${c})/(${a})`), h2 = await norm(`(${h})^2`);
+  const [DT, hT, kT, baT, mcaT, h2T] = await Promise.all([D, h, k, ba, mca, h2].map(texOf));
+  const plus = (g, t) => (g === '0' ? '' : g.startsWith('-') ? ` - ${t.replace(/^\s*-/, '')}` : ` + ${t}`);
+  const square = h === '0' ? 'x^{2}' : `${BS}left(x${plus(h, hT)}${BS}right)^{2}`;
+
+  steps.push({
+    title: 'The idea: complete the square',
+    link: 'x appears twice (in x² and in x), so we cannot make it the subject yet. Rewrite so that x appears only once, inside a square.',
+    note: 'Divide by a, move the constant across, then add (b/2a)² to both sides: the left side becomes a perfect square.',
+    blocks: [
+      `x^{2} + ${BS}frac{b}{a}x = -${BS}frac{c}{a}`,
+      `x^{2} + ${BS}frac{b}{a}x + ${BS}left(${BS}frac{b}{2a}${BS}right)^{2} = ${BS}left(${BS}frac{b}{2a}${BS}right)^{2} - ${BS}frac{c}{a}`,
+      `${BS}left(x + ${BS}frac{b}{2a}${BS}right)^{2} = ${BS}frac{b^{2} - 4ac}{4a^{2}}`,
+    ],
+    text: '(x+b/2a)^2=(b^2-4ac)/(4a^2)',
+  });
+
+  steps.push({
+    title: 'The same steps with these numbers',
+    link: 'Follow the same three moves with the numbers of this equation.',
+    blocks: [
+      ...(b === '0' ? [`x^{2} = ${mcaT}`] : [`x^{2}${plus(ba, `${baT}x`)} = ${mcaT}`, `x^{2}${plus(ba, `${baT}x`)} + ${h2T} = ${h2T}${plus(mca, mcaT)}`]),
+      `${square} = ${color(Q.D, kT)}`,
+    ],
+    text: `(x+${h})^2=${k}`,
+  });
+
   steps.push({
     title: 'The discriminant  D = b² − 4ac',
+    link: 'The bottom 4a² is always positive, so the sign of the right side is the sign of its top, b² − 4ac. Give it a name: D.',
     blocks: [`D = b^{2} - 4ac = ${color(Q.b, wrap(bT))}^{2} - 4${BS}cdot ${color(Q.a, wrap(aT))}${BS}cdot ${color(Q.c, wrap(cT))} = ${color(Q.D, DT)}`],
     text: `D=${D}`,
   });
 
   const sgn = (await norm(`sign(${D})`));
   const nature = sgn === '1' ? 'D > 0: two distinct real roots' : sgn === '0' ? 'D = 0: two equal real roots (one repeated root)' : 'D < 0: no real roots (a pair of complex conjugate roots)';
+  const why = sgn === '1' ? 'A positive number has two square roots, + and −, so there are two values of x.' : sgn === '0' ? 'Only 0 squares to 0, so there is just one value of x.' : 'No real number has a negative square, so no real x works.';
   steps.push({
-    title: 'Nature of the roots', note: 'The sign of the discriminant decides how many real roots there are.',
-    blocks: [`D = ${color(Q.D, DT)} ${BS}quad ${BS}Rightarrow ${BS}quad ${text(nature)}`], text: nature,
+    title: 'Nature of the roots', link: 'A square must now equal D / 4a². Can it?', note: why,
+    blocks: [`${square} = ${BS}frac{D}{4a^{2}} = ${kT}`, `D = ${color(Q.D, DT)} ${BS}quad ${BS}Rightarrow ${BS}quad ${text(nature)}`], text: nature,
   });
 
   const s = await norm(`sqrt(${D})`);
   const sT = await texOf(s);
   steps.push({
     title: 'Quadratic formula',
+    link: 'Take the square root of both sides (keep both signs), then subtract b/2a.',
     blocks: [
-      `x = ${BS}frac{-b ${BS}pm ${BS}sqrt{b^{2}-4ac}}{2a} = ${BS}frac{-b ${BS}pm ${BS}sqrt{D}}{2a}`,
+      `x + ${BS}frac{b}{2a} = ${BS}pm ${BS}frac{${BS}sqrt{D}}{2a} ${BS}quad ${BS}Rightarrow ${BS}quad x = ${BS}frac{-b ${BS}pm ${BS}sqrt{b^{2}-4ac}}{2a}`,
       `x = ${BS}frac{-${color(Q.b, wrap(bT))} ${BS}pm ${BS}sqrt{${color(Q.D, DT)}}}{2${BS}cdot ${color(Q.a, wrap(aT))}} = ${BS}frac{${await texOf(await norm(`-(${b})`))} ${BS}pm ${sT}}{${await texOf(await norm(`2*(${a})`))}}`,
     ],
     text: 'x=(-b±√D)/(2a)',
@@ -91,9 +124,30 @@ async function quadratic(v) {
   const [r1T, r2T] = await Promise.all([r1, r2].map(texOf));
   const same = r1 === r2;
   steps.push({
-    title: same ? 'The (repeated) root' : 'The roots',
+    title: same ? 'The (repeated) root' : 'The roots', link: 'Work out the two signs separately.',
     blocks: same ? [`x = ${color(GREEN, r1T)}`] : [`x_1 = ${color(GREEN, r1T)},${BS}quad x_2 = ${color(GREEN, r2T)}`],
     text: same ? `x=${r1}` : `x=${r1} or x=${r2}`,
+  });
+
+  // the picture: the same completed square, now as a graph
+  const yv = await norm(`-(${D})/(4*(${a}))`), xv = await norm(`-(${h})`);
+  const [aN, hN, yvN, xvN] = await Promise.all([a, h, yv, xv].map(num));
+  const f = (x) => aN * (x + hN) ** 2 + yvN;
+  const realN = sgn === '-1' ? [] : await Promise.all([r1, r2].map(num));
+  const half = Math.max(3, realN.length ? Math.abs(realN[0] - realN[1]) : 0, Math.sqrt(Math.abs(yvN / aN)) * 1.5);
+  const reach = Math.max(Math.abs(yvN) * 1.8, Math.abs(aN) * half * half * 0.8, 4);
+  steps.push({
+    title: 'Graph: what D means', link: 'Draw y = ax² + bx + c. The roots are where the curve meets the x-axis.',
+    note: `The completed square gives the turning point. The curve opens ${aN > 0 ? 'upwards' : 'downwards'} and ${sgn === '1' ? 'its turning point is on the other side of the x-axis, so it crosses twice.' : sgn === '0' ? 'its turning point lies on the x-axis, so it only touches.' : 'its turning point is on the same side as the arms, so it never reaches the x-axis.'}`,
+    blocks: [`y = a${BS}left(x + ${BS}frac{b}{2a}${BS}right)^{2} - ${BS}frac{D}{4a}`, `${BS}text{turning point } ${BS}left(${await texOf(xv)},${BS};${await texOf(yv)}${BS}right)`],
+    text: `turning point (${xv}, ${yv})`,
+    widget: (box) => {
+      createPlot2D(box).setScene({
+        curves: [{ f, color: BLUE, label: 'y' }],
+        points: [{ p: [xvN, yvN], label: 'turning point', color: ORANGE }, ...realN.map((x) => ({ p: [x, 0], label: `${Math.round(x * 1000) / 1000}`, color: GREEN }))],
+        view: { xmin: xvN - half, xmax: xvN + half, ymin: Math.min(0, yvN) - reach * 0.4, ymax: Math.max(0, yvN) + reach * 0.6 },
+      });
+    },
   });
 
   const sum = await norm(`(${r1})+(${r2})`), prod = await norm(`(${r1})*(${r2})`);
@@ -103,8 +157,10 @@ async function quadratic(v) {
     ? [`${aT === '1' ? '' : wrap(aT)}${BS}left(x-${wrap(r1T)}${BS}right)${BS}left(x-${wrap(r2T)}${BS}right) = 0`]
     : [];
   steps.push({
-    title: 'Check', note: 'For ax² + bx + c = 0 the roots satisfy: sum = −b/a and product = c/a.',
+    title: 'Check: sum and product of the roots', link: 'If x₁ and x₂ are the roots, the quadratic is a(x − x₁)(x − x₂). Expand and compare with ax² + bx + c.',
+    note: 'Comparing the x terms gives sum = −b/a; comparing the constants gives product = c/a.',
     blocks: [
+      `a(x - x_1)(x - x_2) = ax^{2} - a(x_1 + x_2)x + a${BS},x_1 x_2`,
       `x_1 + x_2 = ${wrap(r1T)} + ${wrap(r2T)} = ${sumT}, ${BS}quad -${BS}frac{b}{a} = ${sumBT} ${sum === sumB ? color(GREEN, BS + 'checkmark') : ''}`,
       `x_1 x_2 = ${wrap(r1T)}${BS}cdot ${wrap(r2T)} = ${prodT}, ${BS}quad ${BS}frac{c}{a} = ${prodBT} ${prod === prodB ? color(GREEN, BS + 'checkmark') : ''}`,
       ...fac,
@@ -1265,7 +1321,7 @@ const expr = (key, label, placeholder, hint) => ({ key, label, type: 'expr', pla
 export const STEP_WIZARDS = {
   quadratic: {
     title: 'Quadratic equation',
-    intro: 'Solves ax² + bx + c = 0 and shows the discriminant, the nature of the roots and the quadratic formula.',
+    intro: 'Solves ax² + bx + c = 0: completing the square to get the formula, the discriminant, the roots, the graph and a check.',
     fields: [expr('eq', 'Equation in x', 'x^2 - 5x + 6 = 0', 'e.g. 2x^2 + 3x = 5   (anything that reduces to a quadratic)')],
     example: { eq: '2x^2 + 3x - 5 = 0' },
     build: quadratic,
@@ -1387,7 +1443,7 @@ export const STEP_WIZARDS = {
 
 // ---- test cases for /wizards.html (one list for all wizards; modules in src/wiz/ add theirs) ----------------
 export const ALL_TESTS = [
-  ['quadratic', { eq: '2x^2 + 3x - 5 = 0' }], ['quadratic', { eq: 'x^2 + 2x + 5 = 0' }], ['quadratic', { eq: 'x^2 - 2 = 0' }],
+  ['quadratic', { eq: '2x^2 + 3x - 5 = 0' }], ['quadratic', { eq: 'x^2 + 2x + 5 = 0' }], ['quadratic', { eq: 'x^2 - 2 = 0' }], ['quadratic', { eq: 'x^2 - 4x + 4 = 0' }], ['quadratic', { eq: '4x^2 = 9' }], ['quadratic', { eq: '-x^2 + 3x = 0' }],
   ['remainder', { f: 'x^3 - 2x^2 - 5x + 6', d: 'x - 3' }], ['remainder', { f: '2x^3 - x + 4', d: '2x + 1' }],
   ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
   ['composite', { f: '2x + 1', g: 'x^2 - 3' }], ['inverse', { f: '(2x + 1)/(x - 3)' }],

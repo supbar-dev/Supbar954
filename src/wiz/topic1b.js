@@ -1,9 +1,11 @@
 // Topic 1 (continued): inequalities with a sign analysis, modulus equations and inequalities,
 // exponential and logarithmic equations.
 import {
-  BS, GREEN, ORANGE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf,
+  BS, GREEN, ORANGE, BLUE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf,
 } from './common.js';
 import { numberLine } from './numline.js';
+import { createPlot2D } from '../plot2d.js';
+import { toFunction } from '../tofn.js';
 
 const cpx = (s) => /(^|[^A-Za-z_])i([^A-Za-z_]|$)/.test(s) || /undef|error/i.test(s);
 const sortUniq = (rs) => {
@@ -91,7 +93,7 @@ export async function signAnalysis(g, op) {
     else tp = await norm(`((${a.s})+(${b.s}))/2`);
     const sg = await norm(`sign(subst(${gn},x=${tp}))`);
     const val = await norm(`subst(${gn},x=${tp})`);
-    pieces.push({ a, b, tp, sg: Number(sg), val });
+    pieces.push({ a, b, tp, tpN: await numOf(tp), sg: Number(sg), val });
   }
   const strict = op === '<' || op === '>';
   const want = op === '>' || op === '>=' ? 1 : -1;
@@ -155,6 +157,59 @@ async function buildChart(sa, g, op) {
   };
 }
 
+/** why we do not cross-multiply: dropping the denominator gives a different set, shown with one value of x */
+async function crossTrap(sa, g, op) {
+  const naive = (await signAnalysis(sa.num, op)).set;
+  const bad = sa.pieces.find((p) => member(naive, Number(p.tpN)) !== member(sa.set, Number(p.tpN)));
+  if (!bad) return null;
+  const inNaive = member(naive, bad.tpN);
+  const [numT, denT, tpT, valT] = await Promise.all([sa.num, sa.den, bad.tp, bad.val].map(texOf));
+  return {
+    title: 'A trap: do not just multiply by the denominator',
+    link: 'It is tempting to clear the fraction as we would in an equation. Test whether that is safe.',
+    note: `Multiplying by a negative number reverses an inequality, and ${sa.den.replace(/-/g, "−")} is negative for some values of x.`,
+    blocks: [
+      `${text('Move everything left, then drop the denominator ')}${denT}`,
+      `${numT} ${opTex[op]} 0 ${BS}quad ${BS}Rightarrow ${BS}quad x ${BS}in ${setTex(naive)} ${BS}quad ${color(ORANGE, text('Is this right?'))}`,
+      `${text('Try ')}x = ${tpT}${text(inNaive ? ' (in that set):' : ' (not in that set):')}${BS}quad g(${tpT}) = ${valT} ${BS}quad ${color(ORANGE, text(inNaive ? 'does not satisfy the inequality' : 'does satisfy the inequality'))}`,
+    ],
+    text: `cross-multiplying fails at x=${bad.tp}`,
+  };
+}
+
+/** y = g(x) with the part that answers the question shaded and marked on the x-axis */
+async function signGraph(sa, g, op) {
+  const gf = toFunction(g, 'x');
+  const xs = sa.crit.map((c) => c.n);
+  const lo = xs.length ? Math.min(...xs) : -2, hi = xs.length ? Math.max(...xs) : 2;
+  const pad = Math.max(3, (hi - lo) * 0.7);
+  const xmin = lo - pad, xmax = hi + pad;
+  const sizes = sa.pieces.map((p) => Math.abs(gf(p.tpN))).filter(Number.isFinite);
+  const reach = Math.min(20, Math.max(4, ...sizes.map((s) => s * 1.5)));
+  const parts = sa.set.map((iv) => [Math.max(iv.lo, xmin), Math.min(iv.hi, xmax)]);
+  const eps = (xmax - xmin) / 2000;
+  const poleX = sa.crit.filter((c) => c.kind === 'pole').map((c) => c.n);
+  const included = (n) => member(sa.set, n);
+  return {
+    title: 'Graph: the same answer as a picture',
+    link: `The expression is ${opWord[op]} exactly where the curve y = g(x) is ${op[0] === '>' ? 'above' : 'below'} the x-axis${op.length > 1 ? ' or on it' : ''}.`,
+    note: `Green marks the x-values in the answer.${poleX.length ? ' The dashed lines are where the denominator is 0: the sign can jump there without passing through 0.' : ''}`,
+    blocks: [`y = g(x) = ${await texOf(g)}`], text: 'graph of g',
+    widget: (box) => {
+      createPlot2D(box).setScene({
+        curves: [{ f: (x) => (poleX.some((q) => Math.abs(x - q) < eps * 3) ? NaN : gf(x)), color: BLUE, label: 'y = g(x)' }],
+        fills: parts.filter(([a, b]) => b - a > 2 * eps).map(([a, b]) => ({ f1: gf, f2: () => 0, x0: a + eps, x1: b - eps, color: GREEN })),
+        segments: [
+          ...parts.filter(([a, b]) => b > a).map(([a, b]) => ({ a: [a, 0], b: [b, 0], color: GREEN })),
+          ...poleX.map((q) => ({ a: [q, -reach * 3], b: [q, reach * 3], color: ORANGE, dash: [6, 5] })),
+        ],
+        points: sa.crit.filter((c) => c.kind === 'zero').map((c) => ({ p: [c.n, 0], color: included(c.n) ? GREEN : ORANGE, label: `${Math.round(c.n * 1000) / 1000}` })),
+        view: { xmin, xmax, ymin: -reach, ymax: reach },
+      });
+    },
+  };
+}
+
 async function ineq(v) {
   const { l, op, r } = splitRel(E(v.q));
   if (op === '=') throw new Error('Use < , > , ≤ or ≥. For an equation use the quadratic or equation wizards.');
@@ -164,22 +219,25 @@ async function ineq(v) {
   steps.push({ title: 'The inequality', blocks: [`${LT} ${opTex[op]} ${RT}`], text: `${L} ${op} ${R}` });
   const g = await norm(`normal((${L})-(${R}))`);
   const gT = await texOf(g);
-  steps.push({
-    title: 'Bring everything to one side', note: 'Never multiply an inequality by something that might be negative. Move all terms to the left and combine into a single fraction.',
-    blocks: [`${LT} - ${wrap(RT)} ${opTex[op]} 0 ${BS}Rightarrow ${gT} ${opTex[op]} 0`], text: `${g} ${op} 0`,
-  });
   const sa = await signAnalysis(g, op);
+  const trap = sa.poles.length ? await crossTrap(sa, g, op) : null;
+  if (trap) steps.push(trap);
+  steps.push({
+    title: 'Bring everything to one side',
+    link: trap ? 'So never multiply by something whose sign we do not know. Subtract instead.' : 'Compare with 0: then only the sign of one expression matters.',
+    note: sa.poles.length ? 'Move all terms to the left and combine them into a single fraction.' : 'Move all terms to the left.',
+    blocks: [R === '0' ? `${gT} ${opTex[op]} 0` : `${LT} - ${wrap(RT)} ${opTex[op]} 0 ${BS}Rightarrow ${gT} ${opTex[op]} 0`], text: `${g} ${op} 0`,
+  });
   const numF = await norm(`factor(${sa.num})`), denF = isZ(await norm(`degree(${sa.den},x)`)) ? null : await norm(`factor(${sa.den})`);
   steps.push({
-    title: 'Factorise the numerator and the denominator',
-    blocks: [`${BS}frac{${await texOf(numF)}}{${denF ? await texOf(denF) : '1'}} ${opTex[op]} 0`], text: `numerator ${numF}; denominator ${denF || '1'}`,
+    title: denF ? 'Factorise the numerator and the denominator' : 'Factorise',
+    link: 'The sign of a product or quotient follows from the signs of its factors, so find the factors.',
+    blocks: [`${denF ? `${BS}frac{${await texOf(numF)}}{${await texOf(denF)}}` : await texOf(numF)} ${opTex[op]} 0`], text: `numerator ${numF}; denominator ${denF || '1'}`,
   });
-  const critTex = sa.crit.map((c) => `x = ${c.s === c.s ? '' : ''}${'__' + c.s}`);
   const critLines = [];
   for (const c of sa.crit) critLines.push(`x = ${await texOf(c.s)}${BS}quad ${c.kind === 'zero' ? text('(numerator = 0, the expression is 0)') : text('(denominator = 0, not allowed)')}`);
-  void critTex;
   steps.push({
-    title: 'The critical values', note: 'The expression can only change sign where the numerator is 0 or the denominator is 0.',
+    title: 'The critical values', link: 'A factor changes sign only where it is zero.', note: 'So the expression can only change sign where the numerator is 0 or the denominator is 0.',
     blocks: [sa.crit.length ? lines(critLines) : text('There are no real critical values, so the expression has the same sign for every x.')], text: `critical values ${sa.crit.map((c) => c.s).join(', ') || 'none'}`,
   });
   const line = v.method === 'line';
@@ -188,6 +246,7 @@ async function ineq(v) {
     chart = await buildChart(sa, g, op);
     steps.push({
       title: 'Sign chart on the number line',
+      link: 'Between two neighbouring critical values no factor changes sign.',
       note: 'Mark the critical values on a number line. For each factor write + or − in every interval (0 where the factor is 0, ✕ where the denominator is 0). Multiply the signs down each column to get the sign of the whole expression.',
       blocks: [], text: sa.pieces.map((p) => (p.sg > 0 ? '+' : '-')).join(' '),
       widget: (w) => numberLine(w, chart, { factors: true, solution: false }),
@@ -200,7 +259,7 @@ async function ineq(v) {
       rows.push(`${lo} < x < ${hi}${BS}quad &${BS}text{try } x = ${await texOf(p.tp)}:${BS}quad g = ${await texOf(p.val)}${BS}quad ${sgn}`);
     }
     steps.push({
-      title: 'Test a value in each interval', note: 'Choose any x inside each interval and look only at the sign of the result.',
+      title: 'Test a value in each interval', link: 'Between two neighbouring critical values the sign cannot change, so one test value speaks for the whole interval.', note: 'Choose any x inside each interval and look only at the sign of the result.',
       blocks: [`${BS}begin{aligned}${rows.map((x) => x.replace('&', '&')).join(` ${BS}${BS} `)}${BS}end{aligned}`], text: sa.pieces.map((p) => (p.sg > 0 ? '+' : '-')).join(' '),
     });
   }
@@ -209,10 +268,11 @@ async function ineq(v) {
   if (op === '<=' || op === '>=') edgeNote.push('Zeros of the numerator are included because the inequality allows equality.');
   if (sa.poles.length) edgeNote.push('Values that make the denominator 0 are never included.');
   steps.push({
-    title: `Choose the intervals where the expression is ${opWord[op]}`, note: edgeNote.join(' '),
+    title: `Choose the intervals where the expression is ${opWord[op]}`, link: `The inequality asks where the expression is ${opWord[op]}.`, note: edgeNote.join(' '),
     blocks: [`x ${BS}in ${color(GREEN, setT)}`], text: `x in ${sa.set.map((iv) => `${iv.loC ? '[' : '('}${iv.loT},${iv.hiT}${iv.hiC ? ']' : ')'}`).join(' U ') || 'empty'}`,
     ...(line ? { widget: (w) => numberLine(w, chart, { factors: false, solution: true }) } : {}),
   });
+  steps.push(await signGraph(sa, g, op));
   // check the original inequality at the test points and at the end points
   let ok = true;
   const probes = [...sa.pieces.map((p) => p.tp), ...sa.crit.map((c) => c.s)];
@@ -223,7 +283,7 @@ async function ineq(v) {
     const truth = op === '<' ? lhs < rhs - 1e-9 : op === '>' ? lhs > rhs + 1e-9 : op === '<=' ? lhs <= rhs + 1e-9 : lhs >= rhs - 1e-9;
     if (truth !== member(sa.set, xn)) ok = false;
   }
-  steps.push({ title: 'Check', note: 'The original inequality is tested at one value in every interval and at every critical value.', blocks: [ok ? `${text('The solution set agrees with the original inequality ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: ok ? 'check ok' : 'check failed' });
+  steps.push({ title: 'Check', link: 'Test the answer against the inequality as it was first written.', note: 'The original inequality is tested at one value in every interval and at every critical value.', blocks: [ok ? `${text('The solution set agrees with the original inequality ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: ok ? 'check ok' : 'check failed' });
   return steps;
 }
 
@@ -475,6 +535,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
+  ['ineq', { q: '(2*x-1)/(x+3) < 1' }], ['ineq', { q: '1/(x-1) > 1/(x+2)' }], ['ineq', { q: '(x-1)/(x^2+1) >= 0' }],
   ['ineq', { q: '(x+1)/(x-2) >= 3' }], ['ineq', { q: 'x^2 - x - 6 < 0' }], ['ineq', { q: 'x^3 - 4*x > 0' }], ['ineq', { q: '1/x <= 2' }], ['ineq', { q: 'x^2 + 1 > 0' }], ['ineq', { q: '(x+1)/(x-2) >= 3', method: 'line' }], ['ineq', { q: '-2*x^2 + 2 > 0', method: 'line' }], ['ineq', { q: 'x^3 - 4*x > 0', method: 'line' }], ['ineq', { q: 'x^2 + 1 > 0', method: 'line' }],
   ['modulus', { q: 'abs(2*x-1)=x+3' }], ['modulus', { q: 'abs(x-2)<3' }], ['modulus', { q: 'abs(x+1)>=2*x-3' }], ['modulus', { q: 'abs(x)=-2' }], ['modulus', { q: 'abs(x-2)<3', method: 'line' }], ['modulus', { q: 'abs(x+1)>=2*x-3', method: 'line' }], ['modulus', { q: 'abs(2*x-1)=x+3', method: 'line' }], ['modulus', { q: 'abs(x^2-4)>3', method: 'line' }], ['modulus', { q: 'abs(x)=-2', method: 'line' }],
   ['explog', { q: '2^(2*x)-5*2^x+4=0' }], ['explog', { q: '3^(x+1)=7' }], ['explog', { q: 'exp(2*x)=5' }],
