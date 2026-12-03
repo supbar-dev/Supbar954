@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-03)
+
+- "To history" is removed from the step wizards and the matrix tools.
+- A fraction of pi is written as one fraction (2π/3).
+- Complex numbers: "arg z" is typeset properly.
+- Remainder theorem with ≥ or ≤: the answer is written as ranges such as x ≤ -2, not "x < -2 or x = -2".
+
 ## [0.53.0] - 2026-12-03
 
 ### Added (2026-12-03): formula pages

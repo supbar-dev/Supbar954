@@ -3,7 +3,7 @@
 // det A by expansion along row 1 and A^-1 = adj A / det A.
 // Entries may be numbers or expressions with letters; the arithmetic is done by the CAS (Giac).
 //
-//   createAdjoint(box, { onDone(items), onClose() }) -> { open(), close(), isOpen(), key(token) }
+//   createAdjoint(box, { onClose() }) -> { open(), close(), isOpen(), key(token) }
 import katex from 'katex';
 import { giac } from './engine.js';
 import { norm, texOf } from './rowopsym.js';
@@ -104,7 +104,7 @@ async function buildSteps(A) {
 }
 
 // ---- dialog -----------------------------------------------------------------------------
-export function createAdjoint(box, { onDone, onClose = () => {} }) {
+export function createAdjoint(box, { onClose = () => {} }) {
   let stage = null;                  // 'entry' | 'steps'
   let size = 3, cells = [], steps = [], at = 0, working = false;
 
@@ -178,18 +178,11 @@ export function createAdjoint(box, { onDone, onClose = () => {} }) {
       btn('Show all', () => { at = steps.length - 1; drawSteps(); }),
       btn('Restart', () => { at = 0; drawSteps(); }),
       btn('Edit matrix', drawEntry),
-      btn('Send to history', send, 'wok'), btn('Close', close, 'wno'),
+      btn('Close', close, 'wno'),
     );
     box.append(foot);
   }
   const next = () => { if (at < steps.length - 1) { at++; drawSteps(); } };
-
-  function send() {
-    // one history line per step up to the one being shown
-    const items = steps.slice(0, at + 1).map((st, i) => ({ input: i === 0 ? 'Adjoint of A' : st.title, text: st.text, tex: st.tex }));
-    close();
-    onDone(items);
-  }
 
   function open() { size = Math.min(3, maxN()); cells = []; drawEntry(); }
   function close() { const was = stage !== null; box.hidden = true; box.innerHTML = ''; stage = null; cells = []; if (was) onClose(); }

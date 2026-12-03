@@ -3,7 +3,7 @@
 // every step. "Next step" proposes the Gauss-Jordan step; the whole working can be sent to
 // the history. Arithmetic is exact (BigInt fractions), so the working stays in fractions.
 //
-//   createRowOps(box, { onDone(items), onClose() }) -> { open(), close(), isOpen(), key(token) }
+//   createRowOps(box, { onClose() }) -> { open(), close(), isOpen(), key(token) }
 import katex from 'katex';
 import { getWizardLimits } from './wizard.js';
 import { noKeyboard } from './touch.js';
@@ -179,7 +179,7 @@ function status(mat, aug) {
 }
 
 // ---- dialog ----------------------------------------------------------------------
-export function createRowOps(box, { onDone, onClose = () => {} }) {
+export function createRowOps(box, { onClose = () => {} }) {
   box.hidden = true;
   let stage = null;         // 'entry' | 'steps'
   let rows = 3, cols = 4, aug = true, cells = [];
@@ -320,7 +320,7 @@ export function createRowOps(box, { onDone, onClose = () => {} }) {
       btn('Next step ▸', autoStep), btn('Auto → reduced', autoAll),
       btn('Undo', undo), btn('Edit matrix', drawEntry),
       btn('New random', () => { const nr = mat.length; const s = randomSystem(nr, Math.max(1, Math.min(mat[0].length - (aug ? 1 : 0), maxR()))); aug = true; mat = s; log = [{ label: 'Augmented matrix', mat }]; drawSteps(); }),
-      btn('Send to history', send, 'wok'), btn('Close', close, 'wno'),
+      btn('Close', close, 'wno'),
     );
     box.append(foot);
   }
@@ -348,11 +348,6 @@ export function createRowOps(box, { onDone, onClose = () => {} }) {
   function undo() {
     if (log.length > 1) { log.pop(); mat = log[log.length - 1].mat; }
     drawSteps();
-  }
-  function send() {
-    const items = log.map((s) => ({ input: s.label, text: matGiac(s.mat), tex: matTex(s.mat, aug) }));
-    close();
-    onDone(items);
   }
 
   function open() {

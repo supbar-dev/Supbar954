@@ -6,9 +6,9 @@
 //     build: async (values, h) => [ { title, note?, blocks: [latex...], text, tex } ... ] }
 //
 // The dialog asks for the fields, runs build(), then shows one step at a time (Back / Next / Show all /
-// Restart / Edit / Send to history). It shares the #rowops frame with the matrix wizards.
+// Restart / Edit). It shares the #rowops frame with the matrix wizards.
 //
-//   createStepWiz(box, { onDone(items), onClose() }) -> { open(spec), close(), isOpen(), key(token) }
+//   createStepWiz(box, { onClose() }) -> { open(spec), close(), isOpen(), key(token) }
 import { withLinks } from './wiz/links.js';
 import { PAINT, paintSteps } from './wiz/paint.js';
 import katex from 'katex';
@@ -20,7 +20,7 @@ import { splitTop } from './wiz/common.js';
 
 const BS = String.fromCharCode(92);
 
-export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, docked = () => false, onStage = () => {}, zoom = () => {} }) {
+export function createStepWiz(box, { onClose = () => {}, dock = null, docked = () => false, onStage = () => {}, zoom = () => {} }) {
   let stage = null;               // 'entry' | 'steps'
   let spec = null, values = {}, steps = [], at = 0, working = false;
   let host = box;                 // where the current stage is drawn: the dialog, or (wide layout) the dock above the keys
@@ -299,7 +299,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       btn('Restart', () => { at = 0; drawSteps(); }),
       btn('Edit', drawEntry),
       ...(at === steps.length - 1 ? [btn('Save PDF', exportSheet)] : []),
-      btn('Send to history', send, 'wok'), btn('Close', close, 'wno'),
+      btn('Close', close, 'wno'),
     );
     return foot;
   };
@@ -584,12 +584,6 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
     onStage('steps', spec);
   }
 
-  function send() {
-    const items = steps.slice(0, at + 1).map((st, i) => ({ input: i === 0 ? spec.title : st.title, text: st.text ?? '', tex: st.tex ?? st.blocks.join(' ') }));
-    close();
-    onDone(items);
-  }
-
   function open(s, pre = {}) { box.classList.remove('leaving'); if (dock) dock.classList.remove('leaving'); spec = s; exIdx = 0; preset = pre; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
   function close() {
     endExport();
@@ -622,7 +616,7 @@ export function createStepWiz(box, { onDone, onClose = () => {}, dock = null, do
       if (a === 'start') { if (stage === 'entry' && !working) start(); return true; }
       if (a === 'board') { if (spec && spec.board !== false) setBoard(!boardOn); return true; }
       if (a === 'present') { if (stage === 'steps') present(!presenting); else if (stage === 'entry') note('Press Start first, then Present.'); return true; }
-      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; drawSteps(); } } else if (a === 'all') { at = steps.length - 1; drawSteps(); } else if (a === 'restart') { at = 0; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'send') send(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
+      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; drawSteps(); } } else if (a === 'all') { at = steps.length - 1; drawSteps(); } else if (a === 'restart') { at = 0; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
       return true;
     }
     if (tok === 'ESC' || tok === 'MENU' || tok === 'VCALC' || tok === 'VGRAPH') { close(); return true; }

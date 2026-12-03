@@ -115,6 +115,16 @@ function list(n, ctx) {
   if (ctx.vector && isScalarList(n)) return `${BS}begin{pmatrix}${n.items.map((x) => pr(x)).join(` ${BS}${BS} `)}${BS}end{pmatrix}`;
   return `${BS}left[${n.items.map((x) => pr(x)).join(', ')}${BS}right]`;
 }
+/** (p/q)*pi is written p pi / q, the way it is done by hand */
+function piFraction(l, r) {
+  const f = strip(l);
+  if (!(r.t === 'id' && r.v === 'pi' && f.t === 'bin' && f.op === '/')) return null;
+  let top = strip(f.l), sign = '';
+  if (top.t === 'neg') { sign = '-'; top = strip(top.x); }
+  const den = strip(f.r);
+  if (top.t !== 'num' || den.t !== 'num') return null;
+  return `${sign}${BS}frac{${top.v === '1' ? '' : top.v}${BS}pi}{${den.v}}`;
+}
 function bin(n) {
   const L = (x) => pr(x), op = n.op;
   if (op === '/') return `${BS}frac{${pr(strip(n.l))}}{${pr(strip(n.r))}}`;
@@ -125,6 +135,8 @@ function bin(n) {
   }
   if (op === '*') {
     const l = n.l, r = n.r;
+    const frac = piFraction(l, r);
+    if (frac) return frac;
     const rTerm = r.t === 'id' || r.t === 'call' || r.t === 'paren' || (r.t === 'bin' && r.op === '^' && r.l.t !== 'num');
     if (rTerm && (l.t === 'num' || l.t === 'id' || l.t === 'paren' || l.t === 'call')) return `${L(l)}${l.t === 'call' || l.t === 'id' && r.t !== 'paren' && l.v && l.v.length > 1 ? `${BS},` : ''}${L(r)}`;
     return `${L(l)}${BS}cdot ${L(r)}`;

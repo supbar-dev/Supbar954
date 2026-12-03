@@ -3,7 +3,7 @@
 // result of e.g. R3 -> R3 - (k+1)R1 comes back simplified. rowops.js (numbers only, exact fractions)
 // is left untouched.
 //
-//   createRowOpsSym(box, { onDone(items), onClose() }) -> { open(), close(), isOpen(), key(token) }
+//   createRowOpsSym(box, { onClose() }) -> { open(), close(), isOpen(), key(token) }
 //
 // Next step / Auto proposes Gauss-Jordan steps. A pivot that is an expression (not a number) is
 // assumed to be non-zero; the assumption is listed under the matrix.
@@ -44,6 +44,9 @@ export async function texOf(e) {
       // Giac prints a number as "exact=decimal" (13/19=0.684...): keep the exact part
       const m = s.match(/^(.*)=\s*-?[0-9]*[.][0-9]+(?:e[+-]?[0-9]+)?$/);
       t = m && !m[1].includes('=') ? m[1] : s;
+      t = t.replace(/\\frac\{(-?)(\d+)\}\{(\d+)\}\s*\\cdot\s*\\pi(?!\s*[A-Za-z^])/g, (_, sign, p, q) => `${sign}\\frac{${p === '1' ? '' : p}\\pi}{${q}}`);   // (2/3)·π -> 2π/3
+      t = t.replace(/(\d+)\s*\\cdot\s*\\frac\{\\pi\s*\}\{(\d+)\}/g, '\\frac{$1\\pi}{$2}');
+      t = t.replace(/(\d)\s*\\cdot\s*\\pi(?![A-Za-z])/g, '$1\\pi');
       t = t.replace(/\\\^/g, '^');                        // Giac writes sin(x)^2 as \sin\^{2}x: "\^" is an accent in LaTeX, "^" is the power
     }
   } catch { /* keep plain text */ }
@@ -128,7 +131,7 @@ function status(mat, aug, assumed) {
 }
 
 // ---- dialog ---------------------------------------------------------------------------
-export function createRowOpsSym(box, { onDone, onClose = () => {} }) {
+export function createRowOpsSym(box, { onClose = () => {} }) {
   let stage = null;                 // 'entry' | 'steps'
   let rows = 3, cols = 4, aug = true, cells = [];
   let mat = null, log = [], assumed = [], working = false;
@@ -267,7 +270,7 @@ export function createRowOpsSym(box, { onDone, onClose = () => {} }) {
     foot.append(
       btn('Next step ▸', autoStep), btn('Auto → reduced', autoAll),
       btn('Undo', undo), btn('Edit matrix', drawEntry),
-      btn('Send to history', send, 'wok'), btn('Close', close, 'wno'),
+      btn('Close', close, 'wno'),
     );
     box.append(foot);
   }
@@ -308,11 +311,6 @@ export function createRowOpsSym(box, { onDone, onClose = () => {} }) {
       if (gone.assume && !log.some((s) => s.assume === gone.assume)) assumed = assumed.filter((a) => a !== gone.assume);
     }
     await drawSteps();
-  }
-  function send() {
-    const items = log.map((s) => ({ input: s.label, text: `[${s.mat.map((r) => `[${r.join(',')}]`).join(',')}]`, tex: matTex(s.mat, s.tex) }));
-    close();
-    onDone(items);
   }
 
   function open() { rows = Math.min(3, maxR()); cols = Math.min(aug ? 4 : 3, maxC()); cells = []; drawEntry(); }

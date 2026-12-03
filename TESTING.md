@@ -13,9 +13,8 @@ Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). Tap o
 
 ## 3. What to look at in every wizard
 1. The form opens above the keys (landscape) or in the big area (portrait) and the keypad shows only the keys that wizard needs.
-2. Tap **Example**, then **Start**. The steps open in the large area; the keypad turns into Back / Next / Show all / Restart / Edit values / To history / Close.
+2. Tap **Example**, then **Start**. The steps open in the large area; the keypad turns into Back / Next / Show all / Restart / Edit values / Close.
 3. In the step list (landscape) tap a step to jump.
-4. **To history** puts the working into the calculator history.
 5. Nothing should need the iPad's own keyboard: the keypad is the only way to type (tell me if the iPad keyboard appears).
 6. **Class panel > A− / A+** makes the steps bigger (projector).
 

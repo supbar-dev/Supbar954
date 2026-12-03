@@ -750,7 +750,6 @@ body.present #rowops:not([hidden]){animation:fadeIn .2s ease}
 #wizpad.steps .wk.sk-restart{background:linear-gradient(#f2b542,#d98c12);color:#2a1800;text-shadow:none;box-shadow:0 3px 0 #96600a,inset 0 1px 0 #ffffff66}
 #wizpad.steps .wk.sk-restart:active{color:#2a1800}
 #wizpad.steps .wk.sk-edit{background:linear-gradient(#a07cf0,#7a52d6);box-shadow:0 3px 0 #4f309a,inset 0 1px 0 #ffffff55}
-#wizpad.steps .wk.sk-send{background:linear-gradient(#52c26a,#2e9a47);box-shadow:0 3px 0 #1c662e,inset 0 1px 0 #ffffff55}
 #wizpad.steps .wk.sk-present{background:linear-gradient(#ee6aa8,#c93c80);box-shadow:0 3px 0 #8a2257,inset 0 1px 0 #ffffff55}
 #wizpad.steps .wk.sk-board{background:linear-gradient(#4fb0e8,#2a85c0);box-shadow:0 3px 0 #1a5a85,inset 0 1px 0 #ffffff55}
 #wizpad.steps .wk.sk-close{background:linear-gradient(#e8665f,#c23a34);box-shadow:0 3px 0 #86221e,inset 0 1px 0 #ffffff55}

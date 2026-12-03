@@ -51,20 +51,16 @@ try { if (localStorage.getItem('cas-wizard') === 'off') wizardOn = false; } catc
 setWizardLimits({ maxVec: 3, maxMat: 3 });
 const wiz = createWizard($('wiz'), { onSubmit: (text) => runInput(text), onClose: () => { target = entry; } });
 const rowops = createRowOps($('rowops'), {
-  onDone: (rows) => { items.push(...rows.map((r) => ({ ...r, kind: 'step' }))); lastAns = rows[rows.length - 1].text; render(); },
   onClose: () => { target = entry; },
 });
 // same dialog frame, algebraic entries (letters allowed) - the numbers-only wizard above stays as it is
 const rowopsSym = createRowOpsSym($('rowops'), {
-  onDone: (rows) => { items.push(...rows.map((r) => ({ ...r, kind: 'step' }))); lastAns = rows[rows.length - 1].text; render(); },
   onClose: () => { target = entry; },
 });
 const adjoint = createAdjoint($('rowops'), {
-  onDone: (rows) => { items.push(...rows.map((r) => ({ ...r, kind: 'step' }))); lastAns = rows[rows.length - 1].text; render(); },
   onClose: () => { target = entry; },
 });
 const determinant = createDeterminant($('rowops'), {
-  onDone: (rows) => { items.push(...rows.map((r) => ({ ...r, kind: 'step' }))); lastAns = rows[rows.length - 1].text; render(); },
   onClose: () => { target = entry; },
 });
 // Wizard keypad: on a wide screen the entry form is docked above the keys (#wizdock) and the keys shrink to what
@@ -97,7 +93,6 @@ function onWizStage(stage) {
   updWizOpen();
 }
 const stepwiz = createStepWiz($('rowops'), {
-  onDone: (rows) => { items.push(...rows.map((r) => ({ ...r, kind: 'step' }))); lastAns = rows[rows.length - 1].text; render(); },
   onClose: () => { target = entry; },
   dock: $('wizdock'), docked: () => LANDSCAPE.matches, onStage: onWizStage, zoom: (d) => zoomBy(d),
 });

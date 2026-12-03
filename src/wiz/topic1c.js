@@ -234,6 +234,22 @@ async function induction(v) {
 // =====================================================================================================================
 // 3. Unknown constants from the remainder / factor theorem
 // =====================================================================================================================
+/** f(x) >= 0 (or <= 0): every root belongs to the answer, so neighbouring pieces join up.  holds[i] = true if interval i qualifies */
+function closedRanges(roots, holds) {
+  if (!roots.length) return holds[0] ? [`${BS}text{all } x`] : [];
+  const le = `${BS}le`, ge = `${BS}ge`;
+  const parts = [];
+  let from = holds[0] ? null : 0;                      // index of the root where the current range starts (null: no lower end)
+  for (let j = 0; j < roots.length; j++) {
+    if (from === undefined) from = j;
+    if (holds[j + 1]) continue;                        // the next interval joins on
+    const to = roots[j].s;
+    parts.push(from === null ? `x ${le} ${to}` : from === j ? `x = ${to}` : `${roots[from].s} ${le} x ${le} ${to}`);
+    from = undefined;
+  }
+  if (from !== undefined) parts.push(from === null ? `${BS}text{all } x` : `x ${ge} ${roots[from].s}`);
+  return parts;
+}
 async function remUnknown(v) {
   const f = await norm(E(v.f));
   const names = [...new Set((f.match(/(?<![A-Za-z_])[A-Za-z](?![A-Za-z_(])/g) || []).filter((c) => c !== 'x' && c !== 'e' && c !== 'i'))];
@@ -311,9 +327,8 @@ async function remUnknown(v) {
         info.push([await (async () => lab)(), r4(t), s > 0 ? '+' : '-']);
         if (ok(s)) good.push(lab);
       }
-      const touch = (cmp === 'ge' || cmp === 'le') ? roots.map((q) => `x = ${q.s}`) : [];
       const tb = `${BS}begin{array}{ccc}${text('interval')} & ${text('test x')} & ${text('sign of')} f(x) ${BS}${BS} ${BS}hline ${info.map((q) => `${q[0]} & ${q[1]} & ${q[2]}`).join(` ${BS}${BS} `)}${BS}end{array}`;
-      const ans = good.concat(touch);
+      const ans = cmp === 'ge' || cmp === 'le' ? closedRanges(roots, info.map((q) => ok(q[2] === '+' ? 1 : -1))) : good;
       steps.push({
         title: `Solve f(x) ${sym === BS + 'ge' ? '≥' : sym === BS + 'le' ? '≤' : sym} 0`, link: 'The sign of f only changes at a root: test one point in each interval',
         note: 'Between two neighbouring roots f(x) keeps one sign. Pick a test value in each interval and see whether f is positive or negative there.',

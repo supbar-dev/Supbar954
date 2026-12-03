@@ -4,7 +4,7 @@
 // each term a_ij * C_ij is worked out with its minor, then the terms are added.
 // Entries may be numbers or expressions with letters; arithmetic is done by the CAS (Giac).
 //
-//   createDeterminant(box, { onDone(items), onClose() }) -> { open(), close(), isOpen(), key(token) }
+//   createDeterminant(box, { onClose() }) -> { open(), close(), isOpen(), key(token) }
 import katex from 'katex';
 import { norm, texOf } from './rowopsym.js';
 import { getWizardLimits } from './wizard.js';
@@ -164,7 +164,7 @@ async function buildSteps(A, choice, method) {
 }
 
 // ---- dialog -------------------------------------------------------------------------------
-export function createDeterminant(box, { onDone, onClose = () => {} }) {
+export function createDeterminant(box, { onClose = () => {} }) {
   let stage = null;
   let size = 3, cells = [], steps = [], at = 0, working = false, along = 'best', method = 'sarrus';
 
@@ -259,17 +259,11 @@ export function createDeterminant(box, { onDone, onClose = () => {} }) {
       btn('Show all', () => { at = steps.length - 1; drawSteps(); }),
       btn('Restart', () => { at = 0; drawSteps(); }),
       btn('Edit matrix', drawEntry),
-      btn('Send to history', send, 'wok'), btn('Close', close, 'wno'),
+      btn('Close', close, 'wno'),
     );
     box.append(foot);
   }
   const next = () => { if (at < steps.length - 1) { at++; drawSteps(); } };
-
-  function send() {
-    const items = steps.slice(0, at + 1).map((st, i) => ({ input: i === 0 ? 'Determinant of A' : st.title, text: st.text, tex: st.tex }));
-    close();
-    onDone(items);
-  }
 
   function open() { size = Math.min(3, maxN()); cells = []; drawEntry(); }
   function close() { const was = stage !== null; box.hidden = true; box.innerHTML = ''; stage = null; cells = []; if (was) onClose(); }

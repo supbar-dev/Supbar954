@@ -76,7 +76,7 @@ async function polarSteps(z, steps, label = 'z') {
   const ref = await inRadians(async () => norm(`atan(abs((${b})/(${a})))`).catch(() => 'pi/2'));
   steps.push({
     title: `The argument  arg ${label}`, note: 'Draw the number first: the quadrant decides which angle is right. arg lies in (−π, π].',
-    blocks: [`${BS}text{${label} lies on ${quad}.}`, aN !== 0 && bN !== 0 ? `${BS}alpha = ${BS}tan^{-1}${BS}left|${BS}frac{b}{a}${BS}right| = ${BS}tan^{-1}${BS}left|${BS}frac{${bT}}{${aT}}${BS}right| = ${await texOf(ref)}` : ' ', `${BS}theta = arg ${label} = ${color(GREEN, thT)} = ${fix(thN, 4)}${BS}text{ rad} = ${fix((thN * 180) / Math.PI, 2)}^{${BS}circ}`].filter((x) => x.trim()), text: `theta=${th}`,
+    blocks: [`${BS}text{${label} lies on ${quad}.}`, aN !== 0 && bN !== 0 ? `${BS}alpha = ${BS}tan^{-1}${BS}left|${BS}frac{b}{a}${BS}right| = ${BS}tan^{-1}${BS}left|${BS}frac{${bT}}{${aT}}${BS}right| = ${await texOf(ref)}` : ' ', `${BS}theta = ${BS}arg ${label} = ${color(GREEN, thT)} = ${fix(thN, 4)}${BS}text{ rad} = ${fix((thN * 180) / Math.PI, 2)}^{${BS}circ}`].filter((x) => x.trim()), text: `theta=${th}`,
   });
   steps.push({
     title: 'Modulus-argument (polar) form', note: 'r(cos θ + i sin θ), written shortly as r cis θ.',
