@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (2026-12-04)
+- Save PDF preview: a **Question sheet** button gives the question and ruled working space, with no working or answers. The instruction line can be retyped and any line of data removed before saving.
+
+### Changed (2026-12-04)
+- Calculator: `solve` with no real answer says "no real roots" (it showed `[]` or "no solution"); `csolve` gives the complex roots. Both also work without naming the variable (x).
+- Present mode: the footer button reads **Reveal** while the working is blurred and **Next step** otherwise. Two-column pages no longer need a first press that shows nothing.
+
 ## [0.57.2] - 2026-12-03
 
 ### Changed (2026-12-03): teacher review

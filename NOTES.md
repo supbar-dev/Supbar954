@@ -46,6 +46,15 @@ User's decision: test with the compiled Windows app first; the browser version l
 - Credits page: `src/credits.js`, chip in the top bar. Shows the name "Supbar".
 - The app can be driven for tests by starting the exe with `--remote-debugging-port=9333` and using CDP from node.
 
+## Update 2026-12-04: v0.58.0 (read with the handover below)
+
+- Question sheet in the Save PDF preview (`questionSheet` in stepwiz.js). It prints the data from the entry form, not a worded question: the teacher can retype the instruction and remove lines. No diagram on it.
+- `solve` says "no real roots"; `csolve` gives the complex roots (this answers the open question below).
+- Present footer: Reveal / Next step.
+- `Teacher Suggestions.md` has now been read. Still open: examples described by teaching purpose, prompts tied to each decision, follow-up questions, saved lesson sets, formula conditions.
+- Seen, not changed: the quadratic working writes x - (-5)/2 where x - 5/2 is expected.
+- Tested in a copy of the Windows app (CDP): examples run not repeated; `/tests.html` 121 ok, `/wizards.html` 447 ok.
+
 ## HANDOVER: start here (2026-12-04)
 
 **State.** v0.57.2, released, built (`release/Supbar954-win32-x64/Supbar954.exe`) and pushed to the private repo; nothing deployed. Last runs: examples 863 run, 0 failed; `/wizards.html` 447 ok, 0 failed. The MIS notes in the examples run (partial #4/#10, limit #6, deadvice #2-4) are equivalent forms.

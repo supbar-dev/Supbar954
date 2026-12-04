@@ -26,6 +26,7 @@ const BS = String.fromCharCode(92);
 export function createStepWiz(box, { onClose = () => {}, dock = null, docked = () => false, onStage = () => {}, zoom = () => {} }) {
   let stage = null;               // 'entry' | 'steps'
   let spec = null, values = {}, steps = [], at = 0, working = false;
+  let given = [];                  // the question as entered, kept for the question sheet
   let host = box;                 // where the current stage is drawn: the dialog, or (wide layout) the dock above the keys
   let matCells = {}, matDims = {};  // matrix fields: cell contents and sizes, kept while editing
   let latexVals = {};              // what the natural-input boxes hold (LaTeX), kept while editing
@@ -250,6 +251,21 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     return v;
   };
 
+  /** the data as entered, for the question sheet: [{ label, tex } | { label, text }] */
+  const givenNow = () => spec.fields.flatMap((f) => {
+    const inp = host.querySelector(`[data-key="${f.key}"]`);
+    if (!inp || !values[f.key]) return [];
+    const label = f.label.replace(/\s{2,}\(.*\)\s*$/, '');
+    if (f.type === 'select') return [{ label, text: inp.selectedOptions[0]?.textContent || values[f.key] }];
+    if (f.type === 'matrix') {
+      const { r, c } = matDims[f.key], cells = matCells[f.key];
+      const cell = (v = '') => (v.startsWith('@') ? v.slice(1) : v) || '0';
+      const rows = Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => cell(cells[`${i},${j}`])).join(' & '));
+      return [{ label, tex: `${BS}begin{bmatrix}${rows.join(` ${BS}${BS} `)}${BS}end{bmatrix}` }];
+    }
+    return [{ label, tex: latexVals[f.key] }];
+  });
+
   async function start() {
     ranExample = exShown && exShown.spec === spec && exShown.boxes === boxText() ? exShown.no : null;
     try { values = read(); } catch (e) { note('Could not read that: ' + String(e.message || e).slice(0, 100)); return; }
@@ -266,6 +282,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
         built[0].note = [built[0].note, 'Angles here are in radians, whatever the Deg / Rad button says.'].filter(Boolean).join(' ');
       }
       steps = paintSteps(withLinks(built), PAINT[spec.id]);
+      given = givenNow();
       allShown = false;
       at = 0;
       drawSteps();
@@ -509,15 +526,48 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     document.body.append(box);
     box.hidden = false; box.innerHTML = '';
     const bar = el('div', 'xbar');
+    let questionOnly = false;
     const tool = (label, fn, cls) => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
     bar.append(tool('\u2399  Save as PDF', () => (window.desktop ? window.desktop.savePdf(document.title) : window.print()), 'xsave'), tool('\u2190  Back to the wizard', endExport, 'xback'),
+      tool('Question sheet', (e) => {
+        questionOnly = !questionOnly;
+        e.target.textContent = questionOnly ? 'Worked solution' : 'Question sheet';
+        body.hidden = questionOnly; sheet.hidden = !questionOnly;
+        document.title = name + (questionOnly ? ' - question' : '');
+        window.scrollTo(0, 0);
+      }, 'xkind'),
       el('span', 'xhint', window.desktop ? 'Choose where to keep the file; it opens when saved.' : 'In the print window choose \u201cSave as PDF\u201d. On iPad, pinch out on the preview and share it.'));
     const head = el('div', 'xhead');
     head.append(el('strong', '', heading().replace('  \u00b7  step by step', '')), el('span', '', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })));
     const body = el('div', 'wform pbody board');
-    box.append(bar, head, body);
+    const name = document.title, sheet = questionSheet();
+    box.append(bar, head, body, sheet);
     cardsInto(body, false);
     window.scrollTo(0, 0);
+  }
+  /** the question and room to work it: nothing from the solution. The wording can be changed and lines removed before saving. */
+  function questionSheet() {
+    const sheet = el('div', 'qsheet');
+    sheet.hidden = true;
+    sheet.append(el('div', 'qname', 'Name: ______________________________     Class: ______________'));
+    const ask = el('div', 'qask', `${spec.title}. Show your working.`);
+    ask.contentEditable = 'plaintext-only';
+    sheet.append(ask);
+    for (const g of given) {
+      const row = el('div', 'qgiven');
+      const val = el('span', 'qval');
+      if (g.tex) try { katex.render(noDot(`${BS}displaystyle ${g.tex}`), val, { throwOnError: true }); } catch { val.textContent = g.tex; }
+      else val.textContent = g.text;
+      const drop = el('button', 'qdrop', '✕');
+      drop.type = 'button'; drop.title = 'Leave this off the sheet';
+      drop.addEventListener('click', () => row.remove());
+      row.append(el('span', 'qlab', g.label), val, drop);
+      sheet.append(row);
+    }
+    const lines = el('div', 'qlines');
+    for (let i = 0; i < 18; i++) lines.append(el('div'));
+    sheet.append(lines);
+    return sheet;
   }
   function endExport() {
     if (!exporting) return;
@@ -568,6 +618,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     head.append(bar); box.append(head);
     const body = el('div', 'wform pbody');
     const hidden = cardsInto(body, true);
+    if (!hidden) revealed = true;        // nothing is blurred (two-column steps): the next press moves on
     body.addEventListener('click', (e) => { if (!e.target.closest('.wwidget, button')) next(); });   // tap anywhere for the next step
     box.append(body);
     const foot = el('div', 'wfoot rfoot pfoot');
@@ -575,7 +626,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       btn('◂ Back', () => { if (at > 0) { at--; allShown = false; drawSteps(); } }),
       el('span', 'pcount', `Step ${at + 1} of ${steps.length}${hidden ? '  ·  tap the blurred working to reveal it' : ''}`),
       btn('Show all', () => { at = steps.length - 1; revealed = true; allShown = true; drawSteps(); }),
-      btn(at >= steps.length - 1 && revealed ? 'Done ✓' : 'Next ▸', next, 'wok'),
+      btn(hidden ? 'Reveal' : at >= steps.length - 1 ? 'Done ✓' : 'Next step ▸', next, 'wok'),
     );
     box.append(foot);
     body.scrollTop = body.scrollHeight;

@@ -234,11 +234,17 @@ function formatSolutions(expr, out) {
   const m = expr.match(/^c?solve[(](.*)[)]$/);
   if (!m || !/^(list)?[[]/.test(out)) return null;
   const args = splitTop(m[1]);
-  if (args.length < 2) return null;
   const body = out.slice(out.indexOf('[') + 1, -1); // inside list[ ... ]
   const items = body.trim() ? splitTop(body) : [];
-  if (!items.length) return { text: 'no solution', tex: BS + 'text{no solution}' };
-  const vars = args[1].startsWith('[') ? splitTop(args[1].slice(1, -1)) : [args[1]];
+  // with no second argument Giac solves for x
+  const second = args[1] ?? 'x';
+  const vars = second.startsWith('[') ? splitTop(second.slice(1, -1)) : [second];
+  if (!items.length) {
+    // solve works over the reals (csolve over the complex numbers); a system or an inequality is not about 'roots'
+    const none = !expr.startsWith('csolve') && vars.length === 1 && !/[<>]/.test(args[0]) ? 'no real roots' : 'no solution';
+    return { text: none, tex: `${BS}text{${none}}` };
+  }
+  if (args.length < 2 && !/(^|[^A-Za-z_])x([^A-Za-z_(]|$)/.test(args[0])) return null;   // solved for some other letter: show as Giac wrote it
   if (vars.length === 1) {
     const v = vars[0];
     return { text: items.map((i) => `${v}=${i}`).join(' or '), tex: '', raw: items.map((val) => ({ v, val })) };
