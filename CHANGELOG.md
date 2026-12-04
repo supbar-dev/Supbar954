@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-04
+
 ### Changed (2026-12-04)
 - Step keys are smaller; Next is greyed out on the last step.
 - Single-column working uses the same text size as the two-column pages (Present mode stays large).
