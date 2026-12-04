@@ -1034,3 +1034,4 @@ body.wiz-dock #wizdock div.wsb{cursor:default;flex:none}
 .wmatrix.aug .wmgrid{border-radius:0;background:linear-gradient(var(--fg),var(--fg)) left top/12px 3px no-repeat,linear-gradient(var(--fg),var(--fg)) left bottom/12px 3px no-repeat,linear-gradient(var(--fg),var(--fg)) right top/12px 3px no-repeat,linear-gradient(var(--fg),var(--fg)) right bottom/12px 3px no-repeat}
 .wmatrix.aug .wmcell.lastcol{position:relative;margin-left:14px;width:calc(100% - 14px) !important;overflow:visible}
 .wmatrix.aug .wmcell.lastcol::after{content:'';position:absolute;left:-12px;top:-4px;bottom:-4px;width:2px;background:var(--fg)}
+#rowops .wmctl .xb.wsize.on{background:var(--c-shift) !important;color:#fff !important}

@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-04)
+- Determinant, Adjoint, Inverse, Solve using the inverse and Cramer's rule accept square matrices only: choose 3 × 3 (the default), 2 × 2 or 4 × 4. The column b follows the size of A.
+- Matrix examples are now mostly 3 × 3, with those first; Matrix arithmetic opens at 3 × 3.
+
 ## [0.62.0] - 2026-12-04
 
 ### Changed (2026-12-04)

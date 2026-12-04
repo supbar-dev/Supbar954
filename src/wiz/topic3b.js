@@ -155,7 +155,7 @@ export const SPECS = {
   matinv: {
     title: 'Inverse by row operations',
     intro: 'Finds A⁻¹ by reducing [A | I] with row operations, one operation per step, then checks A A⁻¹ = I.',
-    fields: [mat('a', 'Matrix A', { rows: 3, cols: 3, hint: 'Choose the size, then type each entry (fractions are fine).' })],
+    fields: [mat('a', 'Matrix A  (square)', { rows: 3, cols: 3, square: true, hint: 'Choose the size, then type each entry (fractions are fine).' })],
     example: { a: '[[2,1,0],[1,3,1],[0,1,4]]' },
     build: matInv,
   },
@@ -164,7 +164,7 @@ export const SPECS = {
     intro: 'Product, sum, difference, scalar multiple or transpose, with the working for every entry.',
     fields: [
       sel('op', 'Operation', [['mul', 'A × B'], ['add', 'A + B'], ['sub', 'A − B'], ['scalar', 'k A'], ['trans', 'Transpose of A']], 'mul'),
-      mat('a', 'Matrix A'), opt(mat('b', 'Matrix B  (leave empty for kA or the transpose)')), opt(expr('k', 'The number k  (for kA only)', '2')),
+      mat('a', 'Matrix A', { rows: 3, cols: 3 }), opt(mat('b', 'Matrix B  (leave empty for kA or the transpose)', { rows: 3, cols: 3 })), opt(expr('k', 'The number k  (for kA only)', '2')),
     ],
     example: { a: '[[1,2],[3,4]]', b: '[[0,1],[1,2]]' },
     build: matOps,
@@ -172,14 +172,14 @@ export const SPECS = {
   matsolve: {
     title: 'Solve a system using the inverse',
     intro: 'Solves AX = b with X = A⁻¹b: determinant, adjoint, inverse, product, and a check.',
-    fields: [mat('a', 'Coefficient matrix A', { rows: 3, cols: 3 }), mat('b', 'Right-hand side b  (a column)', { rows: 3, col: true })],
+    fields: [mat('a', 'Coefficient matrix A  (square)', { rows: 3, cols: 3, square: true }), mat('b', 'Right-hand side b  (a column)', { rows: 3, col: true, rowsFrom: 'a' })],
     example: { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' },
     build: matSolve,
   },
   cramer: {
     title: "Cramer's rule",
     intro: 'Solves AX = b with xᵢ = det Aᵢ / det A, showing each determinant.',
-    fields: [mat('a', 'Coefficient matrix A', { rows: 3, cols: 3 }), mat('b', 'Right-hand side b  (a column)', { rows: 3, col: true })],
+    fields: [mat('a', 'Coefficient matrix A  (square)', { rows: 3, cols: 3, square: true }), mat('b', 'Right-hand side b  (a column)', { rows: 3, col: true, rowsFrom: 'a' })],
     example: { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' },
     build: cramer,
   },

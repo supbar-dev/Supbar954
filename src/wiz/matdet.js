@@ -251,7 +251,7 @@ async function adjoint(v) {
   return steps;
 }
 
-const MATRIX = mat('a', 'Matrix A  (square)', { rows: 3, cols: 3, hint: 'Choose the size, then type each entry. Letters such as k are allowed.' });
+const MATRIX = mat('a', 'Matrix A  (square)', { rows: 3, cols: 3, square: true, hint: 'Choose the size, then type each entry. Letters such as k are allowed.' });
 const ALONG = [['best', 'the row or column with most zeros'], ['row1', 'row 1'], ['row2', 'row 2'], ['row3', 'row 3'], ['row4', 'row 4'], ['col1', 'column 1'], ['col2', 'column 2'], ['col3', 'column 3'], ['col4', 'column 4']];
 
 export const SPECS = {

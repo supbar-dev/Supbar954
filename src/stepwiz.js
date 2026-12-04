@@ -165,6 +165,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   function matrixField(f, inits) {
     const w = el('div', 'wmatrix' + (f.fixed ? ' wvec' : ''));
     const dims = matDims[f.key] || (matDims[f.key] = { r: f.rows || 2, c: f.cols || 2 });
+    if (f.rowsFrom && matDims[f.rowsFrom]) dims.r = matDims[f.rowsFrom].r;
     const saved = matCells[f.key] || (matCells[f.key] = {});
     const ctl = el('div', 'wmctl'), grid = el('div', 'wmgrid');
     const sync = () => { for (const m of grid.querySelectorAll('math-field')) saved[m.dataset.cell] = m.getValue('latex-expanded'); };
@@ -192,11 +193,27 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     };
     const lab = el('span', 'wmsize');
     const label = () => { lab.textContent = f.col ? `${dims.r} rows` : `${dims.r} × ${dims.c}`; };
-    if (!f.fixed) ctl.append(btn('− row', () => resize(-1, 0)), btn('+ row', () => resize(1, 0)));
-    if (!f.col) ctl.append(btn('− col', () => resize(0, -1)), btn('+ col', () => resize(0, 1)));
-    if (!f.fixed) ctl.append(lab);
-    else ctl.hidden = true;
-    label(); build();
+    const setRows = (r) => { sync(); dims.r = r; build(); initAll(); label(); };
+    // a square matrix is chosen by its size, 3 × 3 first; it cannot be made rectangular
+    const sizes = () => ctl.querySelectorAll('.wsize').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === dims.r));
+    const choose = (n) => {
+      sync(); dims.r = dims.c = n; build(); initAll(); label(); sizes();
+      for (const o of host.querySelectorAll(`[data-rows-from="${f.key}"]`)) o._rows(n);
+      grid.querySelector('math-field')?.focus();
+    };
+    if (f.square) {
+      for (const n of [3, 2, 4]) { const b = btn(`${n} × ${n}`, () => choose(n), 'xb wsize'); b.dataset.n = n; ctl.append(b); }
+    } else if (f.rowsFrom) {
+      ctl.append(lab);
+      w.dataset.rowsFrom = f.rowsFrom;
+      w._rows = setRows;
+    } else {
+      if (!f.fixed) ctl.append(btn('− row', () => resize(-1, 0)), btn('+ row', () => resize(1, 0)));
+      if (!f.col) ctl.append(btn('− col', () => resize(0, -1)), btn('+ col', () => resize(0, 1)));
+      if (!f.fixed) ctl.append(lab);
+      else ctl.hidden = true;
+    }
+    label(); build(); sizes();
     w.append(ctl, grid);
     inits.push(initAll);
     w.dataset.matrix = '1';
@@ -224,7 +241,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       dims.r = f.fixed ? f.rows : Math.min(f.max || 4, rows.length); dims.c = f.col ? 1 : Math.min(f.maxCols || f.max || 4, Math.max(...rows.map((r) => r.length)));
       for (const k of Object.keys(saved)) delete saved[k];
       rows.forEach((r, i) => r.forEach((x, j) => { saved[`${i},${j}`] = '@' + x; }));
-      build(); initAll(); label();
+      if (f.square) dims.r = dims.c = Math.max(dims.r, dims.c);
+      build(); initAll(); label(); sizes();
     };
     return w;
   }
