@@ -1035,3 +1035,9 @@ body.wiz-dock #wizdock div.wsb{cursor:default;flex:none}
 .wmatrix.aug .wmcell.lastcol{position:relative;margin-left:14px;width:calc(100% - 14px) !important;overflow:visible}
 .wmatrix.aug .wmcell.lastcol::after{content:'';position:absolute;left:-12px;top:-4px;bottom:-4px;width:2px;background:var(--fg)}
 #rowops .wmctl .xb.wsize.on{background:var(--c-shift) !important;color:#fff !important}
+
+/* matrix entry: narrow columns, numbers centred; A and B may stand side by side */
+.wmatrix:not(.wvec) .wmgrid{align-self:flex-start}
+#rowops .wmatrix .wmcell::part(container),#rowops .wmatrix .wmcell::part(content){justify-content:center;text-align:center}
+#rowops .wpair{display:flex;flex-wrap:wrap;align-items:flex-start;gap:18px 48px}
+#rowops .wpair>.wfield{flex:0 0 auto}

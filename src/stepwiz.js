@@ -120,7 +120,11 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       inp.dataset.key = f.key;
       wrap.append(inp);
       if (f.hint) wrap.append(el('div', 'wnote', f.hint));
-      form.append(wrap);
+      if (f.beside && form.lastElementChild) {          // two matrices side by side, as in A × B
+        let pair = form.lastElementChild;
+        if (!pair.classList.contains('wpair')) { const prev = pair; pair = el('div', 'wpair'); prev.replaceWith(pair); pair.append(prev); }
+        pair.append(wrap);
+      } else form.append(wrap);
     }
     form.append(el('div', 'rmsg', ''));
     // typing, by keyboard or keypad, clears the last message
@@ -176,7 +180,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     });
     const build = () => {
       grid.innerHTML = '';
-      grid.style.gridTemplateColumns = `repeat(${f.fixed ? dims.r : dims.c}, minmax(0, 1fr))`;   // a 3D vector is laid out as one row of three boxes
+      grid.style.gridTemplateColumns = f.fixed ? `repeat(${dims.r}, minmax(0, 1fr))` : `repeat(${dims.c}, minmax(92px, max-content))`;   // a 3D vector is laid out as one row of three boxes
       for (let i = 0; i < dims.r; i++) for (let j = 0; j < dims.c; j++) {
         const m = document.createElement('math-field');
         m.className = 'wfm wmcell' + (j === dims.c - 1 ? ' lastcol' : ''); m.dataset.cell = `${i},${j}`;
