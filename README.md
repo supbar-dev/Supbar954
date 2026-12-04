@@ -21,6 +21,11 @@ Tests run in the browser on the dev server: `/tests.html` (engine), `/wizards.ht
 Copy the whole folder to another PC to use it there; it needs no internet. The app is not signed, so Windows may warn on
 first start.
 
+    npm run installer    # also makes release/installer/Supbar954-Setup-<version>.exe
+
+The setup wizard shows the licence, lets the user choose the folder, adds desktop and Start menu shortcuts and an
+uninstaller, and needs no administrator password. Anyone who is given it must also be able to get the source (GPL-3.0).
+
 ## Versions
 
 New work is listed under `[Unreleased]` in `CHANGELOG.md`. To make a version: commit, then `npm run release -- 0.52.0`

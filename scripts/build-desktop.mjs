@@ -35,7 +35,7 @@ await writeFile(path.join(staging, 'THIRD-PARTY-NOTICES.txt'), [...seen.values()
 
 const [out] = await packager({
   dir: staging, out: at('release'), name: 'Supbar954', platform: 'win32', arch: 'x64',
-  electronVersion: pkg.devDependencies.electron, appVersion: pkg.version, appCopyright: 'GPL-3.0-or-later',
+  electronVersion: pkg.devDependencies.electron, icon: at('desktop', 'icon.ico'), appVersion: pkg.version, appCopyright: 'GPL-3.0-or-later',
   asar: true, overwrite: true, prune: false,
 });
 for (const f of ['THIRD-PARTY-NOTICES.txt']) await cp(path.join(staging, f), path.join(out, f));

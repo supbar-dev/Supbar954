@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (2026-12-04)
+- Windows setup wizard for giving the app to others (`npm run installer`): licence page, choice of folder, desktop and Start menu shortcuts, uninstaller.
+- The Windows app has its own icon.
+
 ## [0.63.0] - 2026-12-04
 
 ### Removed (2026-12-04)
