@@ -380,7 +380,7 @@ export async function autoSeries(v) {
       const approx = await norm(`evalf(subst(${poly},x=${c}))`), exact = await norm(`evalf(subst(${f},x=${c}))`);
       steps.push({
         title: `Use the series to estimate f(${plainTxt(cT)})`, link: `The series is a polynomial: put x = ${plainTxt(cT)} into it. A small x makes the omitted terms very small, so the estimate is good.`,
-        blocks: [`f(${cT}) ${BS}approx ${await seriesTex(res, false).then((s) => s.replace(/x/g, `(${cT})`))}`, `${BS}approx ${color(GREEN, fmt(await numOf(approx), 7))}`, text(`CAS value: ${fmt(await numOf(exact), 7)}`)], text: `estimate ${fmt(await numOf(approx), 7)}`,
+        blocks: [`f(${cT}) ${BS}approx ${await seriesTex(res, false).then((s) => s.replace(/x/g, `(${cT})`))}`, `${BS}approx ${color(GREEN, fmt(await numOf(approx), 7))}`, text(`Calculator value: ${fmt(await numOf(exact), 7)}`)], text: `estimate ${fmt(await numOf(approx), 7)}`,
       });
     } else if (use === 'integral' && (v.a || '').trim() && (v.b || '').trim()) {
       const a = await norm(E(v.a)), b = await norm(E(v.b));
@@ -391,7 +391,7 @@ export async function autoSeries(v) {
       const exact = await numOf(`gaussquad(${f},x,${a},${b})`);
       steps.push({
         title: 'Integrate the series term by term', link: 'The series is a polynomial, so it can be integrated term by term: the integral of c·xᵏ is c·xᵏ⁺¹/(k + 1).',
-        blocks: [`${BS}int_{${aT}}^{${bT}} f(x)${BS},dx ${BS}approx ${BS}int_{${aT}}^{${bT}} ${wrap(await seriesTex(res, false))}${BS},dx`, `= ${BS}left[${await seriesTex(anti.map((c, k) => c).reduce((acc, c, k) => { acc[k + 1] = c; return acc; }, Array.from({ length: N + 2 }, () => '0')), false)}${BS}right]_{${aT}}^{${bT}}`, `${BS}approx ${color(GREEN, fmt(await numOf(val), 6))}`, text(`CAS value: ${fmt(exact, 6)}`)], text: `integral ${fmt(await numOf(val), 7)}`,
+        blocks: [`${BS}int_{${aT}}^{${bT}} f(x)${BS},dx ${BS}approx ${BS}int_{${aT}}^{${bT}} ${wrap(await seriesTex(res, false))}${BS},dx`, `= ${BS}left[${await seriesTex(anti.map((c, k) => c).reduce((acc, c, k) => { acc[k + 1] = c; return acc; }, Array.from({ length: N + 2 }, () => '0')), false)}${BS}right]_{${aT}}^{${bT}}`, `${BS}approx ${color(GREEN, fmt(await numOf(val), 6))}`, text(`Calculator value: ${fmt(exact, 6)}`)], text: `integral ${fmt(await numOf(val), 7)}`,
       });
     } else if (use === 'limit') {
       const kk = Math.max(0, parseInt(v.k, 10) || 1);

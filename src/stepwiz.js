@@ -26,6 +26,12 @@ const BS = String.fromCharCode(92);
 // how a line of working is written on screen (what the teacher typed, on the question sheet, is left as typed)
 const shownTex = (t) => noDot(tidySigns(t));
 
+/** a 'Check' step that only reports that the CAS agrees teaches nothing, so it is not shown. A failed check still is. */
+export const isCasVerdict = (s) => {
+  const said = [s.note || '', ...(s.blocks || [])].join(' ');
+  return /^Check/.test(s.title) && /\bCAS\b/.test(said) && !/did not agree/.test(said);
+};
+
 export function createStepWiz(box, { onClose = () => {}, dock = null, docked = () => false, onStage = () => {}, zoom = () => {} }) {
   let stage = null;               // 'entry' | 'steps'
   let spec = null, values = {}, steps = [], at = 0, working = false;
@@ -284,7 +290,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       if (radiansUsed.now && built[0] && Object.values(values).some((v) => typeof v === 'string' && /(sin|cos|tan|sec|csc|cot)/.test(v))) {
         built[0].note = [built[0].note, 'Angles here are in radians, whatever the Deg / Rad button says.'].filter(Boolean).join(' ');
       }
-      steps = paintSteps(withLinks(built), PAINT[spec.id]);
+      steps = paintSteps(withLinks(built.filter((s) => !isCasVerdict(s))), PAINT[spec.id]);
       given = givenNow();
       allShown = false;
       at = 0;
@@ -310,7 +316,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     const foot = el('div', 'wfoot rfoot');
     foot.append(
       btn('◂ Back', () => { if (at > 0) { at--; drawSteps(); } }),
-      btn('Next ▸', next),
+      btn('Next ▸', next, at === steps.length - 1 ? 'xb off' : 'xb'),
       btn('Show all', showAll),
       btn('Try first', () => { tryFirst = true; at = 0; allShown = false; present(true); }),
       btn('Restart', () => { at = 0; allShown = false; drawSteps(); }),
@@ -406,6 +412,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     if (cs.rest) form.append(el('div', 'adjnote', cs.rest));
     renderBlocks(s, form);
     if (s.widget) { const w = el('div', 'wwidget'); form.append(w); queueMicrotask(() => s.widget(w)); }   // custom content, e.g. a 3D graph
+    if (at === steps.length - 1) form.append(finishedEl());
     box.append(form);
     box.append(stepFoot());
     onStage('steps', spec);
@@ -454,8 +461,13 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     });
     return false;
   }
+  const finishedEl = () => el('div', 'pdone', '✓  Finished');
   function cardsInto(body, gate) {
-    if (isFlow()) return flowInto(body);
+    const hidden = isFlow() ? flowInto(body) : stackInto(body, gate);
+    if (!hidden && !exporting && at === steps.length - 1) body.append(finishedEl());
+    return hidden;
+  }
+  function stackInto(body, gate) {
     const hidden = gate && tryFirst && !revealed;
     // the goal stays pinned at the top while the working scrolls under it
     const goal = steps[0] && (steps[0].goal || (/^The /.test(steps[0].title) ? steps[0].blocks[0] : ''));      // 'The equation', 'The integral' ...: the problem statement
@@ -500,6 +512,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     cardsInto(body, false);
     box.append(body, stepFoot());
     body.scrollTop = allShown ? 0 : body.scrollHeight;          // the whole solution is read from the top
+    if (!allShown) requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });   // again, once any graph has taken its height
     onStage('steps', spec);
   }
   function setBoard(on) {
@@ -516,7 +529,12 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   // ---- export: the finished solution as a white sheet, saved as PDF through the browser's own print dialog
   let exporting = null;                                 // what to put back when the preview is closed
   const finished = () => stage === 'steps' && steps.length > 0 && at === steps.length - 1;
-  const markPdfKey = () => queueMicrotask(() => document.querySelector('.sk-pdf')?.classList.toggle('off', !finished()));
+  // the big keys are rebuilt after each drawing, so they are marked just afterwards
+  const markPdfKey = () => queueMicrotask(() => {
+    document.querySelector('.sk-pdf')?.classList.toggle('off', !finished());
+    const n = document.querySelector('.sk-next');
+    if (n) { n.classList.toggle('off', finished()); n.setAttribute('aria-disabled', String(finished())); }
+  });
   function exportSheet() {
     if (!finished() || exporting) return;
     if (presenting) endPresent();

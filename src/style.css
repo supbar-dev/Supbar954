@@ -996,3 +996,23 @@ body.exporting #rowops .qlines>div{height:9mm;border-bottom:1px solid #b9c0cc;br
   body.exporting #rowops .qdrop{display:none !important}
   body.exporting #rowops .qask{border:0;padding-left:0}
 }
+
+/* step keys: smaller, which also leaves more room for the list of steps */
+#wizpad.steps .wk{height:clamp(40px,5.4vh,50px)}
+#wizpad.steps .wk.sk{font-size:15px}
+#wizpad.steps .wk.sk-next{font-size:17px}
+#wizpad.steps .wk.sk-board{font-size:13px}
+#wizpad.steps .wk.sk-next.off,#rowops .rfoot .xb.off{opacity:.35;cursor:default}
+#wizpad.steps .wk.sk-next.off:active{filter:none;transform:none}
+
+/* single-column working, at the desk: the same size as the two-column pages. Present (projector) and the PDF keep their sizes */
+body:not(.present):not(.exporting) #rowops :is(.pstep,.wform:not(.pbody):not(.eform)) .adjblock{font-size:clamp(19px,1.5vw,27px);padding:6px 10px}
+body:not(.present):not(.exporting) #rowops :is(.pstep,.wform:not(.pbody):not(.eform)) .adjnote{font-size:17px;line-height:1.4}
+body:not(.present):not(.exporting) #rowops .pstep h3{font-size:20px}
+body:not(.present):not(.exporting) #rowops .pgoaltex{font-size:20px}
+body:not(.present):not(.exporting) #rowops .plegend{font-size:17px;gap:6px 20px;padding:6px 14px}
+body:not(.present):not(.exporting) #rowops .adjprog{font-size:20px;padding:6px 18px}
+body:not(.present):not(.exporting) #rowops .adjfrom .adjblock{font-size:clamp(16px,1.2vw,21px)}
+
+/* said at the end of the working */
+#rowops .pdone{flex:none;align-self:center;margin:8px 0 4px;padding:8px 28px;border-radius:999px;background:#1e8e3e;color:#fff;font-size:20px;font-weight:700}

@@ -46,6 +46,14 @@ User's decision: test with the compiled Windows app first; the browser version l
 - Credits page: `src/credits.js`, chip in the top bar. Shows the name "Supbar".
 - The app can be driven for tests by starting the exe with `--remote-debugging-port=9333` and using CDP from node.
 
+## Update 2026-12-04, later: v0.59.0 and v0.60.0
+
+- De Moivre is two wizards (`cxpower`, `cxroots`). The roots Argand diagram shows circle, arrows, angle, Re / Im.
+- plot2d equal-scale views are widened to fit, never cropped (they used to cut off top and bottom).
+- Smaller step keys; Next greyed out at the end; a Finished mark; smaller single-column text (Present and PDF unchanged).
+- `isCasVerdict` (stepwiz.js) hides 'Check' steps that only say the CAS agrees; failed checks still show. Other one-line machine checks ('Agrees with adding the terms' and the like) are still shown: the user has not said.
+- Tested: `/wizards.html` 447 ok; examples 874 run, 0 failed.
+
 ## Update 2026-12-04: v0.58.0 (read with the handover below)
 
 - Question sheet in the Save PDF preview (`questionSheet` in stepwiz.js). It prints the data from the entry form, not a worded question: the teacher can retype the instruction and remove lines. No diagram on it.

@@ -8,6 +8,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-04)
+- Step keys are smaller; Next is greyed out on the last step.
+- Single-column working uses the same text size as the two-column pages (Present mode stays large).
+- The 'agrees with the CAS' check steps are gone; the working ends with a Finished mark. Checks the student can follow stay.
+
 ## [0.59.0] - 2026-12-04
 
 ### Fixed (2026-12-04)
