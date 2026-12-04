@@ -62,7 +62,13 @@ async function cxArith(v) {
 }
 
 // ---- modulus-argument form ----------------------------------------------------------------------------------------------
-async function polarSteps(z, steps, label = 'z') {
+// the range the argument is given in, chosen on the entry page; 'sym' is the default
+const RANGE = { sym: '−π < θ ≤ π', pos: '0 ≤ θ < 2π' };
+const rangeOf = (v) => (v.range === 'pos' ? 'pos' : 'sym');
+const rangeField = sel('range', 'Range of θ', Object.entries(RANGE), 'sym');
+/** the turns m for which angle − 2mπ lies in the range */
+const turns = (angle, range) => (range === 'pos' ? Math.floor(angle / (2 * Math.PI) + 1e-9) : Math.ceil((angle - Math.PI) / (2 * Math.PI) - 1e-9));
+async function polarSteps(z, steps, label = 'z', range = 'sym') {
   const [a, b] = await reim(z);
   const [aN, bN] = await Promise.all([a, b].map(numOf));
   const r = await norm(`sqrt((${a})^2+(${b})^2)`);
@@ -72,12 +78,18 @@ async function polarSteps(z, steps, label = 'z') {
   const quad = aN >= 0 && bN >= 0 ? (aN === 0 && bN === 0 ? 'origin' : aN === 0 ? 'the positive imaginary axis' : bN === 0 ? 'the positive real axis' : 'the first quadrant')
     : aN < 0 && bN >= 0 ? (bN === 0 ? 'the negative real axis' : 'the second quadrant') : aN < 0 ? 'the third quadrant' : (aN === 0 ? 'the negative imaginary axis' : 'the fourth quadrant');
   if (aN === 0 && bN === 0) throw new Error('The argument of 0 is not defined.');
-  const th = await inRadians(async () => norm(`arg(${z})`));
-  const thT = await texOf(th), thN = await numOf(th);
+  const principal = await inRadians(async () => norm(`arg(${z})`));
+  const turned = range === 'pos' && (await inRadians(async () => numOf(principal))) < 0;
+  const th = turned ? await inRadians(async () => norm(`(${principal})+2*pi`)) : principal;
+  const thT = await texOf(th), thN = await inRadians(async () => numOf(th));   // atan(4/3) must be read in radians
   const ref = await inRadians(async () => norm(`atan(abs((${b})/(${a})))`).catch(() => 'pi/2'));
+  // how θ comes from the acute angle α, quadrant by quadrant, in the chosen range
+  const onAxis = aN === 0 || bN === 0;
+  const rule = onAxis ? '' : aN > 0 && bN > 0 ? `${BS}alpha` : aN < 0 && bN > 0 ? `${BS}pi - ${BS}alpha`
+    : aN < 0 ? (range === 'pos' ? `${BS}pi + ${BS}alpha` : `-(${BS}pi - ${BS}alpha)`) : (range === 'pos' ? `2${BS}pi - ${BS}alpha` : `-${BS}alpha`);
   steps.push({
-    title: `The argument  arg ${label}`, note: 'Draw the number first: the quadrant decides which angle is right. arg lies in (−π, π].',
-    blocks: [`${BS}text{${label} lies on ${quad}.}`, aN !== 0 && bN !== 0 ? `${BS}alpha = ${BS}tan^{-1}${BS}left|${BS}frac{b}{a}${BS}right| = ${BS}tan^{-1}${BS}left|${BS}frac{${bT}}{${aT}}${BS}right| = ${await texOf(ref)}` : ' ', `${BS}theta = ${BS}arg ${label} = ${color(GREEN, thT)} = ${fix(thN, 4)}${BS}text{ rad} = ${fix((thN * 180) / Math.PI, 2)}^{${BS}circ}`].filter((x) => x.trim()), text: `theta=${th}`,
+    title: `The argument  arg ${label}`, note: `Draw the number first: the quadrant decides which angle is right. Here ${RANGE[range]}.`,
+    blocks: [`${BS}text{${label} lies on ${quad}.}`, onAxis ? ' ' : `${BS}alpha = ${BS}tan^{-1}${BS}left|${BS}frac{b}{a}${BS}right| = ${BS}tan^{-1}${BS}left|${BS}frac{${bT}}{${aT}}${BS}right| = ${await texOf(ref)}`, `${BS}theta = ${BS}arg ${label} = ${rule ? `${rule} = ` : ''}${color(GREEN, thT)} = ${fix(thN, 4)}${BS}text{ rad} = ${fix((thN * 180) / Math.PI, 2)}^{${BS}circ}`].filter((x) => x.trim()), text: `theta=${th}`,
   });
   steps.push({
     title: 'Modulus-argument (polar) form', note: 'r(cos θ + i sin θ), written shortly as r cis θ.',
@@ -95,7 +107,7 @@ async function cxPolar(v) {
   const [a, b] = await reim(z);
   const steps = [];
   steps.push({ title: 'The complex number', blocks: [`z = ${await abi(a, b)}`], text: `z=${z}` });
-  const p = await polarSteps(z, steps);
+  const p = await polarSteps(z, steps, 'z', rangeOf(v));
   const sc = Math.max(Math.abs(p.a), Math.abs(p.b), 1);
   steps.push({
     title: 'Argand diagram', note: 'The arrow from the origin has length |z| and makes the angle arg z with the positive real axis.',
@@ -119,12 +131,19 @@ async function cxDeMoivre(v, mode) {
   const [a, b] = await reim(z);
   const steps = [];
   steps.push({ title: mode === 'pow' ? 'The number and the power' : 'The number whose roots are wanted', blocks: [mode === 'pow' ? `z = ${await abi(a, b)},${BS}quad z^{${n}}` : `w = ${await abi(a, b)},${BS}quad z^{${n}} = w`], text: `z=${z}, n=${n}` });
-  const p = await polarSteps(z, steps, mode === 'pow' ? 'z' : 'w');
+  const range = rangeOf(v);
+  const p = await polarSteps(z, steps, mode === 'pow' ? 'z' : 'w', range);
   if (mode === 'pow') {
     steps.push({ title: "De Moivre's theorem", note: '(cos θ + i sin θ)ⁿ = cos nθ + i sin nθ, so zⁿ = rⁿ(cos nθ + i sin nθ).', blocks: [`z^{${n}} = ${wrap(p.rT)}^{${n}}${BS}left(${BS}cos ${n}${BS}theta + i${BS}sin ${n}${BS}theta${BS}right)`], text: 'de Moivre' });
     const rn = await norm(`(${p.r})^${n}`), nth = await inRadians(async () => norm(`${n}*(${p.th})`));
     const nthT = await texOf(nth);
     steps.push({ title: 'Raise the modulus and multiply the argument', blocks: [`z^{${n}} = ${await texOf(rn)}${BS}left(${BS}cos ${wrap(nthT)} + i${BS}sin ${wrap(nthT)}${BS}right)`], text: `z^n = ${rn}(cos(${nth})+ i sin(${nth}))` });
+    const m = turns(await inRadians(async () => numOf(nth)), range);
+    if (m) {
+      const red = await inRadians(async () => norm(`(${nth})-(${2 * m})*pi`));
+      const redT = await texOf(red);
+      steps.push({ title: 'Bring the argument into the range', link: `The argument must satisfy ${RANGE[range]}`, note: 'Adding or subtracting a whole number of turns (2π) does not change cos or sin.', blocks: [`${nthT} ${m > 0 ? '-' : '+'} ${Math.abs(2 * m)}${BS}pi = ${redT}`, `z^{${n}} = ${await texOf(rn)}${BS}left(${BS}cos ${wrap(redT)} + i${BS}sin ${wrap(redT)}${BS}right)`], text: `arg = ${red}` });
+    }
     const res = await inRadians(async () => norm(`normal(simplify(${rn}*(cos(${nth})+i*sin(${nth}))))`));
     const [ra, rb] = await reim(res);
     steps.push({ title: 'Back to the form a + bi', blocks: [`z^{${n}} = ${color(GREEN, await abi(ra, rb))}`], text: `z^n = ${ra}+(${rb})i` });
@@ -134,9 +153,13 @@ async function cxDeMoivre(v, mode) {
   }
   // nth roots
   const rho = await norm(`(${p.r})^(1/${n})`);
-  steps.push({ title: 'The nth roots formula', note: 'If zⁿ = r(cos θ + i sin θ) then the n roots are r^{1/n}[cos((θ + 2kπ)/n) + i sin((θ + 2kπ)/n)] for k = 0, 1, …, n − 1.', blocks: [`z_{k} = ${wrap(p.rT)}^{1/${n}}${BS}left[${BS}cos ${BS}frac{${BS}theta + 2k${BS}pi}{${n}} + i${BS}sin ${BS}frac{${BS}theta + 2k${BS}pi}{${n}}${BS}right],${BS}quad k = 0, 1, ${BS}ldots, ${n - 1}`], text: 'roots formula' });
+  // -π < (θ + 2kπ)/n ≤ π gives n whole numbers k around 0; 0 ≤ (θ + 2kπ)/n < 2π gives 0 … n − 1
+  const kFirst = range === 'pos' ? 0 : Math.floor((-n * Math.PI - p.thN) / (2 * Math.PI) + 1e-9) + 1;
+  const ks = Array.from({ length: n }, (_, i) => kFirst + i);
+  const kList = n <= 6 ? ks.join(', ') : `${ks[0]}, ${ks[1]}, ${BS}ldots, ${ks[n - 1]}`;
+  steps.push({ title: 'The nth roots formula', note: 'If zⁿ = r(cos θ + i sin θ) then the n roots are r^{1/n}[cos((θ + 2kπ)/n) + i sin((θ + 2kπ)/n)] for n consecutive whole numbers k. Choose them so that every argument is in the range.', blocks: [`z_{k} = ${wrap(p.rT)}^{1/${n}}${BS}left[${BS}cos ${BS}frac{${BS}theta + 2k${BS}pi}{${n}} + i${BS}sin ${BS}frac{${BS}theta + 2k${BS}pi}{${n}}${BS}right]`, `${RANGE[range] === RANGE.pos ? `0 ${BS}le ` : `-${BS}pi < `}${BS}frac{${BS}theta + 2k${BS}pi}{${n}} ${range === 'pos' ? `< 2${BS}pi` : `${BS}le ${BS}pi`} ${BS}quad ${BS}Rightarrow ${BS}quad k = ${kList}`], text: 'roots formula' });
   const rows = [], pts = [], outs = [];
-  for (let k = 0; k < n; k++) {
+  for (const k of ks) {
     const ang = await inRadians(async () => norm(`((${p.th})+2*${k}*pi)/${n}`));
     const val = await inRadians(async () => norm(`(${rho})*(cos(${ang})+i*sin(${ang}))`));
     const [ra, rb] = await reim(val);
@@ -154,7 +177,7 @@ async function cxDeMoivre(v, mode) {
   const gapT = n === 1 ? `2${BS}pi` : n === 2 ? `${BS}pi` : n % 2 ? `${BS}frac{2${BS}pi}{${n}}` : `${BS}frac{${BS}pi}{${n / 2}}`;
   const gapPlain = n === 2 ? 'π' : n % 2 ? `2π/${n}` : `π/${n / 2}`;
   const gap = (2 * Math.PI) / n, first = Math.atan2(pts[0][1], pts[0][0]), arc = rN * 0.32;
-  const name = (k) => `z${[...String(k)].map((d) => '₀₁₂₃₄₅₆₇₈₉'[d]).join('')}`;
+  const name = (i) => `z${[...String(ks[i])].map((d) => (d === '-' ? '₋' : '₀₁₂₃₄₅₆₇₈₉'[d])).join('')}`;
   const at = (q) => `(${fix(q[0], 2)}, ${fix(q[1], 2)})`;
   steps.push({
     title: 'Argand diagram of the roots',
@@ -177,7 +200,7 @@ async function cxDeMoivre(v, mode) {
     }),
     text: 'Argand diagram of the roots',
   });
-  const chk = await inRadians(async () => numOf(`abs(subst(${'z^' + n}-(${z}),z=${pts[0][0]}+${pts[0][1]}*i))`));
+  const chk = await inRadians(async () => numOf(`abs(subst(${'z^' + n}-(${z}),z=${pts[-kFirst][0]}+${pts[-kFirst][1]}*i))`));
   steps.push({ title: 'Check', note: 'Raising the first root to the power n gives back w.', blocks: [Math.abs(chk) < 1e-6 ? `${text('(z')}_{0})^{${n}} = w ${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: Math.abs(chk) < 1e-6 ? 'check ok' : 'check failed' });
   return steps;
 }
@@ -273,21 +296,21 @@ export const SPECS = {
   cxpolar: {
     title: 'Modulus-argument form  (Argand diagram)',
     intro: 'Finds |z| and arg z (using the quadrant), writes z as r(cos θ + i sin θ) and r cis θ, and draws it on an Argand diagram.',
-    fields: [expr('z', 'z =', '-1 + sqrt(3) i')],
+    fields: [rangeField, expr('z', 'z =', '-1 + sqrt(3) i')],
     example: { z: '-1+sqrt(3)*i' },
     build: cxPolar,
   },
   cxpower: {
     title: "De Moivre's theorem: powers",
     intro: 'Finds zⁿ: modulus and argument first, then de Moivre\'s theorem, then back to a + bi.',
-    fields: [expr('z', 'z =', '1 + i'), expr('n', 'n  (1 to 12)', '8')],
+    fields: [rangeField, expr('z', 'z =', '1 + i'), expr('n', 'n  (1 to 12)', '8')],
     example: { z: '1+i', n: '8' },
     build: (v) => cxDeMoivre(v, 'pow'),
   },
   cxroots: {
     title: "De Moivre's theorem: roots",
     intro: 'Finds all n roots of zⁿ = w, with their Argand diagram.',
-    fields: [expr('z', 'w =', '8'), expr('n', 'n  (1 to 12)', '3')],
+    fields: [rangeField, expr('z', 'w =', '8'), expr('n', 'n  (1 to 12)', '3')],
     example: { z: '8', n: '3' },
     build: (v) => cxDeMoivre(v, 'roots'),
   },
@@ -304,5 +327,6 @@ export const TESTS = [
   ['cxarith', { op: 'add', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'mul', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'div', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'sub', z: '5*i', w: '2' }],
   ['cxpolar', { z: '-1+sqrt(3)*i' }], ['cxpolar', { z: '3-3*i' }], ['cxpolar', { z: '-2' }], ['cxpolar', { z: '4*i' }],
   ['cxpower', { z: '1+i', n: '8' }], ['cxpower', { z: 'sqrt(3)+i', n: '6' }], ['cxroots', { z: '8', n: '3' }], ['cxroots', { z: '1+i', n: '5' }], ['cxroots', { z: '-1+sqrt(3)*i', n: '4' }],
+  ['cxpolar', { z: '-1-i', range: 'pos' }], ['cxpolar', { z: '3-3*i', range: 'pos' }], ['cxpower', { z: '1-i', n: '5', range: 'pos' }], ['cxroots', { z: '-8*i', n: '3', range: 'pos' }], ['cxroots', { z: '16', n: '4' }],
   ['cxsqrt', { z: '3+4*i' }], ['cxsqrt', { z: '-5+12*i' }], ['cxsqrt', { z: '-4' }],
 ];

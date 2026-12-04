@@ -8,6 +8,12 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed (2026-12-04)
+- With the app in Deg, the decimal value of arg z was wrong for non-standard angles (for example -3 - 4i).
+
+### Added (2026-12-04)
+- Modulus-argument form and both De Moivre wizards: choose the range of θ on the input page, −π < θ ≤ π (default) or 0 ≤ θ < 2π. Roots pick k to suit, powers bring nθ into the range, and the argument step shows how θ comes from α.
+
 ## [0.60.3] - 2026-12-04
 
 ### Changed (2026-12-04)

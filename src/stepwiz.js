@@ -222,7 +222,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   // the Example button: a wizard can give `examples: [ {...}, {...} ]`; each tap fills the next one (then starts again)
   let exIdx = 0, exShown = null, ranExample = null;   // exShown: the example now in the boxes; ranExample: its number, once started unchanged
   const heading = () => `${spec.title}${ranExample ? `  ·  Example ${ranExample}` : ''}  ·  step by step`;
-  const boxText = () => [...host.querySelectorAll('[data-key]')].map((i) => (i.tagName === 'MATH-FIELD' ? i.getValue('latex') : i.value ?? '')).join('|');
+  const boxText = () => [...host.querySelectorAll('[data-key]:not([data-key="range"])')].map((i) => (i.tagName === 'MATH-FIELD' ? i.getValue('latex') : i.value ?? '')).join('|');
   function example(pick) {
     const list = spec.examples || (spec.example ? [spec.example] : []);
     if (!list.length) return;
