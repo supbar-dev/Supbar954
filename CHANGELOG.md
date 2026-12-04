@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.58.1] - 2026-12-04
+
 ### Fixed (2026-12-04)
 - Quadratic equation: when b/2a was a negative fraction the completed square read x − (−5)/2, which means the opposite of the intended x − 5/2. The sign is now written once.
 - Complex division and unbiased estimates: a negative number being squared is now in brackets, (−4)² rather than −4².
