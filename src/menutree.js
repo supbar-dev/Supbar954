@@ -28,7 +28,8 @@ const stpmCalc = [
   M('General', [A('Clear variables', 'clearVars'), A('Clear history', 'clearHistory')]),
   M('Term 1  Algebra & Geometry', [
     M('1  Functions & Equations', [
-      H('Equations & inequalities'), W('Solve any equation', 'solveeq'), W('Quadratic equation', 'quadratic'), W('Inequality  (sign analysis)', 'ineq'), W('Modulus  |A|', 'modulus'), W('Exponential & logarithmic', 'explog'),
+      H('Equations by type'), W('Linear equation', 'lineareq'), W('Quadratic equation', 'quadratic'), W('Cubic equation', 'cubiceq'), W('Trigonometric equation', 'trigeq'), W('Exponential & logarithmic', 'explog'), W('Not sure of the type?', 'solveeq'),
+      H('Inequalities & modulus'), W('Inequality  (sign analysis)', 'ineq'), W('Modulus  |A|', 'modulus'),
       H('Polynomials & fractions'), W('Remainder & factor theorem', 'remainder'), W('Unknown constants (remainder / factor theorem)', 'remunknown'), W('Partial fractions', 'partial'),
       H('Functions'), W('Composite functions  f∘g', 'composite'), W('Inverse function  f⁻¹', 'inverse'),
     ]),

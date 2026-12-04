@@ -725,7 +725,7 @@ export const SPECS = {
   },
   explog: {
     title: 'Exponential and logarithmic equations',
-    intro: 'The equation stays on the left, line by line. Each index law, substitution or check is worked beside it, and its result becomes the next line.',
+    intro: 'The equation stays on the left, line by line. Each index law or substitution is worked beside it, and its result becomes the next line.',
     fields: [expr('q', 'Equation', '2^(2x) - 5 * 2^x + 4 = 0', 'e.g. 3^(x+1) = 7,   e^(2x) = 5,   ln(x) + ln(x-2) = ln(3)')],
     example: { q: '2^(2x) - 5*2^x + 4 = 0' },
     build: explog,

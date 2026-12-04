@@ -25,6 +25,7 @@ import * as M_DEMOD from './wiz/demodel.js';
 import * as M_T12 from './wiz/topic12.js';
 import * as M_T1318 from './wiz/topic1318.js';
 import * as M_SOLVE from './wiz/solveeq.js';
+import { quadraticSteps } from './wiz/solvequad.js';
 import * as M_SER from './wiz/autoseries.js';
 import { relationSteps, isHeavy } from './wiz/macrel.js';
 import * as M_T1318B from './wiz/topic1318b.js';
@@ -54,7 +55,7 @@ async function degreeOf(poly) { return (await giac(`degree(${poly},x)`)).trim();
 async function quadratic(v) {
   const [l, r = '0'] = v.eq.split('=');
   const p = await norm(`expand((${E(l)})-(${E(r || '0')}))`);
-  if ((await degreeOf(p)) !== '2') throw new Error('This needs a quadratic equation in x (the highest power must be x²).');
+  if ((await degreeOf(p)) !== '2') throw new Error('This is not a quadratic. Use "Linear equation", "Cubic equation" or "Not sure of the type?".');
   const [a, b, c] = await Promise.all([2, 1, 0].map((k) => norm(`coeff(${p},x,${k})`)));
   if (![a, b, c].every(isRat)) throw new Error('Use numbers for the coefficients (whole numbers or fractions).');
   const [lN, rN] = await Promise.all([norm(E(l)), norm(E(r || '0'))]);
@@ -177,6 +178,14 @@ async function quadratic(v) {
   });
   // two columns: the equation's own lines on the left, each piece of working beside the line it starts from
   const [form, idea, numbers, disc, kind, formula, roots, graph, check] = steps;
+  // factorisation (whenever possible), completing the square or the formula, followed by the graph
+  if ((v.method || 'auto') !== 'derive') {
+    const [le, re] = await Promise.all([E(l), E(r || '0')].map(M_SOLVE.typed));
+    const own = [{ title: 'The equation', blocks: [`${le} = ${re}`], text: `${p}=0` }];
+    await quadraticSteps([a, b, c], `${le} = ${re}`, v.method, own);
+    if (sgn === '-1') own.push({ title: 'The complex roots', note: 'There is no real root. As complex numbers the roots are a conjugate pair.', blocks: roots.blocks, text: roots.text });
+    return [...own, graph];
+  }
   const xh = h === '0' ? 'x' : `x${plus(h, hT)}`;
   const written = form.blocks.length > 2 ? form.blocks[0] : `${pT} = 0`;
   const first = [mainLine('The equation', [written], '', `${p}=0`)];
@@ -1137,8 +1146,10 @@ async function binomialInt(v) {
   steps.push({ title: `The coefficients for n = ${n}`, blocks: [coefs.map((c, r) => `${BS}binom{${n}}{${r}} = ${c}`).join(`,${BS}; `)], text: `coefficients ${coefs.join(' ')}` });
 
   const raw = [], simp = [], simpG = [];
+  // a and b are bracketed unless a single letter, so that 4 × 1³ never reads as 41³
+  const part = (t) => (/^[A-Za-z]$/.test(t) ? t : `${BS}left(${t}${BS}right)`);
   for (let r = 0; r <= n; r++) {
-    const pa = n - r === 0 ? '' : n - r === 1 ? wrap(aT) : `${wrap(aT)}^{${n - r}}`, pb = r === 0 ? '' : r === 1 ? wrap(bT) : `${wrap(bT)}^{${r}}`;
+    const pa = n - r === 0 ? '' : n - r === 1 ? part(aT) : `${part(aT)}^{${n - r}}`, pb = r === 0 ? '' : r === 1 ? part(bT) : `${part(bT)}^{${r}}`;
     raw.push(`${coefs[r] === '1' ? '' : coefs[r]}${pa}${pb}` || '1');
     const t = await norm(`(${coefs[r]})*(${a})^${n - r}*(${b})^${r}`);
     simpG.push(t); simp.push(t);
@@ -1402,8 +1413,9 @@ const expr = (key, label, placeholder, hint) => ({ key, label, type: 'expr', pla
 export const STEP_WIZARDS = {
   quadratic: {
     title: 'Quadratic equation',
-    intro: 'Solves ax² + bx + c = 0: completing the square to get the formula, the discriminant, the roots, the graph and a check.',
-    fields: [expr('eq', 'Equation in x', 'x^2 - 5x + 6 = 0', 'e.g. 2x^2 + 3x = 5   (anything that reduces to a quadratic)')],
+    intro: 'Factorisation whenever possible, completing the square or the quadratic formula, with the graph.',
+    fields: [expr('eq', 'Equation in x', 'x^2 - 5x + 6 = 0', 'e.g. 2x^2 + 3x = 5   (anything that reduces to a quadratic)'),
+      { ...sel('method', 'Method', [['auto', 'automatic: factorise if possible'], ['factor', 'factorisation'], ['square', 'completing the square'], ['formula', 'quadratic formula'], ['derive', 'why the formula works (derivation)']], 'auto'), optional: true }],
     example: { eq: '2x^2 + 3x - 5 = 0' },
     build: quadratic,
   },
@@ -1434,7 +1446,7 @@ export const STEP_WIZARDS = {
   },
   ap: {
     title: 'Arithmetic progression',
-    intro: 'Finds the nth term and the sum of the first n terms of an arithmetic progression, and checks the sum.',
+    intro: 'Finds the nth term and the sum of the first n terms of an arithmetic progression.',
     fields: [expr('a', 'First term  a', '3'), expr('d', 'Common difference  d', '4'), expr('n', 'Number of terms  n', '10')],
     example: { a: '3', d: '4', n: '10' },
     build: ap,
@@ -1526,7 +1538,7 @@ export const STEP_WIZARDS = {
   },
   inverse: {
     title: 'Inverse function',
-    intro: 'Finds f⁻¹(x) by swapping x and y and making y the subject, then checks it.',
+    intro: 'Finds f⁻¹(x) by swapping x and y and making y the subject.',
     fields: [expr('f', 'f(x) =', '(2x + 1)/(x - 3)')],
     example: { f: '(2x + 1)/(x - 3)' },
     build: inverse,
@@ -1535,7 +1547,7 @@ export const STEP_WIZARDS = {
 
 // ---- test cases for /wizards.html (one list for all wizards; modules in src/wiz/ add theirs) ----------------
 export const ALL_TESTS = [
-  ['quadratic', { eq: '2x^2 + 3x - 5 = 0' }], ['quadratic', { eq: 'x^2 + 2x + 5 = 0' }], ['quadratic', { eq: 'x^2 - 2 = 0' }], ['quadratic', { eq: 'x^2 - 4x + 4 = 0' }], ['quadratic', { eq: '4x^2 = 9' }], ['quadratic', { eq: '-x^2 + 3x = 0' }],
+  ['quadratic', { eq: '2x^2 + 3x - 5 = 0', method: 'derive' }], ['quadratic', { eq: 'x^2 + 2x + 5 = 0', method: 'derive' }], ['quadratic', { eq: 'x^2 - 4x + 1 = 0', method: 'square' }], ['quadratic', { eq: '2x^2 + 3x - 5 = 0' }], ['quadratic', { eq: 'x^2 + 2x + 5 = 0' }], ['quadratic', { eq: 'x^2 - 2 = 0' }], ['quadratic', { eq: 'x^2 - 4x + 4 = 0' }], ['quadratic', { eq: '4x^2 = 9' }], ['quadratic', { eq: '-x^2 + 3x = 0' }],
   ['remainder', { f: 'x^3 - 2x^2 - 5x + 6', d: 'x - 3' }], ['remainder', { f: '2x^3 - x + 4', d: '2x + 1' }], ['remainder', { f: 'x^4 - 1', d: 'x + 1' }], ['remainder', { f: '3x^3 + x^2 - 2', d: '3x - 2' }],
   ...[['(6x^2-x-1)/(x*(x-1)*(x+1))'], ['(2x+3)/((x-1)^2)'], ['(2x^2-3x+4)/((x+1)*(x-2)^2)'], ['(3x^2+x-2)/((x-1)*(x^2+1))'], ['(3x^2-2x-1)/((x-2)*(x^2+x+1))'], ['(x^3+2)/((x-1)*(x+2))'], ['(5x+1)/(x^2+x-2)'], ['(8x-3)/((2x+1)*(x-3))'], ['(4x^2+3x+2)/(x^2*(x+1))'], ['(x^3+1)/((x-1)*(x+1))'], ['(x^2-1)/(x-1)']].map(([f]) => ['partial', { f }]), ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
   ['composite', { f: '2x + 1', g: 'x^2 - 3' }], ['inverse', { f: '(2x + 1)/(x - 3)' }],

@@ -1,9 +1,12 @@
 // General "solve an equation" wizard: linear, quadratic, higher polynomial, rational, radical, modulus, exponential,
-// logarithmic and trigonometric equations in x, with the working, a check of every answer and a graph.
-import { BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf } from './common.js';
-import { parseGiac, printGiac } from '../giactex.js';
+// logarithmic and trigonometric equations in x, with the working and a graph.
+import { BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms } from './common.js';
+import { parseGiac, printGiac, giacToLatex } from '../giactex.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
+import { trigWorking } from './solvetrig.js';
+import { quadraticSteps } from './solvequad.js';
+import { cubicSteps } from './solvecubic.js';
 
 const r4 = (x) => String(Math.round(x * 1e4) / 1e4);
 const isCx = (s) => /(^|[^A-Za-z_])i([^A-Za-z_]|$)/.test(String(s));
@@ -66,6 +69,61 @@ async function checkRows(f, lhs, rhs, roots) {
   return rows;
 }
 
+/** an expression as it was typed (the CAS would already have expanded and collected it) */
+export const typed = async (side) => (giacToLatex(side) || await texOf(await norm(side))).replace(/([0-9}]) *\\cdot *(?=x|\\left)/g, '$1');
+
+// ---- linear equations, laid out as in Malaysian schools --------------------------------------------------------------------------
+// clear the fractions (LCM), expand the brackets, x terms to the left and numbers to the right (the sign changes
+// when a term crosses "="), simplify, divide by the coefficient of x.
+async function linearSteps(lhs, rhs, steps) {
+  const [lT, rT] = await Promise.all([lhs, rhs].map(typed));
+  steps[0] = { ...steps[0], blocks: [`${lT} = ${rT}`] };
+  const coeffs = async (side) => Promise.all([1, 0].map((k) => norm(`coeff(expand(${side}),x,${k})`)));
+  let [[a, b], [c, d]] = await Promise.all([lhs, rhs].map(coeffs));
+  const neg = async (e) => norm(`-(${e})`);
+  const term = async (k, v) => {
+    if (isZ(k)) return null;
+    if (!v) return texOf(k);
+    if (k === '1') return 'x';
+    if (k === '-1') return '-x';
+    const t = await texOf(k);
+    return /^-?[^+-]*$/.test(t) ? `${t}x` : `${BS}left(${t}${BS}right)x`;
+  };
+  const sum = async (parts) => joinTerms((await Promise.all(parts.map(([k, v]) => term(k, v)))).filter((t) => t !== null)) || '0';
+  const bracketed = /\(/.test(lhs) || /\(/.test(rhs);
+
+  const dens = [];
+  for (const side of [lhs, rhs]) walk(parseGiac(side), (n) => { if (n.t === 'bin' && n.op === '/') { const q = Number(printGiac(strip(n.r))); if (Number.isInteger(q) && q > 1) dens.push(q); } });
+  if (!dens.length) for (const k of [a, b, c, d]) { const n = Number(await giac(`denom(${k})`)); if (Number.isInteger(n) && n > 1) dens.push(n); }
+  if (dens.length) {
+    const gcd = (p, q) => (q ? gcd(q, p % q) : p);
+    const m = dens.reduce((p, q) => (p * q) / gcd(p, q), 1);
+    steps.push({ title: `Multiply every term by ${m}`, note: `${m} is the lowest common multiple of the denominators: this clears the fractions.`, blocks: [`${m}${BS}left(${lT}${BS}right) = ${m}${BS}left(${rT}${BS}right)`], text: `multiply by ${m}` });
+    [a, b, c, d] = await Promise.all([a, b, c, d].map((k) => norm(`${m}*(${k})`)));
+  }
+  const expanded = `${await sum([[a, true], [b]])} = ${await sum([[c, true], [d]])}`;
+  if (dens.length || bracketed) steps.push({ title: bracketed ? 'Expand the brackets and simplify' : 'Simplify each side', blocks: [expanded], text: expanded });
+
+  const A = await norm(`(${a})-(${c})`), B = await norm(`(${d})-(${b})`);
+  if (!isZ(b) || !isZ(c)) {
+    steps.push({
+      title: 'x terms on the left, numbers on the right',
+      note: 'When a term moves to the other side of =, its sign changes.',
+      blocks: [`${await sum([[a, true], [await neg(c), true]])} = ${await sum([[d], [await neg(b)]])}`],
+      text: 'collect like terms',
+    });
+    steps.push({ title: 'Simplify both sides', blocks: [`${await sum([[A, true]])} = ${await texOf(B)}`], text: `${A} x = ${B}` });
+  }
+  const x0 = await norm(`(${B})/(${A})`), x0T = (await texOf(x0)).replace(/^\\frac\{\s*-\s*([^{}]*)\}/, '-\\frac{$1}');   // the minus sign in front of the fraction
+  const moved = !isZ(b) || !isZ(c);
+  if (A === '1') {
+    if (!moved) steps.push({ title: 'The value of x', blocks: [`x = ${color(GREEN, x0T)}`], text: `x=${x0}` });
+    return;
+  }
+  const quotient = `${BS}frac{${await texOf(B)}}{${await texOf(A)}}`;
+  steps.push({ title: 'Divide both sides by the coefficient of x', blocks: [`x = ${quotient}`, `x = ${color(GREEN, x0T)}`].slice(quotient.replace(/\s/g, '') === x0T.replace(/\s/g, '') ? 1 : 0), text: `x=${x0}` });
+}
+
 // ---- numeric scan (trig and anything Giac cannot do exactly) -----------------------------------------------------------------------
 function scanRoots(fn, lo, hi) {
   const N = 6000, xs = [], ys = [];
@@ -110,8 +168,16 @@ function piForm(n) {
 }
 const angleTex = (n, unit) => (unit === 'deg' ? `${r4((n * 180) / Math.PI)}^{${BS}circ}` : (piForm(n) ?? r4(n)));
 
+// ---- one wizard per type -----------------------------------------------------------------------------------------------
+const TYPE = { linear: 'a linear equation', quadratic: 'a quadratic equation', cubic: 'a cubic equation', higher: 'a polynomial of degree 4 or more', trig: 'a trigonometric equation', exp: 'an exponential equation', log: 'a logarithmic equation', rational: 'an equation with x in a denominator', radical: 'an equation with a square root', abs: 'a modulus equation' };
+const WIZARD = { linear: 'Linear equation', quadratic: 'Quadratic equation', cubic: 'Cubic equation', trig: 'Trigonometric equation', exp: 'Exponential & logarithmic', log: 'Exponential & logarithmic', abs: 'Modulus' };
+/** a wizard for one type refuses the others, naming the type so that students learn to recognise it */
+function onlyType(only, type) {
+  if (only && type !== only) throw new Error(`This is ${TYPE[type]}. Use "${WIZARD[type] || 'Not sure of the type?'}" for it.`);
+}
+
 // ---- the wizard ----------------------------------------------------------------------------------------------------------------------
-async function solveEq(v) {
+async function solveEq(v, only) {
   return inRadians(async () => {
     const src = E(v.eq);
     const i = src.indexOf('=');
@@ -124,36 +190,47 @@ async function solveEq(v) {
     const ast = parseGiac(`(${lhs})-(${rhs})`);
     if (!ast) throw new Error('Could not read this equation.');
     const kind = classify(ast);
+    if (only) {
+      const n = kind === 'poly' ? Number((await giac(`degree(${f},x)`)).trim()) : 0;
+      onlyType(only, kind !== 'poly' ? kind : n < 2 ? 'linear' : n === 2 ? 'quadratic' : n === 3 ? 'cubic' : 'higher');
+    }
     const KIND = { poly: 'a polynomial equation', rational: 'a rational equation (x in a denominator)', radical: 'an equation with a square root', abs: 'an equation with a modulus', exp: 'an exponential equation', log: 'a logarithmic equation', trig: 'a trigonometric equation' };
     let roots = [], graphLo = -6, graphHi = 6;
     let valid = null;                       // set when candidates are filtered
 
     // ---------- polynomial family
     if (kind === 'poly') {
+      let cubic = false;
       const deg = Number((await giac(`degree(${f},x)`)).trim());
       const poly = await norm(`expand(${f})`);
+      if (deg === 1) {
+        await linearSteps(i < 0 ? src : src.slice(0, i), i < 0 ? '0' : src.slice(i + 1), steps);
+        roots = await csolveRoots(poly);
+      } else if (deg === 2) {
+        const co = await Promise.all([2, 1, 0].map((k) => norm(`coeff(${poly},x,${k})`)));
+        const [l, r] = await Promise.all([i < 0 ? src : src.slice(0, i), i < 0 ? '0' : src.slice(i + 1)].map(typed));
+        steps[0] = { ...steps[0], blocks: [`${l} = ${r}`] };
+        await quadraticSteps(co, `${l} = ${r}`, v.method, steps);
+        roots = await csolveRoots(poly);
+      } else if (deg === 3 && (cubic = await cubicSteps(await Promise.all([3, 2, 1, 0].map((k) => norm(`coeff(${poly},x,${k})`))), '', steps))) {
+        const [l, r] = await Promise.all([i < 0 ? src : src.slice(0, i), i < 0 ? '0' : src.slice(i + 1)].map(typed));
+        steps[0] = { ...steps[0], blocks: [`${l} = ${r}`] };
+        if (cubic === 'numeric') {
+          // no simple root: show the real roots as decimals rather than the CAS's root-of expressions
+          roots = scanRoots(toFunction(poly, 'x'), -1000, 1000).map((n) => ({ s: String(Math.round(n * 1e6) / 1e6), n }));
+          valid = true;
+        } else roots = await csolveRoots(poly);
+      } else {
       steps.push({ title: 'Move everything to one side', note: 'Write the equation as f(x) = 0 with the terms in order.', blocks: [`${await texOf(poly)} = 0`], text: `${poly} = 0` });
       if (!Number.isFinite(deg) || deg < 1) {
         steps.push({ title: 'No x left', blocks: [text(isZ(poly) ? 'The equation is true for every x (an identity).' : 'The x terms cancel and the statement is false: there is no solution.')], text: isZ(poly) ? 'identity' : 'no solution' });
         return steps;
       }
-      steps.push({ title: `Type: ${deg === 1 ? 'linear' : deg === 2 ? 'quadratic' : `polynomial of degree ${deg}`}`, blocks: [text(deg === 1 ? 'Collect x on one side and divide by its coefficient.' : deg === 2 ? 'Factorise, or use the quadratic formula.' : 'Find a factor with the factor theorem, divide, and repeat; or factorise by grouping.')], text: `degree ${deg}` });
-      const co = await Promise.all(Array.from({ length: deg + 1 }, (_, k) => norm(`coeff(${poly},x,${k})`)));
-      if (deg === 1) {
-        const x0 = await norm(`-(${co[0]})/(${co[1]})`);
-        steps.push({ title: 'Solve for x', blocks: [`${await texOf(co[1])}x = ${await texOf(await norm(`-(${co[0]})`))} ${BS}Rightarrow x = ${color(GREEN, await texOf(x0))}`], text: `x=${x0}` });
-      } else if (deg === 2) {
-        const [a, b, c] = [co[2], co[1], co[0]];
-        const D = await norm(`(${b})^2-4*(${a})*(${c})`), dn = await numOf(D);
-        const fac = (await giac(`factor(${poly})`)).trim();
-        steps.push({ title: 'The discriminant', note: 'D = b² − 4ac decides the kind of roots: D > 0 two real, D = 0 one repeated, D < 0 complex.', blocks: [`D = ${wrap(await texOf(b))}^{2} - 4(${await texOf(a)})(${await texOf(c)}) = ${await texOf(D)} ${BS}Rightarrow ${text(dn > 0 ? 'two real roots' : dn === 0 ? 'one repeated root' : 'two complex roots')}`], text: `D=${D}` });
-        if (!/error/i.test(fac) && /\(/.test(fac) && !/sqrt/.test(fac) && dn >= 0 && Number.isInteger(Math.sqrt(dn)) === true) steps.push({ title: 'Factorise', blocks: [`${await texOf(poly)} = ${await texOf(fac)} = 0`], text: `factorised ${fac}` });
-        steps.push({ title: 'The quadratic formula', blocks: [`x = ${BS}frac{-b ${BS}pm ${BS}sqrt{D}}{2a} = ${BS}frac{-(${await texOf(b)}) ${BS}pm ${BS}sqrt{${await texOf(D)}}}{2(${await texOf(a)})}`], text: 'quadratic formula' });
-      } else {
-        const fac = (await giac(`factor(${poly})`)).trim();
-        if (!/error/i.test(fac)) steps.push({ title: 'Factorise', note: 'Use the factor theorem to find a root, divide it out, and continue with the quotient. Then each factor gives its own solutions.', blocks: [`${await texOf(poly)} = ${await texOf(fac)} = 0`], text: `factorised ${fac}` });
-      }
+      steps.push({ title: `Type: polynomial of degree ${deg}`, blocks: [text('Find a factor with the factor theorem, divide, and repeat; or factorise by grouping.')], text: `degree ${deg}` });
+      const fac = (await giac(`factor(${poly})`)).trim();
+      if (!/error/i.test(fac)) steps.push({ title: 'Factorise', note: 'Use the factor theorem to find a root, divide it out, and continue with the quotient. Then each factor gives its own solutions.', blocks: [`${await texOf(poly)} = ${await texOf(fac)} = 0`], text: `factorised ${fac}` });
       roots = await csolveRoots(poly);
+      }
     }
 
     // ---------- rational
@@ -231,28 +308,20 @@ async function solveEq(v) {
       const lo = (v.lo || '').trim() ? await numOf(await norm(E(v.lo))) : (unit === 'deg' ? 0 : 0);
       const hi = (v.hi || '').trim() ? await numOf(await norm(E(v.hi))) : (unit === 'deg' ? 360 : 2 * Math.PI);
       if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) throw new Error('The interval needs two numbers with the first smaller.');
+      // more than ten turns in radians is degrees typed by mistake (0 to 360 with radians chosen)
+      if (unit !== 'deg' && hi - lo > 20 * Math.PI) throw new Error('The interval looks like degrees, but radians are chosen. Use for example 0 to 2*pi, or leave both boxes empty.');
       const toRad = unit === 'deg' ? Math.PI / 180 : 1;
       const [loR, hiR] = [lo * toRad, hi * toRad];
-      steps.push({ title: 'The interval', note: 'A trigonometric equation has infinitely many solutions; we find those in the given interval.', blocks: [`${r4(lo)}${unit === 'deg' ? BS + 'circ' : ''} ${BS}le x ${BS}le ${r4(hi)}${unit === 'deg' ? BS + 'circ' : ''}`], text: `interval ${lo} to ${hi}` });
-      // polynomial in one trig function?  e.g. 2sin^2 x - sin x - 1 = 0
-      let sub = null;
-      for (const t of ['sin', 'cos', 'tan']) {
-        const g = await norm(`subst(${f},${t}(x)=u)`);
-        if (!/(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(g) && /(^|[^A-Za-z_])u([^A-Za-z_]|$)/.test(g)) { sub = { t, g }; break; }
-      }
-      const us = [];
-      if (sub) {
-        steps.push({ title: `Let u = ${sub.t} x`, note: 'The equation is a polynomial in one trigonometric function: solve it as an ordinary equation in u.', blocks: [`${await texOf(sub.g)} = 0`], text: `u=${sub.t} x: ${sub.g}=0` });
-        const res = (await giac(`solve(${sub.g}=0,u)`)).trim();
-        for (const q of /error/i.test(res) ? [] : listItems(res)) { const s = await norm(q.replace(/^u=/, '')); us.push({ s, n: await numOf(s) }); }
-        const okU = us.filter((q) => Number.isFinite(q.n) && (sub.t === 'tan' || Math.abs(q.n) <= 1 + 1e-12));
-        steps.push({ title: `Solve for ${sub.t} x`, note: sub.t === 'tan' ? '' : 'Remember −1 ≤ sin x ≤ 1 and −1 ≤ cos x ≤ 1: values outside have no solution.', blocks: [`${sub.t === 'sin' ? BS + 'sin' : sub.t === 'cos' ? BS + 'cos' : BS + 'tan'} x = ${(await Promise.all(us.map((q) => texOf(q.s)))).join(`${BS}quad ${text('or')}${BS}quad `)}`, us.length > okU.length ? text('Values outside [−1, 1] are rejected.') : ' '].filter((b) => b.trim()), text: `${sub.t} x = ${us.map((q) => q.s).join(' or ')}` });
-      } else {
-        steps.push({ title: 'Method', note: 'Isolate the trigonometric function, find the basic (principal) angle with the inverse function, then use symmetry (sin: 180° − α; cos: −α; tan: +180°) and the period to list every solution in the interval.', blocks: [`${await texOf(f)} = 0`], text: 'isolate and use symmetry' });
-      }
+      steps.push({ title: 'The interval', note: 'A trigonometric equation has infinitely many solutions; we find those in the given interval.', blocks: [`${angleTex(loR, unit)} ${BS}le x ${BS}le ${angleTex(hiR, unit)}`], text: `interval ${lo} to ${hi}` });
       const fn = toFunction(f, 'x');
       const found = scanRoots(fn, loR, hiR);
       roots = found.map((n) => ({ s: String(n), n, trig: true }));
+      // the written working is shown only if it arrives at the same angles as the numerical search
+      let working = null;
+      try { working = await trigWorking(f, { unit, lo: loR, hi: hiR, angleTex }); } catch { /* no written method for this form */ }
+      const near = (a, b) => a.every((p) => b.some((q) => Math.abs(p - q) < 1e-5));
+      if (working && near(working.answers, found) && near(found, working.answers)) steps.push(...working.steps);
+      else steps.push({ title: 'Method', note: 'Isolate the trigonometric function, find the basic angle with the inverse function, then use symmetry (sin: 180° − α; cos: −α; tan: +180°) and the period to list every solution in the interval.', blocks: [`${await texOf(f)} = 0`], text: 'isolate and use symmetry' });
       steps.push({ title: 'All the solutions in the interval', note: unit === 'deg' ? 'Basic angle, then the symmetric angles, then add or subtract full periods while staying inside the interval.' : 'Exact values are shown in terms of π when they are recognisable.', blocks: [found.length ? lines(found.map((n) => `x &= ${color(GREEN, angleTex(n, unit))}`)) : text('There is no solution in this interval.')], text: found.length ? found.map((n) => `x=${angleTex(n, unit).replace(/\\circ/g, 'deg')}`).join(', ') : 'no solution in the interval' });
       // check
       const fl = toFunction(lhs, 'x'), fr = toFunction(rhs, 'x');
@@ -292,22 +361,51 @@ async function solveEq(v) {
   });
 }
 
+const EQ = 'Equation  (in x)';
 export const SPECS = {
+  lineareq: {
+    title: 'Linear equation',
+    intro: 'Clear fractions, expand brackets, x terms to the left and numbers to the right, then divide by the coefficient of x.',
+    fields: [expr('eq', EQ, '5x - 7 = 2x + 8', 'e.g. 3(x − 2) = 2(x + 5),  (x + 1)/2 = (x − 3)/5')],
+    example: { eq: '2*x+3=11' },
+    build: (v) => solveEq(v, 'linear'),
+  },
+  cubiceq: {
+    title: 'Cubic equation',
+    intro: 'Find the first root by trial and error, divide by that factor by long division, then factorise the quadratic.',
+    fields: [expr('eq', EQ, 'x^3 - 6x^2 + 11x - 6 = 0', 'e.g. 2x³ + 3x² − 8x + 3 = 0,  x³ = 7x − 6')],
+    example: { eq: 'x^3-6*x^2+11*x-6=0' },
+    build: (v) => solveEq(v, 'cubic'),
+  },
+  trigeq: {
+    title: 'Trigonometric equation',
+    intro: 'Basic angle and quadrants, identities, factorising and R sin(x + α), for the interval you give.',
+    fields: [
+      expr('eq', EQ, '2 sin x = 1', 'e.g. sin x = cos x,  sin 2x = sin x,  3 sin x + 4 cos x = 2'),
+      sel('unit', 'Angles in', [['deg', 'degrees'], ['rad', 'radians']], 'deg'),
+      opt(expr('lo', 'Interval from', '0', 'leave both empty for 0 to 360° (or 0 to 2π)')),
+      opt(expr('hi', 'Interval to  (empty: one full turn)', '')),
+    ],
+    example: { eq: 'sin(x)=1/2' },
+    build: (v) => solveEq(v, 'trig'),
+  },
   solveeq: {
     title: 'Solve an equation',
-    intro: 'Linear, quadratic, higher polynomial, rational, square-root, modulus, exponential, logarithmic and trigonometric equations in x, with the working, a check of every answer and a graph.',
+    intro: 'Linear, quadratic, higher polynomial, rational, square-root, modulus, exponential, logarithmic and trigonometric equations in x, with the working and a graph.',
     fields: [
       expr('eq', 'Equation  (in x)', 'x^2 - 5x + 6 = 0', 'e.g. 2x + 3 = 11,  (x + 1)/(x − 2) = 3,  sqrt(x + 3) = x − 3,  2 sin x = 1'),
+      opt(sel('method', 'Method  (quadratic equations)', [['auto', 'automatic: factorise if possible'], ['factor', 'factorisation'], ['square', 'completing the square'], ['formula', 'quadratic formula']], 'auto')),
       opt(sel('unit', 'Angles in  (trigonometric equations)', [['deg', 'degrees'], ['rad', 'radians']], 'deg')),
-      opt(expr('lo', 'Interval from  (trigonometric only)', '0', 'default 0 to 360° (or 0 to 2π)')),
-      opt(expr('hi', 'Interval to', '360')),
+      opt(expr('lo', 'Interval from  (trigonometric only)', '0', 'leave both empty for 0 to 360° (or 0 to 2π)')),
+      opt(expr('hi', 'Interval to  (empty: one full turn)', '')),
     ],
     example: { eq: 'x^2-5*x+6=0' },
-    build: solveEq,
+    build: (v) => solveEq(v),
   },
 };
 
 export const TESTS = [
+  ['lineareq', { eq: '5*x-7=2*x+8' }], ['lineareq', { eq: '(x+1)/2=(x-3)/5' }], ['cubiceq', { eq: '2*x^3+3*x^2-8*x+3=0' }], ['trigeq', { eq: 'sin(x)=cos(x)', unit: 'deg' }],
   ['solveeq', { eq: '2*x+3=11' }], ['solveeq', { eq: 'x^2-5*x+6=0' }], ['solveeq', { eq: 'x^2+2*x+5=0' }], ['solveeq', { eq: 'x^3-6*x^2+11*x-6=0' }], ['solveeq', { eq: 'x^2=2' }],
   ['solveeq', { eq: '(x+1)/(x-2)=3' }], ['solveeq', { eq: 'x/(x-1)=2/(x+1)' }], ['solveeq', { eq: '1/x+1/(x-1)=3/2' }],
   ['solveeq', { eq: 'sqrt(x+3)=x-3' }], ['solveeq', { eq: 'abs(2*x-1)=5' }], ['solveeq', { eq: 'abs(x-1)=2*x+3' }],

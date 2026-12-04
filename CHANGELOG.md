@@ -8,6 +8,24 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed
+- All wizards: the steps that only check the answer are no longer shown (a failed check still is).
+- Solve an equation (linear): laid out as in Malaysian schools: multiply by the LCM, expand the brackets, x terms to the left and numbers to the right, divide by the coefficient of x. The equation is shown as typed.
+
+- Solve an equation (cubic): first root by trial and error (factor theorem), long division, then the quadratic is factorised.
+- Solve an equation (quadratic): general form, then factorisation by cross multiplication, completing the square or the formula (new "Method" choice; automatic factorises when it can).
+
+### Added
+- Equations by type: new Linear equation, Cubic equation and Trigonometric equation wizards, each refusing other types by name; "Solve an equation" is now "Not sure of the type?" in the menu.
+- Quadratic equation: Method choice (factorisation whenever possible, completing the square, formula; the old derivation is one choice).
+- Solve an equation (trigonometric): written working in place of the general method note: divide to get tan, basic angle and quadrants, quadratic in one ratio, factorising with the double angle and Pythagorean identities, and R sin(angle + α). The working is shown only when it agrees with the numerical search.
+
+### Changed
+- Matrices: the determinant is no longer found by cofactor expansion. A 3 × 3 determinant uses Sarrus' rule everywhere (Determinant, Inverse by the adjoint, Solve using the inverse, formula page). Cofactors remain only for the adjoint.
+
+### Fixed
+- Binomial expansion `(a + b)ⁿ`: in "Put a and b into the expansion", numbers ran into the coefficients (4 × 1³ showed as 41³). `a` and `b` are now in brackets unless they are a single letter.
+
 ## [0.64.0] - 2026-12-04
 
 ### Added (2026-12-04)

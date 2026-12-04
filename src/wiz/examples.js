@@ -18,8 +18,44 @@ W('solveeq', 'eq unit lo hi',
   ['modulus with x on both sides', 'abs(x-1)=2*x+3', 'deg', '', ''],
   ['unknown in the index', '2^x=7', 'deg', '', ''],
   ['logarithmic equation', 'ln(x)+ln(x-2)=ln(3)', 'deg', '', ''],
-  ['trigonometric, degrees', 'sin(x)=1/2', 'deg', '0', '360'],
-  ['trigonometric, radians', '2*cos(x)^2-cos(x)-1=0', 'rad', '0', '2*pi']);
+  ['trigonometric, degrees', 'sin(x)=1/2', 'deg', '', ''],
+  ['trigonometric, radians', '2*cos(x)^2-cos(x)-1=0', 'rad', '', '']);
+
+W('lineareq', 'eq',
+  ['one step each side', '2*x+3=11'],
+  ['x on both sides', '5*x-7=2*x+8'],
+  ['brackets', '3*(x-2)=2*(x+5)'],
+  ['brackets with a minus', '4*x-(x-6)=18'],
+  ['one fraction', 'x/3+2=7'],
+  ['two fractions added', 'x/3+x/4=7'],
+  ['a fraction on each side', '(x+1)/2=(x-3)/5'],
+  ['x on the right only', '11=2*x+3'],
+  ['negative coefficient', '4-3*x=10'],
+  ['fraction answer', '7*x+2=3*x+5']);
+
+W('cubiceq', 'eq',
+  ['three whole roots', 'x^3-6*x^2+11*x-6=0'],
+  ['leading coefficient not 1', '2*x^3+3*x^2-8*x+3=0'],
+  ['rearrange first', 'x^3=7*x-6'],
+  ['first root is negative', 'x^3+4*x^2+x-6=0'],
+  ['fraction roots', '6*x^3-5*x^2-2*x+1=0'],
+  ['repeated root', 'x^3-3*x+2=0'],
+  ['quadratic needs the formula', 'x^3-2*x^2-2*x+1=0'],
+  ['one real root only', 'x^3-8=0'],
+  ['common factor x', 'x^3-3*x^2+2*x=0'],
+  ['negative x cubed', '-x^3+4*x^2-x-6=0']);
+
+W('trigeq', 'eq unit lo hi',
+  ['one ratio', '2*sin(x)=1', 'deg', '', ''],
+  ['sin and cos', 'sin(x)=cos(x)', 'deg', '', ''],
+  ['double angle inside', 'cos(2*x)=1/2', 'deg', '', ''],
+  ['quadratic in cos', '2*cos(x)^2-cos(x)-1=0', 'deg', '', ''],
+  ['factorise', 'sin(2*x)=sin(x)', 'deg', '', ''],
+  ['use sin squared + cos squared', '2*cos(x)^2+3*sin(x)=3', 'deg', '', ''],
+  ['R sin(x + alpha)', '3*sin(x)+4*cos(x)=2', 'deg', '', ''],
+  ['tan, in radians', 'tan(x)=sqrt(3)', 'rad', '', ''],
+  ['radians, quadratic in sin', '2*sin(x)^2+sin(x)-1=0', 'rad', '', ''],
+  ['negative interval', 'cos(x)=-1/2', 'deg', '-180', '180']);
 
 W('quadratic', 'eq',
   ['factorises, positive roots', 'x^2-5*x+6=0'],
@@ -248,17 +284,17 @@ const SYSTEMS = [
 ];
 W('matsolve', 'a b', ...SYSTEMS);
 
-W('det', 'a method along',
-  ["Sarrus' rule", '[[2,0,3],[1,-1,4],[0,2,5]]', 'sarrus', 'best'],
-  ['cofactors: line with most zeros', '[[2,0,3],[1,-1,4],[0,2,5]]', 'cof', 'best'],
-  ['cofactors along row 1', '[[1,2,3],[0,1,4],[5,6,0]]', 'cof', 'row1'],
-  ['cofactors along column 2', '[[3,1,2],[2,4,1],[1,2,5]]', 'cof', 'col2'],
-  ['singular matrix', '[[1,2,3],[4,5,6],[7,8,9]]', 'sarrus', 'best'],
-  ['unknown k', '[[1,1,1],[1,2,3],[1,2,k]]', 'cof', 'best'],
-  ['fractions', '[[1/2,1,0],[0,1/3,1],[1,0,2]]', 'sarrus', 'best'],
-  ['negative entries', '[[-1,2,-3],[4,-5,1],[2,1,-2]]', 'sarrus', 'best'],
-  ['2 x 2', '[[1,2],[3,4]]', 'sarrus', 'best'],
-  ['unknown k in 2 x 2', '[[k,2],[8,k]]', 'sarrus', 'best']);
+W('det', 'a',
+  ['3 x 3 with a zero', '[[2,0,3],[1,-1,4],[0,2,5]]'],
+  ['two zeros', '[[1,2,3],[0,1,4],[5,6,0]]'],
+  ['all entries non-zero', '[[3,1,2],[2,4,1],[1,2,5]]'],
+  ['singular matrix', '[[1,2,3],[4,5,6],[7,8,9]]'],
+  ['unknown k', '[[1,1,1],[1,2,3],[1,2,k]]'],
+  ['fractions', '[[1/2,1,0],[0,1/3,1],[1,0,2]]'],
+  ['negative entries', '[[-1,2,-3],[4,-5,1],[2,1,-2]]'],
+  ['upper triangular', '[[2,5,-1],[0,3,4],[0,0,-2]]'],
+  ['2 x 2', '[[1,2],[3,4]]'],
+  ['unknown k in 2 x 2', '[[k,2],[8,k]]']);
 
 W('adjoint', 'a',
   ['3 x 3', '[[2,1,3],[0,-1,4],[1,2,5]]'],

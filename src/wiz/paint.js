@@ -35,7 +35,7 @@ const skipGroup = (t, j) => {                     // t[j] is "{": the index just
 };
 /** split LaTeX into [{ s, free }]: the commands that hold words or colours are protected */
 const split = (tex) => {
-  const out = [], re = /\\(textcolor|text|mathrm|operatorname|phantom)(?![A-Za-z])/g;
+  const out = [], re = /\\(textcolor|text|mathrm|operatorname|phantom|begin\{array\}|begin|end)(?![A-Za-z])/g;   // begin{array}{cc|c}: the c's are columns, not symbols
   let last = 0, m;
   while ((m = re.exec(tex))) {
     let j = m.index + m[0].length;

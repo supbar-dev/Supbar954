@@ -73,7 +73,7 @@ export const CHAPTERS = [
     ),
     S('Determinant, adjoint and inverse',
       F('2 × 2 determinant', r`\begin{vmatrix}a&b\\c&d\end{vmatrix}=ad-bc`, [[r`a,\;b,\;c,\;d`, 'entries of the matrix']]),
-      F('3 × 3 determinant (cofactor expansion)', r`|A|=a_{11}C_{11}+a_{12}C_{12}+a_{13}C_{13}`, [[r`a_{1j}`, 'entries of the first row'], [r`C_{1j}`, 'their cofactors']], 'Any row or column may be used.'),
+      F('3 × 3 determinant (Sarrus\' rule)', r`|A|=(a_{11}a_{22}a_{33}+a_{12}a_{23}a_{31}+a_{13}a_{21}a_{32})\quad -(a_{31}a_{22}a_{13}+a_{32}a_{23}a_{11}+a_{33}a_{21}a_{12})`, [[r`a_{ij}`, 'entry in row i, column j']], 'Write columns 1 and 2 again after column 3: add the products down the diagonals, subtract the products up the diagonals.'),
       F('Minor and cofactor', r`C_{ij}=(-1)^{i+j}M_{ij}`, [[r`M_{ij}`, 'minor: the determinant left after removing row i and column j'], [r`C_{ij}`, 'cofactor of the entry in row i, column j']]),
       F('Adjoint', r`\operatorname{adj}A=\big(C_{ij}\big)^{T},\qquad A(\operatorname{adj}A)=|A|\,I`, [[r`C_{ij}`, 'cofactors of A'], [r`I`, 'identity matrix']]),
       F('Inverse', r`A^{-1}=\dfrac{1}{|A|}\operatorname{adj}A`, [[r`|A|`, 'determinant of A'], [r`\operatorname{adj}A`, 'adjoint of A']], r`$A^{-1}$ exists only if $|A|\neq0$ (non-singular).`),

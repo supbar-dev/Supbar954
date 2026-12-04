@@ -1055,7 +1055,7 @@ export const SPECS = {
   },
   integbasic: {
     title: 'Integration  (standard integrals)',
-    intro: 'Splits the integrand into terms, integrates each with the standard results, adds C and checks by differentiating.',
+    intro: 'Splits the integrand into terms, integrates each with the standard results, adds C.',
     fields: [expr('f', 'Integrand f(x) =', '3x^2 - 4x + 5 + 2/x', 'e.g. x^3 − 2x, e^(2x) + sin x, (x + 1)^2')],
     examples: [
       { f: '3*x^2-4*x+5+2/x' }, { f: 'exp(2*x)+sin(x)' }, { f: '(x+1)^2' }, { f: '1/x^2+sqrt(x)-7' }, { f: '(2*x-4)/(x^2-2*x+5)' }, { f: '1/((1-x)*(3*x-2))' }, { f: 'sin(x)^2' }, { f: '(3*x+5)/((x-1)*(x+2))' },
@@ -1081,7 +1081,7 @@ export const SPECS = {
   },
   integparts: {
     title: 'Integration by parts',
-    intro: 'You choose u (use LIATE); the wizard finds dv, du, v, applies ∫u dv = uv − ∫v du and checks the answer.',
+    intro: 'You choose u (use LIATE); the wizard finds dv, du, v, applies ∫u dv = uv − ∫v du.',
     fields: [expr('f', 'Integrand f(x) =', 'x e^(2x)'), expr('u', 'Let u =', 'x', 'The part that gets simpler when differentiated'), opt(expr('a', 'Lower limit (definite integral)', '0')), opt(expr('b', 'Upper limit (definite integral)', '1'))],
     examples: [
       { f: 'x*exp(2*x)', u: 'x', a: '', b: '' }, { f: 'x*sin(x)', u: 'x', a: '', b: '' }, { f: 'ln(x)', u: 'ln(x)', a: '', b: '' }, { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' },

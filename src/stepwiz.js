@@ -28,10 +28,11 @@ const BS = String.fromCharCode(92);
 // how a line of working is written on screen (what the teacher typed, on the question sheet, is left as typed)
 const shownTex = (t) => noDot(tidySigns(t));
 
-/** a 'Check' step that only reports that the CAS agrees teaches nothing, so it is not shown. A failed check still is. */
-export const isCasVerdict = (s) => {
-  const said = [s.note || '', ...(s.blocks || [])].join(' ');
-  return /^Check/.test(s.title) && /\bCAS\b/.test(said) && !/did not agree/.test(said);
+/** steps that only check the answer are not shown. A failed check still is, as a warning. Not answer checks, so kept:
+ *  matrix sizes and the left and right limits ("Check the sizes", "Check from the left and from the right"). */
+export const isAnswerCheck = (s) => {
+  if (!/^Check(?! the sizes| from the left)/.test(s.title)) return false;
+  return !/did not agree|check failed|a check failed/.test([s.text || '', s.note || '', ...(s.blocks || [])].join(' '));
 };
 
 export function createStepWiz(box, { onClose = () => {}, dock = null, docked = () => false, onStage = () => {}, zoom = () => {} }) {
@@ -331,7 +332,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       if (radiansUsed.now && built[0] && Object.values(values).some((v) => typeof v === 'string' && /(sin|cos|tan|sec|csc|cot)/.test(v))) {
         built[0].note = [built[0].note, 'Angles here are in radians, whatever the Deg / Rad button says.'].filter(Boolean).join(' ');
       }
-      steps = paintSteps(withLinks(built.filter((s) => !isCasVerdict(s))), PAINT[spec.id]);
+      steps = paintSteps(withLinks(built.filter((s) => !isAnswerCheck(s))), PAINT[spec.id]);
       given = givenNow();
       allShown = false;
       at = 0;

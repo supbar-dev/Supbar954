@@ -100,7 +100,7 @@ export const SPECS = {
   },
   matsolve: {
     title: 'Solve a system using the inverse',
-    intro: 'Solves AX = b with X = A⁻¹b: determinant, adjoint, inverse, product, and a check.',
+    intro: 'Solves AX = b with X = A⁻¹b: determinant, adjoint, inverse and product.',
     fields: [mat('a', 'Coefficient matrix A  (square)', { rows: 3, cols: 3, square: true }), mat('b', 'Column b', { rows: 3, col: true, rowsFrom: 'a', beside: true })],
     example: { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' },
     build: matSolve,

@@ -1,8 +1,8 @@
-// Topic 3: determinant (Sarrus' rule or cofactor expansion) and adjoint, step by step, plus the compact
+// Topic 3: determinant (2 x 2: ad - bc; 3 x 3: Sarrus' rule) and adjoint, step by step, plus the compact
 // determinant / cofactor working that the "solve with the inverse" wizard shows.
 // Entries may be numbers or expressions with letters; the arithmetic is done by the CAS (Giac).
 import {
-  BS, GREEN, ORANGE, BLUE, color, wrap, isZ, isRat, norm, texOf, mat, sel, lines, matTexOf, texRows, parseMat, giacMat, joinTerms,
+  BS, GREEN, ORANGE, BLUE, color, wrap, isZ, isRat, norm, texOf, mat, lines, matTexOf, texRows, parseMat, giacMat,
 } from './common.js';
 
 const GRAY = '#9aa0a9';
@@ -25,17 +25,9 @@ async function squareMatrix(src) {
   return A;
 }
 
-/** the row/column with the most zeros: { type, idx, zeros } */
-function bestLine(A) {
-  let best = { type: 'row', idx: 0, zeros: -1 };
-  for (let k = 0; k < A.length; k++) {
-    const rz = A[k].filter(isZ).length, cz = A.filter((r) => isZ(r[k])).length;
-    if (rz > best.zeros) best = { type: 'row', idx: k, zeros: rz };
-    if (cz > best.zeros) best = { type: 'col', idx: k, zeros: cz };
-  }
-  return best;
-}
-const positions = (line, n) => Array.from({ length: n }, (_, k) => (line.type === 'row' ? [line.idx, k] : [k, line.idx]));
+/** the three diagonals of Sarrus' rule in each direction, as [row, column] in the matrix with c1, c2 written again */
+const DOWN = [0, 1, 2].map((s) => [[0, s], [1, s + 1], [2, s + 2]]);
+const UP = [0, 1, 2].map((s) => [[2, s], [1, s + 1], [0, s + 2]]);
 
 // ---- compact working, for use inside other wizards ----------------------------------------------------------------
 /** one aligned block showing how det M is worked out. name: LaTeX on the left; shown: entries to display (may be coloured) */
@@ -49,19 +41,13 @@ export async function detWorking(M, name, shown) {
   if (n === 1) out.push(`${head} = ${color(GREEN, detTex)}`);
   else if (n === 2) out.push(head, `&= ${cross(T)}`, `&= ${color(GREEN, detTex)}`);
   else {
-    const symbolic = [], valued = [];
-    for (const [i, j] of positions(bestLine(M), n)) {
-      if (isZ(M[i][j])) continue;
-      const mT = without(T, i, j);
-      const minor = await texOf(await detOf(without(M, i, j)));
-      const sg = (i + j) % 2 ? '-' : '+';
-      const lead = symbolic.length ? `${sg} ` : (sg === '-' ? '-' : '');
-      symbolic.push(`${lead}${wrap(T[i][j])}${vm(mT)}`);
-      valued.push(`${lead}${wrap(T[i][j])}${BS}left(${n === 3 ? cross(mT) : minor}${BS}right)`);
+    // Sarrus' rule: (products down the diagonals) - (products up the diagonals)
+    const shownProducts = [], sums = [];
+    for (const diags of [DOWN, UP]) {
+      shownProducts.push(diags.map((d) => d.map(([r, c]) => wrap(T[r][c % 3])).join(`${BS}cdot `)).join(' + '));
+      sums.push(await texOf(await norm(diags.map((d) => d.map(([r, c]) => `(${M[r][c % 3]})`).join('*')).join('+'))));
     }
-    out.push(head);
-    if (symbolic.length) out.push(`&= ${symbolic.join(' ')}`, `&= ${valued.join(' ')}`);
-    out.push(`&= ${color(GREEN, detTex)}`);
+    out.push(head, `&= \\left(${shownProducts[0]}\\right)`, `&${BS}quad - \\left(${shownProducts[1]}\\right)`, `&= ${wrap(sums[0])} - ${wrap(sums[1])}`, `&= ${color(GREEN, detTex)}`);
   }
   return { det, detTex, block: lines(out) };
 }
@@ -97,8 +83,6 @@ async function sarrusSteps(A, T, detA, detTex, steps) {
   const extA = A.map((r) => [...r, r[0], r[1]]);         // Giac text, 3 x 5
   const arr = (cell) => `${BS}begin{array}{ccc|cc}${ext.map((r, i) => r.map((t, k) => cell(i, k, t)).join(' & ')).join(` ${BS}${BS} `)}${BS}end{array}`;
   const DCOL = [BLUE, '#7b3fc4', '#0b8f8c'];
-  const down = [0, 1, 2].map((s) => [[0, s], [1, s + 1], [2, s + 2]]);
-  const up = [0, 1, 2].map((s) => [[2, s], [1, s + 1], [0, s + 2]]);
 
   steps.push({
     title: 'Write columns c₁ and c₂ again after c₃',
@@ -123,62 +107,9 @@ async function sarrusSteps(A, T, detA, detTex, steps) {
     steps.push({ title, note, blocks: [arr((i, k, t) => (colourOf.has(`${i},${k}`) ? color(colourOf.get(`${i},${k}`), t) : color(GRAY, t))), lines(working)], text: sum });
     return sumT;
   }
-  const s1 = await pass(down, '1', 'Multiply down the diagonals and add: sum₁', 'Each diagonal runs from the top-left towards the bottom-right and takes three numbers.');
-  const s2 = await pass(up, '2', 'Multiply up the diagonals and add: sum₂', 'Each diagonal runs from the bottom-left towards the top-right and takes three numbers.');
+  const s1 = await pass(DOWN, '1', 'Multiply down the diagonals and add: sum₁', 'Each diagonal runs from the top-left towards the bottom-right and takes three numbers.');
+  const s2 = await pass(UP, '2', 'Multiply up the diagonals and add: sum₂', 'Each diagonal runs from the bottom-left towards the top-right and takes three numbers.');
   steps.push({ title: 'det A = sum₁ − sum₂', blocks: [`${BS}det A = ${BS}text{sum}_1 - ${BS}text{sum}_2 = ${wrap(s1)} - ${wrap(s2)} = ${color(GREEN, detTex)}`], text: detA });
-}
-
-/** cofactor expansion along one row or column, one term per step */
-async function cofactorSteps(A, T, detA, detTex, along, steps) {
-  const n = A.length;
-  let line = bestLine(A);
-  if (along !== 'best') {
-    const type = along.startsWith('row') ? 'row' : 'col', idx = Number(along.slice(3)) - 1;
-    if (idx >= n) throw new Error(`The matrix has no ${type === 'row' ? 'row' : 'column'} ${idx + 1}.`);
-    line = { type, idx };
-  }
-  const name = `${line.type === 'row' ? 'row' : 'column'} ${line.idx + 1}`;
-  const inLine = (a, b) => (line.type === 'row' ? a === line.idx : b === line.idx);
-  const signs = Array.from({ length: n }, (_, a) => Array.from({ length: n }, (_, b) => ((a + b) % 2 === 0 ? '+' : '-')));
-  const why = along === 'best' && line.zeros > 0 ? `${name[0].toUpperCase()}${name.slice(1)} has the most zeros (${line.zeros}), so it needs the fewest terms.` : `Expanding along ${name}.`;
-  steps.push({
-    title: `Expand along ${name}`, note: why,
-    blocks: [`A = ${pm(T.map((r, a) => r.map((t, b) => (inLine(a, b) ? color(ORANGE, t) : t))))}`, `${BS}text{signs } (-1)^{i+j}: ${pm(signs.map((r, a) => r.map((s, b) => color(inLine(a, b) ? ORANGE : GRAY, s))))}`],
-    text: `expand along ${name}`,
-  });
-
-  const termTex = [];
-  for (const [i, j] of positions(line, n)) {
-    const label = `a${subs(i + 1)}${subs(j + 1)}`;
-    if (isZ(A[i][j])) {
-      termTex.push('0');
-      steps.push({ title: `Term from ${label} = 0`, note: `${label} = 0, so this term is 0 and no minor is needed.`, blocks: [`a_${sub(i, j)}C_${sub(i, j)} = 0 ${BS}cdot C_${sub(i, j)} = 0`], text: '0' });
-      continue;
-    }
-    const mT = without(T, i, j);
-    const minor = await detOf(without(A, i, j));
-    const minorTex = await texOf(minor);
-    const odd = (i + j) % 2 === 1;
-    const cof = odd ? await norm(`-(${minor})`) : minor;
-    const cofTex = await texOf(cof);
-    const term = await norm(`(${A[i][j]})*(${cof})`);
-    const termT = await texOf(term);
-    termTex.push(termT);
-    steps.push({
-      title: `Term from ${label}  (delete row ${i + 1} and column ${j + 1})`,
-      blocks: [
-        `A = ${pm(T.map((r, x) => r.map((t, y) => color(x === i || y === j ? GRAY : BLUE, t))))}`,
-        lines([
-          `M_${sub(i, j)} &= ${vm(mT)} = ${n === 3 ? `${cross(mT)} = ` : ''}${minorTex}`,
-          `C_${sub(i, j)} &= (-1)^{${i + 1}+${j + 1}}M_${sub(i, j)} = ${odd ? '(-1)' : '(+1)'}${wrap(minorTex)} = ${cofTex}`,
-          `a_${sub(i, j)}C_${sub(i, j)} &= ${wrap(T[i][j])}${BS}cdot ${wrap(cofTex)} = ${color(ORANGE, termT)}`,
-        ]),
-      ],
-      text: term,
-    });
-  }
-  const sym = positions(line, n).map(([i, j]) => `a_${sub(i, j)}C_${sub(i, j)}`).join(' + ');
-  steps.push({ title: 'Add the terms', blocks: [`${BS}det A = ${sym} = ${joinTerms(termTex)} = ${color(GREEN, detTex)}`], text: detA });
 }
 
 async function determinant(v) {
@@ -189,8 +120,7 @@ async function determinant(v) {
   const detTex = await texOf(detA);
   const steps = [{ title: 'The matrix A', blocks: [`A = ${pm(T)}`], text: giacMat(A) }];
   if (n === 2) steps.push({ title: 'Determinant of a 2 × 2 matrix: ad − bc', blocks: [`${BS}det A = ${vm(T)} = ${cross(T)} = ${color(GREEN, detTex)}`], text: detA });
-  else if (n === 3 && v.method !== 'cof') await sarrusSteps(A, T, detA, detTex, steps);
-  else await cofactorSteps(A, T, detA, detTex, v.along || 'best', steps);
+  else await sarrusSteps(A, T, detA, detTex, steps);
 
   // syllabus: a matrix is invertible only if its determinant is non-zero
   let verdict;
@@ -237,10 +167,8 @@ async function adjoint(v) {
   const adjT = CT[0].map((_, j) => CT.map((row) => row[j]));
   steps.push({ title: 'Adjoint of A  (transpose of C)', blocks: [`${BS}operatorname{adj}A = C^{T} = ${color(GREEN, pm(adjT))}`], text: giacMat(adj) });
 
-  const detA = await detOf(A);
-  const detTex = await texOf(detA);
-  const terms = T[0].map((t, j) => `${wrap(t)}${BS}cdot ${wrap(CT[0][j])}`).join(' + ');
-  steps.push({ title: 'Determinant (expanding along row 1)', blocks: [`${BS}det A = ${terms} = ${color(GREEN, detTex)}`], text: detA });
+  const { det: detA, detTex, block } = await detWorking(A, `${BS}det A`);
+  steps.push({ title: n === 3 ? "Determinant (Sarrus' rule)" : 'Determinant: ad − bc', blocks: [block], text: detA });
   if (isZ(detA)) {
     steps.push({ title: 'Inverse', blocks: [`${BS}det A = 0 ${BS}Rightarrow ${BS}text{ A is singular: it has no inverse}`], text: 'no inverse' });
   } else {
@@ -252,18 +180,13 @@ async function adjoint(v) {
 }
 
 const MATRIX = mat('a', 'Matrix A  (square)', { rows: 3, cols: 3, square: true, hint: 'Choose the size, then type each entry. Letters such as k are allowed.' });
-const ALONG = [['best', 'the row or column with most zeros'], ['row1', 'row 1'], ['row2', 'row 2'], ['row3', 'row 3'], ['col1', 'column 1'], ['col2', 'column 2'], ['col3', 'column 3']];
 
 export const SPECS = {
   det: {
     title: 'Determinant',
-    intro: "Finds det A step by step, by Sarrus' rule (3 × 3) or by cofactor expansion, and says whether A has an inverse.",
-    fields: [
-      MATRIX,
-      sel('method', "Method for 3 × 3", [['sarrus', "Sarrus' rule (repeat two columns)"], ['cof', 'Cofactor expansion']], 'sarrus'),
-      sel('along', 'Expand along  (cofactor expansion only)', ALONG, 'best'),
-    ],
-    example: { a: '[[2,0,3],[1,-1,4],[0,2,5]]', method: 'sarrus', along: 'best' },
+    intro: "Finds det A step by step (2 × 2: ad − bc; 3 × 3: Sarrus' rule) and says whether A has an inverse.",
+    fields: [MATRIX],
+    example: { a: '[[2,0,3],[1,-1,4],[0,2,5]]' },
     build: determinant,
   },
   adjoint: {
@@ -276,7 +199,6 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['det', { a: '[[2,0,3],[1,-1,4],[0,2,5]]', method: 'sarrus' }], ['det', { a: '[[2,0,3],[1,-1,4],[0,2,5]]', method: 'cof', along: 'best' }],
-  ['det', { a: '[[1,2],[3,4]]' }], ['det', { a: '[[1,1,1],[1,2,3],[1,2,k]]', method: 'cof', along: 'col2' }],
+  ['det', { a: '[[2,0,3],[1,-1,4],[0,2,5]]' }], ['det', { a: '[[1,2],[3,4]]' }], ['det', { a: '[[1,1,1],[1,2,3],[1,2,k]]' }],
   ['adjoint', { a: '[[2,1,3],[0,-1,4],[1,2,5]]' }], ['adjoint', { a: '[[1,2],[3,4]]' }], ['adjoint', { a: '[[1,2],[2,4]]' }], ['adjoint', { a: '[[k,1],[2,k]]' }],
 ];
