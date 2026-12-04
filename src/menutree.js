@@ -48,7 +48,7 @@ const stpmCalc = [
     ]),
     M('4  Complex Numbers', [
       H('Arithmetic'), W('z ± w, zw, z/w', 'cxarith'), W('Square root of a complex number', 'cxsqrt'),
-      H('Polar form'), W('Modulus-argument form  (Argand diagram)', 'cxpolar'), W("De Moivre's theorem  (powers, roots)", 'cxdemoivre'),
+      H('Polar form'), W('Modulus-argument form  (Argand diagram)', 'cxpolar'), W('De Moivre: powers  zⁿ', 'cxpower'), W('De Moivre: roots  zⁿ = w', 'cxroots'),
     ]),
     M('5  Analytic Geometry', [
       H('Conics'), W('Conic section  (completing the square)', 'conic'), W('Tangent and normal to a curve', 'ctangent'),

@@ -8,6 +8,15 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed (2026-12-04)
+- Diagrams with equal scales (Argand diagrams, conics) no longer cut off the top and bottom on a wide screen: in the roots example only one of the three roots could be seen.
+
+### Added (2026-12-04)
+- Roots Argand diagram: the circle, an arrow and label for every root, the equal angle between neighbours, and Re / Im axes.
+
+### Changed (2026-12-04)
+- De Moivre's theorem is now two wizards, one for powers (zⁿ) and one for roots (zⁿ = w), each with its own examples.
+
 ## [0.58.3] - 2026-12-04
 
 ### Fixed (2026-12-04)

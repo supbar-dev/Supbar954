@@ -25,6 +25,16 @@ export function createPlot2D(container) {
   let home = { xmin: -6, xmax: 6, ymin: -4, ymax: 4 };
   let v = { ...home };
   let W = 0, H = 0, dpr = 1;
+  let asked = { ...home };        // the window the scene wants; with equal scales it is widened, never cut
+  function fit() {
+    home = { ...asked };
+    if (scene.equal && W && H) {
+      const unit = Math.max((asked.xmax - asked.xmin) / W, (asked.ymax - asked.ymin) / H);     // one unit per pixel, the same both ways
+      const cx = (asked.xmin + asked.xmax) / 2, cy = (asked.ymin + asked.ymax) / 2;
+      home = { xmin: cx - (unit * W) / 2, xmax: cx + (unit * W) / 2, ymin: cy - (unit * H) / 2, ymax: cy + (unit * H) / 2 };
+    }
+    v = { ...home };
+  }
 
   for (const [label, fn] of [['Fit', () => { v = { ...home }; }], ['Zoom in', () => zoom(0.7)], ['Zoom out', () => zoom(1.4)]]) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'g3d-btn'; b.textContent = label;
@@ -65,8 +75,9 @@ export function createPlot2D(container) {
     ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = dim;
     const ay = Math.min(Math.max(Y(0), 12), H - 4), ax = Math.min(Math.max(X(0), 4), W - 28);
     for (let x = Math.ceil(v.xmin / sx) * sx; x <= v.xmax; x += sx) if (Math.abs(x) > 1e-9) ctx.fillText(fmt(x), X(x) + 2, ay + 11);
-    for (let y = Math.ceil(v.ymin / sy) * sy; y <= v.ymax; y += sy) if (Math.abs(y) > 1e-9) ctx.fillText(fmt(y), ax + 3, Y(y) - 3);
-    ctx.fillStyle = fg; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('x', W - 14, Math.min(Math.max(Y(0), 14), H - 14) - 6); ctx.fillText('y', Math.min(Math.max(X(0), 6), W - 14) + 6, 14);
+    for (let y = Math.ceil(v.ymin / sy) * sy; y <= v.ymax; y += sy) if (Math.abs(y) > 1e-9 && Y(y) > 28) ctx.fillText(fmt(y), ax + 3, Y(y) - 3);   // not under the axis name
+    ctx.fillStyle = fg; ctx.font = '13px system-ui, sans-serif'; const [nx, ny] = scene.axes || ['x', 'y'];
+    ctx.fillText(nx, W - 6 - ctx.measureText(nx).width, Math.min(Math.max(Y(0), 14), H - 14) - 6); ctx.fillText(ny, Math.min(Math.max(X(0), 6), W - 24) + 6, 14);
 
     // shaded regions between two curves
     for (const fl of scene.fills || []) {
@@ -103,8 +114,13 @@ export function createPlot2D(container) {
       if (s.label) text(s.label, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, s.color || acc, 13);
     }
     for (const p of scene.points || []) {
-      ctx.beginPath(); ctx.arc(X(p.p[0]), Y(p.p[1]), 4.5, 0, Math.PI * 2); ctx.fillStyle = p.color || fg; ctx.fill();
-      if (p.label) text(p.label, p.p[0], p.p[1], p.color || fg, 13, 8, -8);
+      if (!p.bare) { ctx.beginPath(); ctx.arc(X(p.p[0]), Y(p.p[1]), 4.5, 0, Math.PI * 2); ctx.fillStyle = p.color || fg; ctx.fill(); }
+      if (!p.label) continue;
+      if (!p.out) { text(p.label, p.p[0], p.p[1], p.color || fg, 13, 8, -8); continue; }
+      // 'out': the label goes on the side away from the origin, clear of the line that leads to the point
+      ctx.font = '15px system-ui, sans-serif';
+      const wide = ctx.measureText(p.label).width;
+      text(p.label, p.p[0], p.p[1], p.color || fg, 15, p.p[0] < -1e-9 ? -wide - 9 : 9, p.p[1] < -1e-9 ? 19 : -9);
     }
   }
 
@@ -114,7 +130,7 @@ export function createPlot2D(container) {
     W = Math.max(60, Math.round(r.width)); H = Math.max(60, Math.round(r.height));
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     // keep the aspect ratio of x and y equal when the scene asks for it
-    if (scene.equal) { const cy = (v.ymin + v.ymax) / 2, hh = ((v.xmax - v.xmin) * H) / W / 2; v.ymin = cy - hh; v.ymax = cy + hh; home = { ...v }; }
+    if (scene.equal) fit();
     draw();
   }
   const ro = new ResizeObserver(resize); ro.observe(canvas);
@@ -140,7 +156,7 @@ export function createPlot2D(container) {
 
   function setScene(s) {
     scene = s;
-    if (s.view) home = { ...s.view };
+    if (s.view) asked = { ...s.view };
     else {
       // fit the points; otherwise keep a symmetric default window
       let xs = [-6, 6], ys = [-4, 4];
@@ -149,10 +165,9 @@ export function createPlot2D(container) {
         const mx = Math.max(...pts.map((p) => Math.abs(p[0])), 3), my = Math.max(...pts.map((p) => Math.abs(p[1])), 2);
         xs = [-mx * 1.4, mx * 1.4]; ys = [-my * 1.5, my * 1.5];
       }
-      home = { xmin: xs[0], xmax: xs[1], ymin: ys[0], ymax: ys[1] };
+      asked = { xmin: xs[0], xmax: xs[1], ymin: ys[0], ymax: ys[1] };
     }
-    v = { ...home };
-    if (s.equal && W) { const cy = (v.ymin + v.ymax) / 2, hh = ((v.xmax - v.xmin) * H) / W / 2; v.ymin = cy - hh; v.ymax = cy + hh; home = { ...v }; }
+    fit();
     draw();
   }
   return { setScene, draw, destroy: () => ro.disconnect() };

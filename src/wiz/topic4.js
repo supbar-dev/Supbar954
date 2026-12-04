@@ -87,7 +87,7 @@ async function polarSteps(z, steps, label = 'z') {
 }
 const argand = (pts, extra = {}) => (box) => {
   const g = createPlot2D(box);
-  g.setScene({ equal: true, ...extra, ...pts });
+  g.setScene({ equal: true, axes: ['Re', 'Im'], ...extra, ...pts });
 };
 
 async function cxPolar(v) {
@@ -111,8 +111,8 @@ async function cxPolar(v) {
 }
 
 // ---- de Moivre: powers and roots ----------------------------------------------------------------------------------------------
-async function cxDeMoivre(v) {
-  const mode = v.mode || 'pow';
+// mode 'pow' (the power wizard) or 'roots' (the roots wizard): both start from the modulus and argument
+async function cxDeMoivre(v, mode) {
   const n = Number(v.n);
   if (!Number.isInteger(n) || n < 1 || n > 12) throw new Error('n must be a whole number from 1 to 12.');
   const z = await norm(`expand(${E(v.z)})`);
@@ -150,13 +150,30 @@ async function cxDeMoivre(v) {
   }
   steps.push({ title: `The ${n} roots`, note: 'The roots are equally spaced around a circle: the angle between neighbours is 2π/n.', blocks: [lines(rows)], text: outs.join('; ') });
   const rN = pts.length ? Math.hypot(pts[0][0], pts[0][1]) : 1;
+  // the picture: every root on one circle, an arrow to each, and the equal angle between neighbours
+  const gapT = n === 1 ? `2${BS}pi` : n === 2 ? `${BS}pi` : n % 2 ? `${BS}frac{2${BS}pi}{${n}}` : `${BS}frac{${BS}pi}{${n / 2}}`;
+  const gapPlain = n === 2 ? 'π' : n % 2 ? `2π/${n}` : `π/${n / 2}`;
+  const gap = (2 * Math.PI) / n, first = Math.atan2(pts[0][1], pts[0][0]), arc = rN * 0.32;
+  const name = (k) => `z${[...String(k)].map((d) => '₀₁₂₃₄₅₆₇₈₉'[d]).join('')}`;
+  const at = (q) => `(${fix(q[0], 2)}, ${fix(q[1], 2)})`;
   steps.push({
-    title: 'Argand diagram of the roots', note: `All ${n} roots have modulus ${fix(rN, 3)} and lie at the corners of a regular ${n}-sided polygon.`,
-    blocks: [`${BS}text{radius } ${fix(rN, 3)}`],
+    title: 'Argand diagram of the roots',
+    note: `All ${n} roots have modulus ${fix(rN, 3)}, so they lie on one circle. Each is ${gapPlain} further round than the one before: ${n > 2 ? `they are the corners of a regular ${n}-sided figure` : 'the two are at opposite ends of a diameter'}.`,
+    blocks: [`|z_{k}| = ${await texOf(rho)},${BS}quad ${text('angle between neighbouring roots')} = ${gapT}`],
     widget: argand({
-      points: pts.map((q, k) => ({ p: q, label: `z${k}`, color: '#1769c9' })),
-      segments: pts.map((q, k) => ({ a: q, b: pts[(k + 1) % pts.length], color: '#9db4d4', dash: true })),
-      view: { xmin: -rN * 1.7, xmax: rN * 1.7, ymin: -rN * 1.4, ymax: rN * 1.4 },
+      param: [
+        { x: (t) => rN * Math.cos(t), y: (t) => rN * Math.sin(t), t0: 0, t1: 2 * Math.PI, color: '#8a93a3' },
+        ...(n > 1 ? [{ x: (t) => arc * Math.cos(t), y: (t) => arc * Math.sin(t), t0: first, t1: first + gap, color: '#e8590c' }] : []),
+      ],
+      segments: [
+        ...pts.map((q) => ({ a: [0, 0], b: q, color: '#3b8beb', arrow: true })),
+        ...(n > 2 ? pts.map((q, k) => ({ a: q, b: pts[(k + 1) % n], color: '#9db4d4', dash: true })) : []),
+      ],
+      points: [
+        ...pts.map((q, k) => ({ p: q, label: n <= 6 ? `${name(k)} ${at(q)}` : name(k), color: '#3b8beb', out: true })),
+        ...(n > 1 ? [{ p: [arc * 1.25 * Math.cos(first + gap / 2), arc * 1.25 * Math.sin(first + gap / 2)], label: gapPlain, color: '#e8590c', out: true, bare: true }] : []),
+      ],
+      view: { xmin: -rN * 1.35, xmax: rN * 1.35, ymin: -rN * 1.3, ymax: rN * 1.3 },
     }),
     text: 'Argand diagram of the roots',
   });
@@ -201,12 +218,19 @@ export const SPECS = {
     example: { z: '-1+sqrt(3)*i' },
     build: cxPolar,
   },
-  cxdemoivre: {
-    title: "De Moivre's theorem  (powers and roots)",
-    intro: 'zⁿ with de Moivre\'s theorem, or all n roots of w with their Argand diagram.',
-    fields: [sel('mode', 'Find', [['pow', 'the power zⁿ'], ['roots', 'the n roots of w  (zⁿ = w)']], 'pow'), expr('z', 'z  (or w) =', '1 + i'), expr('n', 'n  (1 to 12)', '8')],
+  cxpower: {
+    title: "De Moivre's theorem: powers",
+    intro: 'Finds zⁿ: modulus and argument first, then de Moivre\'s theorem, then back to a + bi.',
+    fields: [expr('z', 'z =', '1 + i'), expr('n', 'n  (1 to 12)', '8')],
     example: { z: '1+i', n: '8' },
-    build: cxDeMoivre,
+    build: (v) => cxDeMoivre(v, 'pow'),
+  },
+  cxroots: {
+    title: "De Moivre's theorem: roots",
+    intro: 'Finds all n roots of zⁿ = w, with their Argand diagram.',
+    fields: [expr('z', 'w =', '8'), expr('n', 'n  (1 to 12)', '3')],
+    example: { z: '8', n: '3' },
+    build: (v) => cxDeMoivre(v, 'roots'),
   },
   cxsqrt: {
     title: 'Square root of a complex number',
@@ -220,6 +244,6 @@ export const SPECS = {
 export const TESTS = [
   ['cxarith', { op: 'add', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'mul', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'div', z: '3+2*i', w: '1-4*i' }], ['cxarith', { op: 'sub', z: '5*i', w: '2' }],
   ['cxpolar', { z: '-1+sqrt(3)*i' }], ['cxpolar', { z: '3-3*i' }], ['cxpolar', { z: '-2' }], ['cxpolar', { z: '4*i' }],
-  ['cxdemoivre', { mode: 'pow', z: '1+i', n: '8' }], ['cxdemoivre', { mode: 'pow', z: 'sqrt(3)+i', n: '6' }], ['cxdemoivre', { mode: 'roots', z: '8', n: '3' }], ['cxdemoivre', { mode: 'roots', z: '1+i', n: '5' }], ['cxdemoivre', { mode: 'roots', z: '-1+sqrt(3)*i', n: '4' }],
+  ['cxpower', { z: '1+i', n: '8' }], ['cxpower', { z: 'sqrt(3)+i', n: '6' }], ['cxroots', { z: '8', n: '3' }], ['cxroots', { z: '1+i', n: '5' }], ['cxroots', { z: '-1+sqrt(3)*i', n: '4' }],
   ['cxsqrt', { z: '3+4*i' }], ['cxsqrt', { z: '-5+12*i' }], ['cxsqrt', { z: '-4' }],
 ];

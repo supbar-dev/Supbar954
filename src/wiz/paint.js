@@ -21,7 +21,8 @@ export const PAINT = {
   normal: { '\\mu': [BLUE, 'mean'], '\\sigma': [AMBER, 'standard deviation'], z: [PURPLE, 'standard score'] },
   binomial: { n: [BLUE, 'number of trials'], p: [AMBER, 'probability of success'], q: [PURPLE, 'probability of failure'] },
   poisson: { '\\lambda': [BLUE, 'mean rate'] },
-  cxdemoivre: { r: [BLUE, 'modulus'], '\\theta': [AMBER, 'argument'], n: [PURPLE, 'power'] },
+  cxpower: { r: [BLUE, 'modulus'], '\\theta': [AMBER, 'argument'], n: [PURPLE, 'power'] },
+  cxroots: { r: [BLUE, 'modulus'], '\\theta': [AMBER, 'argument'], n: [PURPLE, 'number of roots'] },
   polarconv: { r: [BLUE, 'distance from the origin'], '\\theta': [AMBER, 'angle'] },
   ...DE_PAINT,
 };

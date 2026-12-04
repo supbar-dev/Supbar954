@@ -74,7 +74,7 @@ const KEYSETS = {
   vec: ['vecline', 'vecplane', 'vecops', 'vecdist', 'linerel', 'lineplane', 'planeplane'],
   de: ['deadvice', 'desep', 'delin', 'desub'],
   mat: ['matinv', 'matops', 'matsolve', 'cramer'],
-  cx: ['cxarith', 'cxpolar', 'cxdemoivre', 'cxsqrt'],
+  cx: ['cxarith', 'cxpolar', 'cxpower', 'cxroots', 'cxsqrt'],
   num: ['demodel', 'permcomb', 'prob2', 'bayes', 'binomial', 'poisson', 'discrete', 'normal', 'ci', 'htest', 'regression', 'newton', 'bisection', 'fixedpoint', 'trapsimp', 'ap', 'gp'],
 };
 const keySetOf = (id) => Object.keys(KEYSETS).find((k) => KEYSETS[k].includes(id)) || 'calc';
