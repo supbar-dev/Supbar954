@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-04
+
 ### Added (2026-12-04)
 - Save PDF preview: a **Question sheet** button gives the question and ruled working space, with no working or answers. The instruction line can be retyped and any line of data removed before saving.
 
