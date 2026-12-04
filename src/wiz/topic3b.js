@@ -1,50 +1,14 @@
-// Topic 3 (continued): inverse by row operations, matrix arithmetic, solving a system with the inverse, Cramer's rule.
+// Topic 3 (continued): matrix arithmetic and solving a system with the inverse. The inverse itself is found by the
+// adjoint method only (wiz/matdet.js), as the STPM syllabus asks.
 import {
-  BS, GREEN, ORANGE, color, text, wrap, isZ, giac, norm, texOf, expr, mat, sel, opt, lines, matTexOf, texRows, parseMat, giacMat, augTex, joinTerms,
+  BS, GREEN, ORANGE, color, text, wrap, isZ, giac, norm, texOf, expr, mat, sel, opt, lines, matTexOf, texRows, parseMat, giacMat, joinTerms,
 } from './common.js';
 import { detWorking, cofactorWorking } from './matdet.js';
-import { applyOp, nextOp } from '../rowopsym.js';
 
 const pm = (texes) => matTexOf(texes);
 // Giac may print a matrix as matrix[[0,0],[0,0]]: a zero matrix has only zeros and no letters
 const isZeroMat = (str) => !/[1-9a-zA-Z.]/.test(String(str).replace(/matrix|list/g, ''));
 const dims = (m) => `${m.length} ${BS}times ${m[0].length}`;
-
-// ---- inverse by row operations ---------------------------------------------------------------------------------
-async function matInv(v) {
-  const A = await parseMat(v.a);
-  const n = A.length;
-  if (A.some((r) => r.length !== n)) throw new Error('Only a square matrix has an inverse.');
-  if (n > 3) throw new Error('This wizard handles matrices up to 3 × 3.');
-  const det = await norm(`det(${giacMat(A)})`);
-  const steps = [];
-  const AT = await texRows(A);
-  steps.push({
-    title: 'Is the matrix invertible?', note: 'A matrix has an inverse only when its determinant is not 0.',
-    blocks: [`A = ${pm(AT)},${BS}quad ${BS}det A = ${await texOf(det)}`, isZ(det) ? text('det A = 0, so A is singular and has no inverse.') : `${BS}det A ${BS}neq 0 ${BS}Rightarrow ${text('A is invertible')}`], text: `det A = ${det}`,
-  });
-  if (isZ(det)) return steps;
-  let M = A.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => (i === j ? '1' : '0'))]);
-  const idT = (await texRows(M)).map((r) => r);
-  steps.push({
-    title: 'Write the augmented matrix  [A | I]', note: 'Row operations that turn A into I turn I into A⁻¹.',
-    blocks: [augTex(idT, n)], text: `[A|I] = ${giacMat(M)}`,
-  });
-  for (let k = 0; k < 60; k++) {
-    const op = nextOp(M, n);
-    if (!op) break;
-    const r = await applyOp(M, op);
-    M = r.mat;
-    steps.push({ title: r.label, note: { swap: 'Swap two rows.', scale: 'Make the pivot equal to 1.', add: 'Make the other entries in the pivot column 0.', combo: '' }[r.kind] || '', blocks: [augTex(await texRows(M), n, r.hi)], text: `${r.label}: ${giacMat(M)}` });
-  }
-  const inv = M.map((r) => r.slice(n));
-  const invT = await texRows(inv);
-  steps.push({ title: 'Read off the inverse', note: 'The left half is now the identity matrix, so the right half is A⁻¹.', blocks: [`A^{-1} = ${color(GREEN, pm(invT))}`], text: `A^-1 = ${giacMat(inv)}` });
-  const chk = await norm(`normal(${giacMat(A)}*${giacMat(inv)}-idn(${n}))`);
-  const allZero = isZeroMat(chk);
-  steps.push({ title: 'Check  A A⁻¹ = I', blocks: [allZero ? `${text('Multiplying A by A')}^{-1}${text(' gives the identity matrix ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not give the identity matrix.')], text: allZero ? 'check ok' : 'check failed' });
-  return steps;
-}
 
 // ---- matrix arithmetic -------------------------------------------------------------------------------------------
 async function matOps(v) {
@@ -123,42 +87,7 @@ async function matSolve(v) {
   return steps;
 }
 
-// ---- Cramer's rule -------------------------------------------------------------------------------------------------------
-async function cramer(v) {
-  const A = await parseMat(v.a), b = await parseMat(v.b);
-  const n = A.length;
-  if (n > 3 || A.some((r) => r.length !== n) || b.length !== n || b[0].length !== 1) throw new Error('A must be square, at most 3 × 3, and b a column with the same number of entries.');
-  const names = n <= 3 ? ['x', 'y', 'z'] : Array.from({ length: n }, (_, i) => `x_{${i + 1}}`);
-  const steps = [];
-  const { det, detTex, block } = await detWorking(A, `${BS}det A`);
-  steps.push({ title: 'The determinant of the coefficient matrix', goal: false, note: "Cramer's rule needs det A ≠ 0. Then xᵢ = det Aᵢ / det A, where Aᵢ is A with column i replaced by b.", blocks: [block], text: `det A = ${det}` });
-  if (isZ(det)) throw new Error('det A = 0: Cramer\'s rule cannot be used.');
-  const xs = [];
-  for (let i = 0; i < n; i++) {
-    const Ai = A.map((r, k) => r.map((x, j) => (j === i ? b[k][0] : x)));
-    const shown = (await texRows(Ai)).map((r) => r.map((t, j) => (j === i ? color(ORANGE, t) : t)));
-    const wk = await detWorking(Ai, `${BS}det A_{${i + 1}}`, shown);
-    const val = await norm(`(${wk.det})/(${det})`);
-    xs.push(val);
-    steps.push({
-      title: `Find ${names[i].replace(/[_{}]/g, '')}: replace column ${i + 1} by b`,
-      blocks: [wk.block, `${names[i]} = ${BS}frac{${BS}det A_{${i + 1}}}{${BS}det A} = ${BS}frac{${wk.detTex}}{${detTex}} = ${color(GREEN, await texOf(val))}`],
-      text: `${names[i]} = ${val}`,
-    });
-  }
-  const chk = await norm(`normal(${giacMat(A)}*${giacMat(xs.map((q) => [q]))}-${giacMat(b)})`);
-  steps.push({ title: 'Check', blocks: [isZeroMat(chk) ? `${text('The answers satisfy the system ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: xs.join(', ') });
-  return steps;
-}
-
 export const SPECS = {
-  matinv: {
-    title: 'Inverse by row operations',
-    intro: 'Finds A⁻¹ by reducing [A | I] with row operations, one operation per step, then checks A A⁻¹ = I.',
-    fields: [mat('a', 'Matrix A  (square)', { rows: 3, cols: 3, square: true, hint: 'Choose the size, then type each entry (fractions are fine).' })],
-    example: { a: '[[2,1,0],[1,3,1],[0,1,4]]' },
-    build: matInv,
-  },
   matops: {
     title: 'Matrix arithmetic',
     intro: 'Product, sum, difference, scalar multiple or transpose, with the working for every entry.',
@@ -176,18 +105,10 @@ export const SPECS = {
     example: { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' },
     build: matSolve,
   },
-  cramer: {
-    title: "Cramer's rule",
-    intro: 'Solves AX = b with xᵢ = det Aᵢ / det A, showing each determinant.',
-    fields: [mat('a', 'Coefficient matrix A  (square)', { rows: 3, cols: 3, square: true }), mat('b', 'Column b', { rows: 3, col: true, rowsFrom: 'a', beside: true })],
-    example: { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' },
-    build: cramer,
-  },
 };
 
 export const TESTS = [
-  ['matinv', { a: '[[2,1,0],[1,3,1],[0,1,4]]' }], ['matinv', { a: '[[1,2],[3,4]]' }], ['matinv', { a: '[[1,2],[2,4]]' }],
   ['matops', { op: 'mul', a: '[[1,2],[3,4]]', b: '[[0,1],[1,2]]' }], ['matops', { op: 'add', a: '[[1,2],[3,4]]', b: '[[0,1],[1,2]]' }], ['matops', { op: 'scalar', a: '[[1,2],[3,4]]', k: '3' }],
   ['matops', { op: 'trans', a: '[[1,2,3],[4,5,6]]' }], ['matops', { op: 'mul', a: '[[1,2,3],[4,5,6]]', b: '[[1,0],[0,1],[2,2]]' }],
-  ['matsolve', { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' }], ['cramer', { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' }],
+  ['matsolve', { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' }],
 ];

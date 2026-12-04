@@ -89,39 +89,35 @@ export async function applyOp(mat, op) {
   return { mat: m, label: `R${op.i + 1} → ${op.a === '1' ? '' : op.a === '-1' ? '−' : par(op.a)}R${op.i + 1}${signedTerm(op.b, false)}R${op.j + 1}`, hi: [op.i], kind: 'combo' };
 }
 
-/** next Gauss-Jordan step, or null when reduced. Number pivots are preferred over expressions. */
-export function nextOp(mat, ncoef) {
+/** the next step of Gaussian elimination toward row-echelon form (see rowops.js), or null when it is reached.
+ *  Number pivots are preferred; combining with a pivot that has letters assumes that it is not 0. */
+export function echelonOp(mat, ncoef) {
   const rows = mat.length;
+  const unit = (e) => e === '1' || e === '-1';
+  const int = (e) => /^-?\d+$/.test(e);
   let r = 0;
   for (let c = 0; c < ncoef && r < rows; c++) {
     const cand = [];
     for (let i = r; i < rows; i++) if (!isZ(mat[i][c])) cand.push(i);
     if (!cand.length) continue;
-    const p = isNum(mat[r][c]) && !isZ(mat[r][c]) ? r : (cand.find((i) => isNum(mat[i][c])) ?? cand[0]);
-    if (p !== r) return { type: 'swap', i: r, j: p };
-    const pivot = mat[r][c];
-    if (pivot !== '1') return { type: 'scale', i: r, k: `1/(${pivot})`, assume: isNum(pivot) ? null : pivot };
-    for (let i = 0; i < rows; i++) if (i !== r && !isZ(mat[i][c])) return { type: 'add', i, j: r, k: `-(${mat[i][c]})` };
+    const best = cand.find((i) => unit(mat[i][c])) ?? cand.find((i) => isNum(mat[i][c]));
+    if (isZ(mat[r][c])) return { type: 'swap', i: r, j: best ?? cand[0] };
+    const below = cand.filter((i) => i > r);
+    if (below.length) {
+      const p = mat[r][c];
+      if (!unit(p) && best !== undefined && best !== r && (unit(mat[best][c]) || !isNum(p))) return { type: 'swap', i: r, j: best };
+      const i = below[0], a = mat[i][c];
+      if (!isNum(p)) return { type: 'combo', i, j: r, a: p, b: `-(${a})`, assume: p };
+      if (int(p) && int(a) && Number(a) % Number(p) !== 0) {
+        const gcd = (x, y) => (y ? gcd(y, x % y) : Math.abs(x));
+        const g = gcd(Number(a), Number(p));
+        let m = Number(p) / g, n = Number(a) / g;
+        if (m < 0) { m = -m; n = -n; }
+        return { type: 'combo', i, j: r, a: String(m), b: String(-n) };
+      }
+      return { type: 'add', i, j: r, k: `-(${a})/(${p})` };
+    }
     r++;
   }
   return null;
 }
-
-export function status(mat, aug, assumed) {
-  const n = mat[0].length, nc = aug ? n - 1 : n;
-  if (nextOp(mat, nc)) return '';
-  let rank = 0; const zeroRows = [];
-  for (const row of mat) {
-    if (row.slice(0, nc).some((e) => !isZ(e))) rank++;
-    else if (aug && !isZ(row[n - 1])) zeroRows.push(row[n - 1]);
-  }
-  const tail = assumed.length ? `   (assuming ${assumed.map(pretty).join(', ')} ≠ 0)` : '';
-  if (!aug) return `Reduced row echelon form reached.  Rank = ${rank}.${tail}`;
-  if (zeroRows.length) {
-    return 'Reduced form: ' + (zeroRows.every(isNum) ? 'a row says 0 = ' + pretty(zeroRows[0]) + ', so there is no solution.' : `a row says 0 = ${pretty(zeroRows[0])}: no solution unless ${pretty(zeroRows[0])} = 0.`) + tail;
-  }
-  if (rank < nc) return 'Reduced form: infinitely many solutions (free variables).' + tail;
-  const names = nc <= 3 ? ['x', 'y', 'z'] : Array.from({ length: nc }, (_, k) => `x${k + 1}`);
-  return 'Unique solution:  ' + mat.slice(0, nc).map((row, k) => `${names[k]} = ${pretty(row[n - 1])}`).join(',   ') + tail;
-}
-

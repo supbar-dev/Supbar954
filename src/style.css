@@ -1041,3 +1041,5 @@ body.wiz-dock #wizdock div.wsb{cursor:default;flex:none}
 #rowops .wmatrix .wmcell::part(container),#rowops .wmatrix .wmcell::part(content){justify-content:center;text-align:center}
 #rowops .wpair{display:flex;flex-wrap:wrap;align-items:flex-start;gap:18px 48px}
 #rowops .wpair>.wfield{flex:0 0 auto}
+#rowops .opsbody .rback{width:auto;font-size:15px}
+#rowops .opsbody .rmat.rsolve{font-size:1.1em}

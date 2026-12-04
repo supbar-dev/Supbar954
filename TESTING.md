@@ -25,7 +25,7 @@ Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). The a
 | 1 | Inequality `(x+1)/(x-2) >= 3` | interval answer |
 | 1 | Remainder theorem `2x^3 - x + 4` by `2x + 1` | long division step |
 | 3 | Matrix arithmetic | grid inputs, − row/+ row, ▲▼ between rows and matrices |
-| 3 | Cramer / solve with inverse | 3×3 grid + column b |
+| 3 | Solve with the inverse | 3×3 grid + column b |
 | 4 | De Moivre | Argand diagram |
 | 5 | Conics | graph |
 | 6 | Position of two lines | vector boxes (x y z), 3D graph: drag to rotate, pinch/scroll to zoom |

@@ -56,7 +56,7 @@ const LANDSCAPE = window.matchMedia('(min-width:760px) and (min-aspect-ratio:1/1
 const KEYSETS = {
   vec: ['vecline', 'vecplane', 'vecops', 'vecdist', 'linerel', 'lineplane', 'planeplane'],
   de: ['deadvice', 'desep', 'delin', 'desub'],
-  mat: ['det', 'adjoint', 'matinv', 'matops', 'matsolve', 'cramer', 'rowops', 'rowopsym'],
+  mat: ['det', 'adjoint', 'matops', 'matsolve', 'rowops', 'rowopsym'],
   cx: ['cxarith', 'cxpolar', 'cxpower', 'cxroots', 'cxsqrt'],
   num: ['demodel', 'permcomb', 'prob2', 'bayes', 'binomial', 'poisson', 'discrete', 'normal', 'ci', 'htest', 'regression', 'newton', 'bisection', 'fixedpoint', 'trapsimp', 'ap', 'gp'],
 };

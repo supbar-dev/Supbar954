@@ -40,9 +40,9 @@ const stpmCalc = [
     M('3  Matrices', [
       H('Determinant & inverse'),
       A('Determinant  (step by step)', 'determinant'),
-      A('Adjoint  (step by step)', 'adjoint'),
-      H('Inverse & arithmetic'), W('Inverse by row operations', 'matinv'), W('Matrix arithmetic  (A×B, A±B, kA, Aᵀ)', 'matops'),
-      H('Systems of equations'), W('Solve using the inverse', 'matsolve'), W("Cramer's rule", 'cramer'),
+      A('Inverse by the adjoint  (step by step)', 'adjoint'),
+      H('Arithmetic'), W('Matrix arithmetic  (A×B, A±B, kA, Aᵀ)', 'matops'),
+      H('Systems of equations'), W('Solve using the inverse', 'matsolve'),
       A('Row operations  (step by step)', 'rowops'),
       A('Row operations  (with variables)', 'rowopsym'),
     ]),
@@ -117,7 +117,7 @@ const STPM_PLAIN = [
     M('3  Matrices', [
       H('Create'), L('2×2', '[[|,],[,]]', MAT2), L('3×3', '[[|,,],[,,],[,,]]', MAT3), L('Identity', 'idn(|)', 'idn(3)'),
       H('Operations'), f('det', 'Determinant', MAT3), A('Determinant  (step by step)', 'determinant'), f('inv', 'Inverse', MAT3), f('trans', 'Transpose', MAT3),
-      A('Adjoint  (step by step)', 'adjoint'),
+      A('Inverse by the adjoint  (step by step)', 'adjoint'),
       L('Adjoint (adj A = det A × A⁻¹)', 'normal(det(|)*inv())', 'normal(det(' + MAT3 + ')*inv(' + MAT3 + '))'),
       H('Systems of equations'),
       A('Row operations  (step by step)', 'rowops'),

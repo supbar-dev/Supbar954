@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Removed (2026-12-04)
+- Inverse by row operations: the STPM syllabus finds the inverse by the adjoint method only. The Adjoint wizard is now called "Inverse by the adjoint".
+- Cramer's rule (wizard and formula page entry): it is not in the STPM syllabus.
+
+### Changed (2026-12-04)
+- Row operations: Next step and Auto now do Gaussian elimination to row-echelon form, as the syllabus asks, instead of reducing all the way. The solution is then shown by back substitution, with parameters when there are infinitely many.
+
 ## [0.62.3] - 2026-12-04
 
 ### Changed (2026-12-04)

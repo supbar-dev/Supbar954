@@ -234,18 +234,6 @@ W('matops', 'op a b k',
   ['2 x 3 times 3 x 2', 'mul', '[[1,2,3],[4,5,6]]', '[[1,0],[0,1],[2,2]]', ''],
   ['product of 2 x 2', 'mul', '[[1,2],[3,4]]', '[[0,1],[1,2]]', '']);
 
-W('matinv', 'a',
-  ['3 x 3', '[[2,1,0],[1,3,1],[0,1,4]]'],
-  ['leading entry 0: swap rows', '[[0,1,2],[1,0,3],[4,-3,8]]'],
-  ['fraction answers', '[[2,1,1],[1,2,1],[1,1,2]]'],
-  ['upper triangular', '[[1,2,3],[0,1,4],[0,0,1]]'],
-  ['symmetric', '[[1,1,1],[1,2,3],[1,3,6]]'],
-  ['many negative entries', '[[1,-1,0],[-1,2,-1],[0,-1,2]]'],
-  ['determinant 1', '[[1,2,3],[0,1,4],[5,6,0]]'],
-  ['singular: no inverse', '[[1,2,3],[4,5,6],[7,8,9]]'],
-  ['2 x 2', '[[1,2],[3,4]]'],
-  ['2 x 2 with negatives', '[[3,-2],[-4,3]]']);
-
 const SYSTEMS = [
   ['three unknowns', '[[1,1,1],[2,-1,1],[1,2,-1]]', '[6,3,2]'],
   ['a zero coefficient', '[[1,0,2],[0,3,1],[2,1,0]]', '[7,9,4]'],
@@ -259,7 +247,6 @@ const SYSTEMS = [
   ['two unknowns, fraction answers', '[[3,2],[1,4]]', '[1,2]'],
 ];
 W('matsolve', 'a b', ...SYSTEMS);
-W('cramer', 'a b', ...SYSTEMS);
 
 W('det', 'a method along',
   ["Sarrus' rule", '[[2,0,3],[1,-1,4],[0,2,5]]', 'sarrus', 'best'],

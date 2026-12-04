@@ -1,5 +1,5 @@
 // Topic 3: determinant (Sarrus' rule or cofactor expansion) and adjoint, step by step, plus the compact
-// determinant / cofactor working that the "solve with the inverse" and Cramer's rule wizards show.
+// determinant / cofactor working that the "solve with the inverse" wizard shows.
 // Entries may be numbers or expressions with letters; the arithmetic is done by the CAS (Giac).
 import {
   BS, GREEN, ORANGE, BLUE, color, wrap, isZ, isRat, norm, texOf, mat, sel, lines, matTexOf, texRows, parseMat, giacMat, joinTerms,
@@ -267,7 +267,7 @@ export const SPECS = {
     build: determinant,
   },
   adjoint: {
-    title: 'Adjoint',
+    title: 'Inverse by the adjoint',
     intro: 'The cofactor of every entry, the cofactor matrix, its transpose adj A, then det A and the inverse.',
     fields: [MATRIX],
     example: { a: '[[2,1,3],[0,-1,4],[1,2,5]]' },

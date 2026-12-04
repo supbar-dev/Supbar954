@@ -46,6 +46,11 @@ User's decision: test with the compiled Windows app first; the browser version l
 - Credits page: `src/credits.js`, chip in the top bar. Shows the name "Supbar".
 - The app can be driven for tests by starting the exe with `--remote-debugging-port=9333` and using CDP from node.
 
+## Update 2026-12-04, evening: matrices follow the syllabus (v0.63.0)
+
+- User's rules: matrices at most 3 x 3 (square only where needed); no Cramer's rule; the inverse by the adjoint method only (the row-operation inverse and the Gauss-Jordan proposer are removed); systems by Gaussian elimination to row-echelon form, then back substitution (`echelonOp` in rowops.js / rowopsym.js, `solve` in wiz/rowopswiz.js). Echelon pivots need not be 1.
+- Syllabus source: `Dropbox\RPT Maths T - New Syllabus\Yearly Plan Semester 1.docx`, topic 3.
+
 ## Update 2026-12-04: matrix wizards moved to the step frame
 
 - `adjoint.js` and `determinant.js` are gone: `src/wiz/matdet.js` (ids `det`, `adjoint`, plus `detWorking` / `cofactorWorking` used by `matsolve` and `cramer`).

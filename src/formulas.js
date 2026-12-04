@@ -82,7 +82,6 @@ export const CHAPTERS = [
     ),
     S('Systems of linear equations',
       F('Solving with the inverse', r`AX=B\iff X=A^{-1}B`, [[r`A`, 'matrix of coefficients'], [r`X`, 'column of unknowns'], [r`B`, 'column of constants']], r`Needs $|A|\neq0$.`),
-      F("Cramer's rule", r`x=\dfrac{|A_x|}{|A|},\quad y=\dfrac{|A_y|}{|A|},\quad z=\dfrac{|A_z|}{|A|}`, [[r`A`, 'matrix of coefficients'], [r`A_x`, r`$A$ with the $x$-column replaced by the constants (similarly $A_y,\;A_z$)`]], r`Needs $|A|\neq0$.`),
       F('Row operations', r`R_i\leftrightarrow R_j,\qquad kR_i\to R_i,\qquad R_i+kR_j\to R_i`, [[r`R_i,\;R_j`, 'rows of the augmented matrix'], [r`k`, 'a constant (not 0 when scaling a row)']], 'A row (0 0 0 | c) with c ≠ 0 means no solution; a row of zeros (0 0 0 | 0) leaves a free unknown: infinitely many solutions when the other rows are consistent.'),
     ),
   ),

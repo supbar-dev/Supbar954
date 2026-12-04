@@ -1,4 +1,4 @@
-// Row operations on numbers (swap, scale, add a multiple) and the next Gauss-Jordan step. Arithmetic is
+// Row operations on numbers (swap, scale, add a multiple) and the next step of Gaussian elimination. Arithmetic is
 // exact (BigInt fractions), so the working stays in fractions. The screen for it is in wiz/rowopswiz.js.
 const BS = String.fromCharCode(92);
 
@@ -133,34 +133,32 @@ export function randomSystem(rows, nc) {
   return Array.from({ length: rows }, (_, i) => Array.from({ length: nc + 1 }, (_, j) => Q(i === j ? 1n : j === nc ? BigInt(i + 1) : 0n)));
 }
 
-/** The next Gauss-Jordan step toward reduced row echelon form, or null when finished. */
-export function nextOp(mat, ncoef) {
+/** The next step of Gaussian elimination toward row-echelon form, or null when it is reached.
+ *  Only entries below a pivot are cleared and pivots need not be 1. A row with pivot 1 or -1 is swapped up
+ *  first, and rows are combined with whole numbers where that avoids fractions. */
+export function echelonOp(mat, ncoef) {
   const rows = mat.length;
+  const unit = (q) => q.d === 1n && babs(q.n) === 1n;
   let r = 0;
   for (let c = 0; c < ncoef && r < rows; c++) {
-    let p = -1;
-    for (let i = r; i < rows; i++) if (!isZero(mat[i][c])) { p = i; break; }
-    if (p < 0) continue;
-    if (p !== r) return { type: 'swap', i: r, j: p };
-    if (!isOne(mat[r][c])) return { type: 'scale', i: r, k: div(Q(1n), mat[r][c]) };
-    for (let i = 0; i < rows; i++) if (i !== r && !isZero(mat[i][c])) return { type: 'add', i, j: r, k: neg(mat[i][c]) };
+    const cand = [];
+    for (let i = r; i < rows; i++) if (!isZero(mat[i][c])) cand.push(i);
+    if (!cand.length) continue;
+    const one = cand.find((i) => unit(mat[i][c]));
+    if (isZero(mat[r][c])) return { type: 'swap', i: r, j: one ?? cand[0] };
+    const below = cand.filter((i) => i > r);
+    if (below.length) {
+      if (!unit(mat[r][c]) && one !== undefined) return { type: 'swap', i: r, j: one };
+      const i = below[0], p = mat[r][c], a = mat[i][c], k = neg(div(a, p));
+      if (k.d !== 1n && p.d === 1n && a.d === 1n) {             // e.g. R2 -> 3R2 - 2R1 instead of R2 - (2/3)R1
+        const g = gcd(p.n, a.n);
+        let m = p.n / g, n = a.n / g;
+        if (m < 0n) { m = -m; n = -n; }
+        return { type: 'lin', i, terms: [{ k: i, c: Q(m) }, { k: r, c: Q(-n) }] };
+      }
+      return { type: 'add', i, j: r, k };
+    }
     r++;
   }
   return null;
 }
-
-export function status(mat, aug) {
-  const n = mat[0].length, nc = aug ? n - 1 : n;
-  if (nextOp(mat, nc)) return '';
-  let rank = 0, bad = false;
-  for (const row of mat) {
-    if (!row.slice(0, nc).every(isZero)) rank++;
-    else if (aug && !isZero(row[n - 1])) bad = true;
-  }
-  if (!aug) return `Reduced row echelon form reached.  Rank = ${rank}.`;
-  if (bad) return 'Reduced form reached: a row says 0 = 1, so there is no solution.';
-  if (rank < nc) return 'Reduced form reached: infinitely many solutions (free variables).';
-  const names = nc <= 3 ? ['x', 'y', 'z'] : Array.from({ length: nc }, (_, k) => `x${k + 1}`);
-  return 'Unique solution:  ' + mat.slice(0, nc).map((row, k) => `${names[k]} = ${txt(row[n - 1])}`).join(',   ');
-}
-

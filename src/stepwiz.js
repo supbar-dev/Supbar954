@@ -343,7 +343,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   // ---- the work screen of an interactive wizard
   const opsFoot = () => {
     const foot = el('div', 'wfoot rfoot');
-    foot.append(btn('Next step ▸', () => live.next()), btn('Auto → reduced', () => live.auto()), btn('Undo', () => live.undo()),
+    foot.append(btn('Next step ▸', () => live.next()), btn('Auto → echelon', () => live.auto()), btn('Undo', () => live.undo()),
       btn('New random', () => live.random()), btn('Edit', drawEntry), btn('Restart', restart), btn('Close', close, 'wno'));
     return foot;
   };
