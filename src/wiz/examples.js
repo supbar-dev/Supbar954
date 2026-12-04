@@ -21,6 +21,42 @@ W('solveeq', 'eq unit lo hi',
   ['trigonometric, degrees', 'sin(x)=1/2', 'deg', '', ''],
   ['trigonometric, radians', '2*cos(x)^2-cos(x)-1=0', 'rad', '', '']);
 
+W('expeq', 'q',
+  ['same base', '2^(x+1)=8'],
+  ['fraction on the right', '3^(2*x-1)=1/27'],
+  ['both sides powers', '4^x=2^(x+3)'],
+  ['take logarithms', '3^(x+1)=7'],
+  ['two different bases', '2^x=3^(x-1)'],
+  ['base e', 'exp(2*x)=5'],
+  ['indices give a quadratic', '3^(x^2)=9^(x+4)'],
+  ['quadratic in 2^x', '2^(2*x)-5*2^x+4=0'],
+  ['one value rejected', '2^(2*x)-2^(x+1)-8=0'],
+  ['no solution', '2^x=-4']);
+
+W('logeq', 'q',
+  ['ln equals a number', 'ln(x+1)=2'],
+  ['base 10', 'log10(2*x)-1=0'],
+  ['two logs added', 'ln(x)+ln(x-2)=ln(3)'],
+  ['a log and a number', 'log10(x)+1=log10(5*x+5)'],
+  ['ln and 1', 'ln(x)=1+ln(x-1)'],
+  ['product gives a quadratic', 'logb(x,10)+logb(x-3,10)=1'],
+  ['equal logarithms', 'ln(2*x+1)=ln(x+4)'],
+  ['a power inside', 'ln(x^2)=ln(5*x-6)'],
+  ['difference of logs', 'ln(x+6)-ln(x)=ln(3)'],
+  ['answer rejected', 'ln(x)+ln(x+1)=ln(2)']);
+
+W('surdeq', 'eq',
+  ['one fraction', '(x+1)/(x-2)=3'],
+  ['a fraction on each side', 'x/(x-1)=6/(x+1)'],
+  ['two fractions added', '1/x+1/(x-1)=3/2'],
+  ['excluded value', 'x/(x-2)=2/(x-2)+3'],
+  ['fraction gives a quadratic', 'x+6/x=5'],
+  ['one square root', 'sqrt(x+3)=x-3'],
+  ['square root equals a number', 'sqrt(2*x+1)=5'],
+  ['false root', 'sqrt(x+7)=x+1'],
+  ['root on one side', 'sqrt(3*x-2)=x'],
+  ['no solution', 'sqrt(x)=-2']);
+
 W('lineareq', 'eq',
   ['one step each side', '2*x+3=11'],
   ['x on both sides', '5*x-7=2*x+8'],

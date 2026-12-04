@@ -6,6 +6,7 @@ import {
 import { numberLine } from './numline.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
+import { exponentialSteps } from './expeq.js';
 
 const cpx = (s) => /(^|[^A-Za-z_])i([^A-Za-z_]|$)/.test(s) || /undef|error/i.test(s);
 const sortUniq = (rs) => {
@@ -723,6 +724,26 @@ export const SPECS = {
     example: { q: 'abs(2x-1)=x+3' },
     build: modulus,
   },
+  expeq: {
+    title: 'Exponential equation',
+    intro: 'Same base: equate the indices. Different bases: take logarithms. A quadratic in a power: substitute u.',
+    fields: [expr('q', 'Equation', '2^(x+1) = 8', 'e.g. 3^(x+1) = 7,   4^x = 2^(x+3),   2^(2x) − 5·2^x + 4 = 0')],
+    example: { q: '2^(x+1)=8' },
+    build: async (v) => {
+      if (/(^|[^A-Za-z_])(ln|log10|logb|log)\(/.test(E(v.q))) throw new Error('This is a logarithmic equation. Use "Logarithmic equation" for it.');
+      return exponentialSteps(v.q, explog);
+    },
+  },
+  logeq: {
+    title: 'Logarithmic equation',
+    intro: 'State the domain, use the laws of logarithms, solve, and keep only the answers in the domain.',
+    fields: [expr('q', 'Equation', 'ln(x) + ln(x-2) = ln(3)', 'e.g. log(x) + 1 = log(5x + 5),   ln(x + 1) = 2')],
+    example: { q: 'ln(x)+ln(x-2)=ln(3)' },
+    build: async (v) => {
+      if (!/(^|[^A-Za-z_])(ln|log10|logb|log)\(/.test(E(v.q))) throw new Error('There is no logarithm here. Use "Exponential equation" or another type.');
+      return explog(v);
+    },
+  },
   explog: {
     title: 'Exponential and logarithmic equations',
     intro: 'The equation stays on the left, line by line. Each index law or substitution is worked beside it, and its result becomes the next line.',
@@ -733,6 +754,7 @@ export const SPECS = {
 };
 
 export const TESTS = [
+  ['expeq', { q: '2^(x+1)=8' }], ['expeq', { q: '3^(x+1)=7' }], ['expeq', { q: '4^x=2^(x+3)' }], ['expeq', { q: '2^x=3^(x-1)' }], ['expeq', { q: 'exp(2*x)=5' }], ['expeq', { q: '2^(2*x)-5*2^x+4=0' }], ['expeq', { q: '2^x=-4' }], ['expeq', { q: '3^(x^2)=9^(x+4)' }], ['logeq', { q: 'ln(x)+ln(x-2)=ln(3)' }],
   ['ineq', { q: '(2*x-1)/(x+3) < 1' }], ['ineq', { q: '1/(x-1) > 1/(x+2)' }], ['ineq', { q: '(x-1)/(x^2+1) >= 0' }],
   ['ineq', { q: '(x+1)/(x-2) >= 3' }], ['ineq', { q: 'x^2 - x - 6 < 0' }], ['ineq', { q: 'x^3 - 4*x > 0' }], ['ineq', { q: '1/x <= 2' }], ['ineq', { q: 'x^2 + 1 > 0' }], ['ineq', { q: '(x+1)/(x-2) >= 3', method: 'line' }], ['ineq', { q: '-2*x^2 + 2 > 0', method: 'line' }], ['ineq', { q: 'x^3 - 4*x > 0', method: 'line' }], ['ineq', { q: 'x^2 + 1 > 0', method: 'line' }],
   ['modulus', { q: 'abs(2*x-1)=x+3' }], ['modulus', { q: 'abs(x-2)<3' }], ['modulus', { q: 'abs(x+1)>=2*x-3' }], ['modulus', { q: 'abs(x)=-2' }], ['modulus', { q: 'abs(x-2)<3', method: 'line' }], ['modulus', { q: 'abs(x+1)>=2*x-3', method: 'line' }], ['modulus', { q: 'abs(2*x-1)=x+3', method: 'line' }], ['modulus', { q: 'abs(x^2-4)>3', method: 'line' }], ['modulus', { q: 'abs(x)=-2', method: 'line' }],

@@ -114,7 +114,7 @@ async function linearSteps(lhs, rhs, steps) {
     });
     steps.push({ title: 'Simplify both sides', blocks: [`${await sum([[A, true]])} = ${await texOf(B)}`], text: `${A} x = ${B}` });
   }
-  const x0 = await norm(`(${B})/(${A})`), x0T = (await texOf(x0)).replace(/^\\frac\{\s*-\s*([^{}]*)\}/, '-\\frac{$1}');   // the minus sign in front of the fraction
+  const x0 = await norm(`(${B})/(${A})`), x0T = (await texOf(x0)).replace(/^\\frac\{\s*-\s*([^{}+\-]*)\}/, '-\\frac{$1}');   // the minus sign in front of the fraction
   const moved = !isZ(b) || !isZ(c);
   if (A === '1') {
     if (!moved) steps.push({ title: 'The value of x', blocks: [`x = ${color(GREEN, x0T)}`], text: `x=${x0}` });
@@ -170,10 +170,10 @@ const angleTex = (n, unit) => (unit === 'deg' ? `${r4((n * 180) / Math.PI)}^{${B
 
 // ---- one wizard per type -----------------------------------------------------------------------------------------------
 const TYPE = { linear: 'a linear equation', quadratic: 'a quadratic equation', cubic: 'a cubic equation', higher: 'a polynomial of degree 4 or more', trig: 'a trigonometric equation', exp: 'an exponential equation', log: 'a logarithmic equation', rational: 'an equation with x in a denominator', radical: 'an equation with a square root', abs: 'a modulus equation' };
-const WIZARD = { linear: 'Linear equation', quadratic: 'Quadratic equation', cubic: 'Cubic equation', trig: 'Trigonometric equation', exp: 'Exponential & logarithmic', log: 'Exponential & logarithmic', abs: 'Modulus' };
+const WIZARD = { linear: 'Linear equation', quadratic: 'Quadratic equation', cubic: 'Cubic equation', trig: 'Trigonometric equation', exp: 'Exponential equation', log: 'Logarithmic equation', rational: 'Fraction and surd equations', radical: 'Fraction and surd equations', abs: 'Modulus' };
 /** a wizard for one type refuses the others, naming the type so that students learn to recognise it */
 function onlyType(only, type) {
-  if (only && type !== only) throw new Error(`This is ${TYPE[type]}. Use "${WIZARD[type] || 'Not sure of the type?'}" for it.`);
+  if (only && ![].concat(only).includes(type)) throw new Error(`This is ${TYPE[type]}. Use "${WIZARD[type] || 'Not sure of the type?'}" for it.`);
 }
 
 // ---- the wizard ----------------------------------------------------------------------------------------------------------------------
@@ -190,9 +190,11 @@ async function solveEq(v, only) {
     const ast = parseGiac(`(${lhs})-(${rhs})`);
     if (!ast) throw new Error('Could not read this equation.');
     const kind = classify(ast);
-    if (only) {
+    {
       const n = kind === 'poly' ? Number((await giac(`degree(${f},x)`)).trim()) : 0;
-      onlyType(only, kind !== 'poly' ? kind : n < 2 ? 'linear' : n === 2 ? 'quadratic' : n === 3 ? 'cubic' : 'higher');
+      const type = kind !== 'poly' ? kind : n < 2 ? 'linear' : n === 2 ? 'quadratic' : n === 3 ? 'cubic' : 'higher';
+      onlyType(only, type);
+      steps.type = type;
     }
     const KIND = { poly: 'a polynomial equation', rational: 'a rational equation (x in a denominator)', radical: 'an equation with a square root', abs: 'an equation with a modulus', exp: 'an exponential equation', log: 'a logarithmic equation', trig: 'a trigonometric equation' };
     let roots = [], graphLo = -6, graphHi = 6;
@@ -389,6 +391,13 @@ export const SPECS = {
     example: { eq: 'sin(x)=1/2' },
     build: (v) => solveEq(v, 'trig'),
   },
+  surdeq: {
+    title: 'Fraction and surd equations',
+    intro: 'x in a denominator: exclude the values that make it 0 and clear the fractions. Square root: isolate, square, and keep only the answers that work.',
+    fields: [expr('eq', EQ, '(x+1)/(x-2) = 3', 'e.g. x/(x − 1) = 2/(x + 1),   sqrt(x + 3) = x − 3')],
+    example: { eq: '(x+1)/(x-2)=3' },
+    build: (v) => solveEq(v, ['rational', 'radical']),
+  },
   solveeq: {
     title: 'Solve an equation',
     intro: 'Linear, quadratic, higher polynomial, rational, square-root, modulus, exponential, logarithmic and trigonometric equations in x, with the working and a graph.',
@@ -400,11 +409,17 @@ export const SPECS = {
       opt(expr('hi', 'Interval to  (empty: one full turn)', '')),
     ],
     example: { eq: 'x^2-5*x+6=0' },
-    build: (v) => solveEq(v),
+    build: async (v) => {
+      const steps = await solveEq(v);
+      const type = steps.type;
+      if (type) steps.splice(1, 0, { title: `This is ${TYPE[type]}`, note: WIZARD[type] ? `Next time, open "${WIZARD[type]}" for this type.` : 'There is no separate wizard for this type.', blocks: [], text: TYPE[type] });
+      return steps;
+    },
   },
 };
 
 export const TESTS = [
+  ['surdeq', { eq: '(x+1)/(x-2)=3' }], ['surdeq', { eq: 'sqrt(x+3)=x-3' }],
   ['lineareq', { eq: '5*x-7=2*x+8' }], ['lineareq', { eq: '(x+1)/2=(x-3)/5' }], ['cubiceq', { eq: '2*x^3+3*x^2-8*x+3=0' }], ['trigeq', { eq: 'sin(x)=cos(x)', unit: 'deg' }],
   ['solveeq', { eq: '2*x+3=11' }], ['solveeq', { eq: 'x^2-5*x+6=0' }], ['solveeq', { eq: 'x^2+2*x+5=0' }], ['solveeq', { eq: 'x^3-6*x^2+11*x-6=0' }], ['solveeq', { eq: 'x^2=2' }],
   ['solveeq', { eq: '(x+1)/(x-2)=3' }], ['solveeq', { eq: 'x/(x-1)=2/(x+1)' }], ['solveeq', { eq: '1/x+1/(x-1)=3/2' }],

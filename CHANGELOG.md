@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (equations by type, stage 2)
+- Exponential equation (same base, taking logarithms, substitution) and Logarithmic equation replace the combined menu entry.
+- Fraction and surd equations wizard. "Not sure of the type?" names the type and the wizard for it.
+
 ### Changed
 - All wizards: the steps that only check the answer are no longer shown (a failed check still is).
 - Solve an equation (linear): laid out as in Malaysian schools: multiply by the LCM, expand the brackets, x terms to the left and numbers to the right, divide by the coefficient of x. The equation is shown as typed.

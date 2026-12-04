@@ -7,7 +7,7 @@ const gcd = (p, q) => (q ? gcd(q, p % q) : Math.abs(p));
 const isInt = (s) => /^-?\d+$/.test(s);
 const r4 = (x) => String(Math.round(x * 1e4) / 1e4);
 /** the minus sign in front of a fraction, not inside its numerator; surd answers as 2 + √3 and 2 − √3 */
-const front = (t) => t.replace(/^\\frac\{\s*-\s*([^{}]*)\}/, '-\\frac{$1}')
+const front = (t) => t.replace(/^\\frac\{\s*-\s*([^{}+\-]*)\}/, '-\\frac{$1}')
   .replace(/^-\s*\\left\(\s*(\\sqrt\{\d+\})\s*\\right\)\s*\+\s*(\d+)$/, '$2 - $1')
   .replace(/^(\\sqrt\{\d+\})\s*\+\s*(\d+)$/, '$2 + $1');
 const squeeze = (t) => t.replace(/[\s{}]|\\cdot/g, '');
