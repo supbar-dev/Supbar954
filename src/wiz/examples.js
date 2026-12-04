@@ -207,6 +207,43 @@ W('inverse', 'f dom',
   ['cubic', 'x^3+1', '']);
 
 // ---- Term 1: sequences and series -----------------------------------------------------------------------------------
+W('seqexp', 'task f r',
+  ['one term', 'terms', '4^n+3*n-2', '5'],
+  ['first five terms', 'terms', 'n^2-3*n', '1,2,3,4,5'],
+  ['signs alternate', 'terms', '(-1)^n*n/(n+2)', '1,2,3,4'],
+  ['next term formula', 'next', 'n^2+4*n', ''],
+  ['constant difference', 'next', '5*n-3', ''],
+  ['next term with a power', 'next', '2^n+3*n', ''],
+  ['limit of a fraction', 'limit', '(4*n+1)/(2*n+5)', ''],
+  ['limit of quadratics', 'limit', '(3*n^2+1)/(2*n^2-n+1)', ''],
+  ['limit with a power', 'limit', '5-(1/3)^n', ''],
+  ['limit zero', 'limit', 'n/(n^2+4)', ''],
+  ['limit with a surd', 'limit', 'sqrt(n^2+n)-n', '']);
+
+W('seqrec', 'task f u1 u2 k',
+  ['successive terms', 'terms', '3*u+1', '2', '', '5'],
+  ['rule contains n', 'terms', '2*u-n', '4', '', '6'],
+  ['power of n added', 'terms', 'u+3^n', '2', '', '5'],
+  ['fraction rule', 'terms', '1/(1+u)', '1', '', '5'],
+  ['two terms before', 'terms', 'u+v', '1', '1', '8'],
+  ['limit, linear rule', 'limit', '(u+3)/2', '1', '', ''],
+  ['limit, another linear rule', 'limit', 'u/4+3', '10', '', ''],
+  ['limit, square root rule', 'limit', 'sqrt(u+6)', '1', '', ''],
+  ['limit, two roots', 'limit', '(u+2/u)/2', '1', '', ''],
+  ['limit, fraction rule', 'limit', '6/(u+1)', '1', '', '']);
+
+W('seqproof', 'f u1 g',
+  ['find a and b', '3*u+4', '1', 'a+b*3^(n-1)'],
+  ['find a and b, 2ⁿ', '2*u+5', '1', 'a+b*2^n'],
+  ['find a and b, halves', 'u/2+3', '10', 'a+b*(1/2)^n'],
+  ['find a and b, linear', 'u+4', '3', 'a*n+b'],
+  ['find a, b and c', 'u+4*n', '3', 'a*n^2+b*n+c'],
+  ['formula given, power', '3*u+2', '2', '3^n-1'],
+  ['formula given, doubling', '2*u+4', '2', '3*2^n-4'],
+  ['formula given, power added', 'u+3^n', '4', '(3^n+5)/2'],
+  ['formula given, quadratic', 'u+2*n+1', '4', 'n^2+3'],
+  ['formula given, linear', 'u+5', '2', '5*n-3']);
+
 W('ap', 'a d n',
   ['increasing', '3', '4', '10'],
   ['decreasing', '20', '-3', '15'],
@@ -242,19 +279,6 @@ W('twoterms', 'kind p tp q tq',
   ['GP, negative ratio', 'gp', '2', '-6', '5', '48'],
   ['GP, fraction ratio', 'gp', '2', '12', '5', '3/2'],
   ['GP, far-apart terms', 'gp', '3', '4', '8', '128']);
-
-W('sigma', 'f lo up',
-  ['linear term', '3*k+2', '1', 'n'],
-  ['quadratic term', '2*k^2+3*k', '1', 'n'],
-  ['cubes', 'k^3', '1', 'n'],
-  ['product k(k + 1)', 'k*(k+1)', '1', 'n'],
-  ['square of a bracket', '(2*k-1)^2', '1', 'n'],
-  ['numbers for both limits', 'k^2', '1', '20'],
-  ['start above 1', '4*k-1', '5', '20'],
-  ['squares from 11 to 30', 'k^2', '11', '30'],
-  ['geometric terms', '3*2^k', '1', '6'],
-  ['geometric, fraction ratio', '(1/2)^k', '1', 'n'],
-  ['up to 2n', 'k', '1', '2*n']);
 
 W('binomialint', 'a b n r',
   ['with one coefficient', '2*x', '3', '4', '2'],

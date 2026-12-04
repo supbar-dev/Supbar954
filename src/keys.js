@@ -15,6 +15,7 @@ const COMPARE = [W('='), W('<'), W('>'), W('≤'), W('≥')];
 // letters that sit in the two free places beside ▲
 const BESIDE_UP = { calc: [W('t'), W('k')] };
 export const WIZ_EXTRA = {
+  seq: [[W('n'), W('u'), W('v'), W('√', 'sqrt(|)'), W('e')], [W('π'), W('x²', 'POW2'), W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('ln', 'ln(|)')], [W('a'), W('b'), W('c'), W(','), W('=')]],
   num: [[W('k'), W('√', 'sqrt(|)'), W('π'), W('e'), W('n')]],
   calc: [[W('x'), W('y'), W('√', 'sqrt(|)'), W('π'), W('e')], [W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('tan', 'tan(|)'), W('ln', 'ln(|)'), W('eˣ', 'exp(|)')], POWERS, INVERSE, COMPARE],
   de: [[W('x'), W('y'), W('′', "'"), W('='), W('dy/dx', 'DYDX')], [W('v'), W('eˣ', 'exp(|)'), W('ln', 'ln(|)'), W('sin', 'sin(|)'), W('cos', 'cos(|)')], POWERS],

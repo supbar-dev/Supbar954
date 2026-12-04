@@ -54,6 +54,7 @@ const wiz = createWizard($('wiz'), { onSubmit: (text) => runInput(text), onClose
 const WIDE = window.matchMedia('(min-width:760px)');
 const LANDSCAPE = window.matchMedia('(min-width:760px) and (min-aspect-ratio:1/1)');
 const KEYSETS = {
+  seq: ['seqexp', 'seqrec', 'seqproof'],
   vec: ['vecline', 'vecplane', 'vecops', 'vecdist', 'linerel', 'lineplane', 'planeplane'],
   de: ['deadvice', 'desep', 'delin', 'desub'],
   mat: ['det', 'adjoint', 'matops', 'matsolve', 'rowops', 'rowopsym'],

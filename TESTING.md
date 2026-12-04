@@ -21,7 +21,8 @@ Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). The a
 ## 4. Quick checks by topic (all start from Topics)
 | Topic | Wizard to try | What to check |
 |---|---|---|
-| 1 | Solve any equation (`2 sin x = 1`, `sqrt(x+3) = x-3`, `x/(x-1) = 2/(x+1)`) | steps, check column, graph; trig interval/degrees |
+| 1 | Equations by type (`sin x = cos x`, `6x^2 = x+2`, `3^(x+1) = 7`, `sqrt(x+3) = x-3`) | steps as taught in school; 4 s.f. beside exact answers; trig interval in degrees or radians |
+| 2 | Sequences: explicit, recursive, induction | terms by substitution, limit, constants then proof; keys n, u, a, b, c |
 | 1 | Inequality `(x+1)/(x-2) >= 3` | interval answer |
 | 1 | Remainder theorem `2x^3 - x + 4` by `2x + 1` | long division step |
 | 3 | Matrix arithmetic | A and B side by side, − row/+ row, ▲▼ between rows and matrices |

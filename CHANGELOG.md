@@ -8,6 +8,12 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (sequences)
+- Explicit formula, Recursive formula, and Explicit-from-recursive (find the constants, prove by induction) wizards, each answering the question asked: terms, uₙ₊₁, or the limit.
+
+### Removed
+- Sigma notation wizard.
+
 ### Changed (modulus)
 - "Split into two cases" works out each condition line by line before giving the range of x.
 

@@ -25,6 +25,7 @@ import * as M_DEMOD from './wiz/demodel.js';
 import * as M_T12 from './wiz/topic12.js';
 import * as M_T1318 from './wiz/topic1318.js';
 import * as M_SOLVE from './wiz/solveeq.js';
+import * as M_SEQ from './wiz/sequences.js';
 import { quadraticSteps } from './wiz/solvequad.js';
 import * as M_SER from './wiz/autoseries.js';
 import { relationSteps, isHeavy } from './wiz/macrel.js';
@@ -1064,73 +1065,6 @@ async function twoTerms(v) {
   return steps;
 }
 
-// ---- sigma notation -------------------------------------------------------------------------------
-const STDSUM = { 0: (m) => m, 1: (m) => `(${m})*((${m})+1)/2`, 2: (m) => `(${m})*((${m})+1)*(2*(${m})+1)/6`, 3: (m) => `((${m})*((${m})+1)/2)^2` };
-
-async function sigma(v) {
-  const f = await norm(E(v.f));
-  const lo = await norm(E(v.lo || '1')), up = await norm(E(v.up));
-  const [fT, loT, upT] = await Promise.all([f, lo, up].map(texOf));
-  const steps = [];
-  steps.push({ title: 'The sum', blocks: [`${BS}sum_{k=${loT}}^{${upT}} ${wrap(fT)}`], text: `sum of ${f} for k=${lo}..${up}` });
-
-  // write out some terms when the limits are numbers
-  if (isRat(lo) && isRat(up) && Number(up) >= Number(lo)) {
-    const count = Number(up) - Number(lo) + 1;
-    const idx = count <= 6 ? Array.from({ length: count }, (_, i) => Number(lo) + i) : [Number(lo), Number(lo) + 1, Number(lo) + 2, null, Number(up)];
-    const parts = [];
-    for (const k of idx) parts.push(k === null ? `${BS}cdots` : await texOf(await norm(`subst(${f},k=${k})`)));
-    steps.push({ title: 'Write out the terms', note: count > 6 ? 'The first three terms and the last term.' : 'All the terms.', blocks: [parts.join(' + ')], text: 'terms written out' });
-  }
-
-  const total = await norm(`sum(${f},k,${lo},${up})`);
-  const totalT = await texOf((await norm(`factor(${total})`)));
-  const expanded = await norm(`expand(${f})`);
-  const cs = [];
-  for (let j = 0; j <= 3; j++) cs.push(await norm(`coeff(${expanded},k,${j})`));
-  // a polynomial in k of degree <= 3?  (rebuild it from the coefficients and compare)
-  const freeOfK = cs.every((c) => !/(^|[^A-Za-z_])k([^A-Za-z_]|$)/.test(c));   // coeff() treats 2^k or sin(k) as a constant
-  const isPoly = freeOfK && (await norm(`normal((${expanded})-(${cs.map((c, j) => `(${c})*k^${j}`).join('+')}))`)) === '0';
-  if (isPoly) {
-    const sk = (j) => (j === 0 ? `${BS}sum 1` : j === 1 ? `${BS}sum k` : `${BS}sum k^{${j}}`);
-    const terms = [];
-    for (let j = 3; j >= 0; j--) if (!isZ(cs[j])) terms.push(`${wrap(await texOf(cs[j]))}${sk(j)}`);
-    steps.push({
-      title: 'Split into standard sums', note: 'Write the term as a polynomial in k and use the standard sums Σ1, Σk, Σk², Σk³.',
-      blocks: [`${wrap(fT)} = ${await texOf(expanded)}`, `${BS}sum_{k=${loT}}^{${upT}} ${wrap(fT)} = ${terms.join(' + ')}`], text: 'split into standard sums',
-    });
-    steps.push({
-      title: 'The standard results', note: 'These are sums from k = 1 to k = m.',
-      blocks: [`${BS}sum_{k=1}^{m} 1 = m,${BS}quad ${BS}sum_{k=1}^{m} k = ${BS}frac{m(m+1)}{2},${BS}quad ${BS}sum_{k=1}^{m} k^{2} = ${BS}frac{m(m+1)(2m+1)}{6},${BS}quad ${BS}sum_{k=1}^{m} k^{3} = ${BS}left[${BS}frac{m(m+1)}{2}${BS}right]^{2}`], text: 'standard sums',
-    });
-    const lines = [];
-    for (let j = 3; j >= 0; j--) {
-      if (isZ(cs[j])) continue;
-      const top = await norm(STDSUM[j](up)), topT = await texOf(top);
-      let expr = topT; const label = sk(j);
-      if (lo !== '1') {
-        const below = await norm(STDSUM[j](`(${lo})-1`));
-        expr = `${topT} - ${wrap(await texOf(below))}`;
-      }
-      lines.push(`${label} = ${expr}`);
-    }
-    steps.push({ title: lo === '1' ? `Put m = ${up}` : `Put m = ${up} and subtract the sum up to m = ${lo} − 1`, blocks: [`${BS}begin{aligned}${lines.join(` ${BS}${BS} `)}${BS}end{aligned}`], text: 'standard sums evaluated' });
-    steps.push({ title: 'Combine and simplify', blocks: [`${BS}sum_{k=${loT}}^{${upT}} ${wrap(fT)} = ${color(GREEN, totalT)}`], text: `sum=${total}` });
-  } else {
-    // a geometric term c * r^k ?
-    const first = await norm(`subst(${f},k=${lo})`);
-    const ratio = await norm(`simplify(subst(${f},k=k+1)/(${f}))`);
-    if (isZ(first) || /\bk\b/.test(ratio)) throw new Error('This wizard handles a polynomial in k (up to k³) or a geometric term such as 3·2ᵏ.');
-    const m = await norm(`(${up})-(${lo})+1`);
-    const [firstT, ratioT, mT] = await Promise.all([first, ratio, m].map(texOf));
-    steps.push({ title: 'Recognise a geometric series', note: 'Each term is the previous one times the same ratio.', blocks: [`a = ${firstT},${BS}quad r = ${ratioT},${BS}quad ${BS}text{number of terms} = ${upT} - ${wrap(loT)} + 1 = ${mT}`], text: `a=${first}, r=${ratio}, terms=${m}` });
-    steps.push({ title: 'Use  S = a(rᵐ − 1)/(r − 1)', blocks: [`S = ${BS}frac{a(r^{m}-1)}{r-1} = ${BS}frac{${wrap(firstT)}${BS}left(${wrap(ratioT)}^{${mT}}-1${BS}right)}{${wrap(ratioT)}-1} = ${color(GREEN, totalT)}`], text: `sum=${total}` });
-  }
-  const chk = isRat(lo) && isRat(up) ? await norm(`normal(sum(${f},k,${lo},${up})-(${total}))`) : '0';
-  steps.push({ title: 'Check', blocks: [chk === '0' ? `${text('Agrees with adding the terms ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: chk === '0' ? 'check ok' : 'check failed' });
-  return steps;
-}
-
 // ---- binomial expansion (a + b)^n, n a positive integer -----------------------------------------------
 async function binomialInt(v) {
   const n = Number(v.n);
@@ -1466,13 +1400,6 @@ export const STEP_WIZARDS = {
     example: { p: '3', tp: '11', q: '7', tq: '27' },
     build: twoTerms,
   },
-  sigma: {
-    title: 'Sigma notation  Σ',
-    intro: 'Evaluates a sum Σ f(k): writes out terms, then uses the standard sums (polynomial in k up to k³) or the geometric series formula.',
-    fields: [expr('f', 'Term  f(k) =', '2k^2 + 3k'), { ...expr('lo', 'From  k =', '1'), value: '1' }, expr('up', 'To  k =', 'n', 'a number or a letter such as n')],
-    example: { f: '2k^2 + 3k', lo: '1', up: 'n' },
-    build: sigma,
-  },
   binomialint: {
     title: 'Binomial expansion  (a + b)ⁿ',
     intro: 'Expands (a + b)ⁿ for a positive whole number n with the binomial theorem; optionally picks out the coefficient of one power of x.',
@@ -1558,14 +1485,14 @@ export const ALL_TESTS = [
   ['binomialseries', { a: '1', b: '2', n: '1/2', k: '4' }],
   ['stdseries', { f1: 'exp', u1: '2*x', f2: 'none', u2: '', op: 'none', c: '', n: '4' }], ['stdseries', { f1: 'geon', u1: 'x^2', f2: 'none', u2: '', op: 'int', c: '0', n: '5' }],
   ['ap', { a: '3', d: '4', n: '10' }], ['gp', { a: '2', r: '1/2', n: '8' }], ['twoterms', { kind: 'gp', p: '1', tp: '3', q: '3', tq: '12' }],
-  ['sigma', { f: '2*k^2+3*k', lo: '1', up: 'n' }], ['sigma', { f: '3*2^k', lo: '1', up: '6' }], ['binomialint', { a: '2*x', b: '3', n: '4', r: '2' }],
+  ['binomialint', { a: '2*x', b: '3', n: '4', r: '2' }],
   ['vecline', { mode: 'pd', a: '(1,2,3)', b: '(2,-1,1)' }], ['vecline', { mode: 'p2', a: '(1,0,2)', b: '(3,4,-2)' }],
   ['vecplane', { mode: 'pn', a: '(1,2,3)', b: '(2,-1,1)' }], ['vecplane', { mode: 'p3', a: '(1,0,0)', b: '(0,2,0)', c: '(0,0,3)' }], ['vecplane', { mode: 'cart', eq: '2*x-y+z=5' }],
 ];
 
 // ---- wizard modules (src/wiz/*.js): each exports SPECS and TESTS --------------------------------------------
 hooks.partial = partial;
-const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C, M_MATDET, M_ROWOPS];
+const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C, M_MATDET, M_ROWOPS, M_SEQ];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
 for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;   // the colour key (wiz/paint.js) is looked up by id
 // the numbered examples (ten or more each) are kept together in wiz/examples.js
