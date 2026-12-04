@@ -2,6 +2,32 @@
 
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-04. **Start with the section 'HANDOVER: start here' just below.**
 
+## HANDOVER: start here (end of 2026-12-04)
+
+**State.** v0.63.0, released, built (`release/Supbar954-win32-x64/Supbar954.exe`) and pushed to the private repo; nothing deployed. Last runs on the final code: `/wizards.html` 456 ok, 0 failed; `/tests.html` all passed. The full examples run (`test/examples.browser.js`) was not repeated for all wizards; the matrix examples were run through the app screen. The user now continues checking the wizards one by one: do not change wizards unasked.
+
+**Done after v0.61.0: the matrix chapter (detail in CHANGELOG.md).**
+- All matrix tools are in the step frame. `adjoint.js` and `determinant.js` are gone: `src/wiz/matdet.js` (ids `det`, `adjoint`; `detWorking` / `cofactorWorking` also serve `matsolve`). The old Random button of those two forms was not carried over.
+- Row operations: `src/wiz/rowopswiz.js`. A spec with `work` instead of `build` gets the ordinary entry form and its own work screen (stage 'ops' in stepwiz.js, `OPS_KEYS` in keys.js). `rowops.js` / `rowopsym.js` hold only the arithmetic. `/wizards.html` does not cover these two (no fixed steps).
+- Matrix field options (`mat()` in wiz/common.js): `square` (size buttons 3 x 3, 2 x 2), `rowsFrom` (column b follows A), `beside` (side by side), `augBy` (augmented: square brackets and bar), `max` (default 3), `maxCols`.
+- Removed: Cramer's rule, inverse by row operations (and the Gauss-Jordan proposer).
+
+**The user's rules for matrices (keep to them).**
+- At most 3 x 3 (STPM limit); 3 x 3 first and most examples; square only where the maths needs it.
+- Square brackets for augmented [A | b], round brackets for other matrices.
+- Only new-syllabus methods: no Cramer; inverse by the adjoint only; systems by Gaussian elimination to row-echelon form (or the inverse of the coefficient matrix). Source: `Dropbox\RPT Maths T - New Syllabus\Yearly Plan Semester 1.docx`, topic 3.
+- Numbers centred in narrow cells (three digits); A and B side by side.
+
+**My choices the user has not commented on.** Echelon pivots are not forced to 1; rows are combined with whole numbers (R2 -> 3R2 - 2R1); back substitution appears under the matrix once echelon form is reached; the Adjoint wizard is renamed "Inverse by the adjoint"; Matrix arithmetic still allows smaller and non-square matrices.
+
+**Open (offered, not asked for).**
+- Row operations with k: only "provided k - 3 != 0" is stated; the case k = 3 is not worked through, though exam questions often ask for it.
+- With letters, the status line can write 1/2a + 1/2b, which could be misread.
+- At 1366 x 768 the Determinant and Row operations entry forms need scrolling to reach the numbered examples.
+- Not tried: iPad, portrait, a saved PDF of the matrix wizards.
+
+**Testing the Windows app without Chrome.** Build the app plus the test pages into a scratch folder with Vite (add wizards.html and tests.html to `rollupOptions.input`), put that in `resources/app` of a copy of the release folder (delete `app.asar`), start it with `--remote-debugging-port=9333` and its own `--user-data-dir`, and drive it from node over CDP. `npm run desktop` fails while the user has the app open: ask them to close it.
+
 ## Update 2026-12-03: Term 1 concept pass started
 Quadratic and inequality wizards done (see CHANGELOG). `/wizards.html` 427 ok / 0 failed. Next in the same pass: modulus, exponential/log, composite, then AP, GP, sigma, matrices, complex numbers.
 Gotchas: `/wizards.html` does not run step widgets (a missing import left a graph blank while all tests passed), so check graphs in the app. Obscura cannot load the Giac module worker: use Chrome for this project.
@@ -46,18 +72,6 @@ User's decision: test with the compiled Windows app first; the browser version l
 - Credits page: `src/credits.js`, chip in the top bar. Shows the name "Supbar".
 - The app can be driven for tests by starting the exe with `--remote-debugging-port=9333` and using CDP from node.
 
-## Update 2026-12-04, evening: matrices follow the syllabus (v0.63.0)
-
-- User's rules: matrices at most 3 x 3 (square only where needed); no Cramer's rule; the inverse by the adjoint method only (the row-operation inverse and the Gauss-Jordan proposer are removed); systems by Gaussian elimination to row-echelon form, then back substitution (`echelonOp` in rowops.js / rowopsym.js, `solve` in wiz/rowopswiz.js). Echelon pivots need not be 1.
-- Syllabus source: `Dropbox\RPT Maths T - New Syllabus\Yearly Plan Semester 1.docx`, topic 3.
-
-## Update 2026-12-04: matrix wizards moved to the step frame
-
-- `adjoint.js` and `determinant.js` are gone: `src/wiz/matdet.js` (ids `det`, `adjoint`, plus `detWorking` / `cofactorWorking` used by `matsolve` and `cramer`).
-- Row operations: `src/wiz/rowopswiz.js`. A spec with `work` instead of `build` gets the ordinary entry form and its own work screen (stage 'ops' in stepwiz.js, OPS_KEYS in keys.js). `rowops.js` / `rowopsym.js` now hold only the arithmetic.
-- Notation (user): round brackets for matrices, square for augmented [A | I], [A | b].
-- Mentions of rowops.js / adjoint.js dialogs further down are history. The Random button of the old Determinant and Adjoint forms was not carried over.
-
 ## Update 2026-12-04, later: v0.59.0 and v0.60.0
 
 - De Moivre is two wizards (`cxpower`, `cxroots`). The roots Argand diagram shows circle, arrows, angle, Re / Im.
@@ -76,7 +90,7 @@ User's decision: test with the compiled Windows app first; the browser version l
 - 0.58.2: signs tidied on screen by `src/signs.js` (display only, like nodot.js); the one "+ -" left is a partial-fraction numerator, which is right. Calculator output and the question sheet are not tidied.
 - Tested in a copy of the Windows app (CDP): examples run not repeated; `/tests.html` 121 ok, `/wizards.html` 447 ok.
 
-## HANDOVER: start here (2026-12-04)
+## Earlier handover (2026-12-04, v0.57.2)
 
 **State.** v0.57.2, released, built (`release/Supbar954-win32-x64/Supbar954.exe`) and pushed to the private repo; nothing deployed. Last runs: examples 863 run, 0 failed; `/wizards.html` 447 ok, 0 failed. The MIS notes in the examples run (partial #4/#10, limit #6, deadvice #2-4) are equivalent forms.
 

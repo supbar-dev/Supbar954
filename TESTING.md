@@ -24,8 +24,10 @@ Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). The a
 | 1 | Solve any equation (`2 sin x = 1`, `sqrt(x+3) = x-3`, `x/(x-1) = 2/(x+1)`) | steps, check column, graph; trig interval/degrees |
 | 1 | Inequality `(x+1)/(x-2) >= 3` | interval answer |
 | 1 | Remainder theorem `2x^3 - x + 4` by `2x + 1` | long division step |
-| 3 | Matrix arithmetic | grid inputs, − row/+ row, ▲▼ between rows and matrices |
+| 3 | Matrix arithmetic | A and B side by side, − row/+ row, ▲▼ between rows and matrices |
+| 3 | Determinant, Inverse by the adjoint | 3 × 3 / 2 × 2 buttons, step list |
 | 3 | Solve with the inverse | 3×3 grid + column b |
+| 3 | Row operations | Next step, Auto, Undo, typing a multiplier, back substitution |
 | 4 | De Moivre | Argand diagram |
 | 5 | Conics | graph |
 | 6 | Position of two lines | vector boxes (x y z), 3D graph: drag to rotate, pinch/scroll to zoom |
@@ -42,4 +44,4 @@ Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). The a
 - Screenshots help a lot.
 
 ## 6. Automated checks (desktop, optional)
-With the dev server running open: `/wizards.html` (196 wizard cases, about 3.5 minutes, should end with "196 ok, 0 failed"), `/tests.html` (116 engine checks).
+With the dev server running open: `/wizards.html` (456 wizard cases on 2026-12-04, should end with "0 failed"), `/tests.html` (engine checks, should end with "ALL PASSED").
