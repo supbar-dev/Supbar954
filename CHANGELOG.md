@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.62.3] - 2026-12-04
+
 ### Changed (2026-12-04)
 - Matrix entry: numbers are centred in narrower cells, and A and B (or A and b) stand side by side.
 
