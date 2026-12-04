@@ -961,8 +961,8 @@ async function ap(v) {
   });
   const tn = await norm(`(${a})+((${n})-1)*(${d})`), tnT = await texOf(tn);
   steps.push({
-    title: 'The nth term  Tₙ = a + (n − 1)d',
-    blocks: [`T_{n} = a + (n-1)d`, `T_{${nT}} = ${wrap(aT)} + (${wrap(nT)} - 1)${BS}cdot ${wrap(dT)} = ${color(GREEN, tnT)}`], text: `T_n=${tn}`,
+    title: 'The nth term  uₙ = a + (n − 1)d',
+    blocks: [`u_{n} = a + (n-1)d`, `u_{${nT}} = ${wrap(aT)} + (${wrap(nT)} - 1)${BS}cdot ${wrap(dT)} = ${color(GREEN, tnT)}`], text: `u_n=${tn}`,
   });
   const sn = await norm(`(${n})/2*(2*(${a})+((${n})-1)*(${d}))`), snT = await texOf(sn);
   steps.push({
@@ -986,8 +986,8 @@ async function gp(v) {
   });
   const tn = await norm(`(${a})*(${r})^((${n})-1)`), tnT = await texOf(tn);
   steps.push({
-    title: 'The nth term  Tₙ = a rⁿ⁻¹',
-    blocks: [`T_{n} = ar^{n-1}`, `T_{${nT}} = ${wrap(aT)}${BS}cdot ${wrap(rT)}^{${nT}-1} = ${color(GREEN, tnT)}`], text: `T_n=${tn}`,
+    title: 'The nth term  uₙ = a rⁿ⁻¹',
+    blocks: [`u_{n} = ar^{n-1}`, `u_{${nT}} = ${wrap(aT)}${BS}cdot ${wrap(rT)}^{${nT}-1} = ${color(GREEN, tnT)}`], text: `u_n=${tn}`,
   });
   const one = r === '1';
   const sn = one ? await norm(`(${a})*(${n})`) : await norm(`(${a})*((${r})^(${n})-1)/((${r})-1)`), snT = await texOf(sn);
@@ -1024,32 +1024,32 @@ async function twoTerms(v) {
   const steps = [];
   if (kind === 'ap') {
     steps.push({
-      title: 'Write the two terms with Tₙ = a + (n − 1)d',
-      blocks: [`T_{${p}} = a + ${p - 1}d = ${TpT}`, `T_{${q}} = a + ${q - 1}d = ${TqT}`], text: `a+${p - 1}d=${Tp}; a+${q - 1}d=${Tq}`,
+      title: 'Write the two terms with uₙ = a + (n − 1)d',
+      blocks: [`u_{${p}} = a + ${p - 1}d = ${TpT}`, `u_{${q}} = a + ${q - 1}d = ${TqT}`], text: `a+${p - 1}d=${Tp}; a+${q - 1}d=${Tq}`,
     });
     const d = await norm(`((${Tq})-(${Tp}))/(${q}-${p})`), dT = await texOf(d);
     steps.push({
       title: 'Subtract to find d', note: 'Subtracting the two equations removes a.',
-      blocks: [`${q > p ? `T_{${q}} - T_{${p}}` : `T_{${p}} - T_{${q}}`} = ${Math.abs(q - p)}d`, `d = ${BS}frac{${q > p ? `${TqT} - ${wrap(TpT)}` : `${TpT} - ${wrap(TqT)}`}}{${Math.abs(q - p)}} = ${color(GREEN, dT)}`.replace(/^d =/, 'd =')], text: `d=${d}`,
+      blocks: [`${q > p ? `u_{${q}} - u_{${p}}` : `u_{${p}} - u_{${q}}`} = ${Math.abs(q - p)}d`, `d = ${BS}frac{${q > p ? `${TqT} - ${wrap(TpT)}` : `${TpT} - ${wrap(TqT)}`}}{${Math.abs(q - p)}} = ${color(GREEN, dT)}`.replace(/^d =/, 'd =')], text: `d=${d}`,
     });
     const a = await norm(`(${Tp})-${p - 1}*(${d})`), aT = await texOf(a);
-    steps.push({ title: 'Substitute d to find a', blocks: [`a = T_{${p}} - ${p - 1}d = ${TpT} - ${p - 1}${BS}cdot ${wrap(dT)} = ${color(GREEN, aT)}`], text: `a=${a}` });
+    steps.push({ title: 'Substitute d to find a', blocks: [`a = u_{${p}} - ${p - 1}d = ${TpT} - ${p - 1}${BS}cdot ${wrap(dT)} = ${color(GREEN, aT)}`], text: `a=${a}` });
     const tn = await norm(`expand((${a})+(n-1)*(${d}))`);
-    steps.push({ title: 'The progression', blocks: [`a = ${aT},${BS}quad d = ${dT}`, `T_{n} = ${await texOf(tn)}`, `${await termList(a, d, 4, 'ap')}`], text: `a=${a}, d=${d}, T_n=${tn}` });
+    steps.push({ title: 'The progression', blocks: [`a = ${aT},${BS}quad d = ${dT}`, `u_{n} = ${await texOf(tn)}`, `${await termList(a, d, 4, 'ap')}`], text: `a=${a}, d=${d}, u_n=${tn}` });
     return steps;
   }
   // geometric
   if (isZ(Tp)) throw new Error('The first of the two terms must not be 0.');
   steps.push({
-    title: 'Write the two terms with Tₙ = a rⁿ⁻¹',
-    blocks: [`T_{${p}} = ar^{${p - 1}} = ${TpT}`, `T_{${q}} = ar^{${q - 1}} = ${TqT}`], text: `a r^${p - 1}=${Tp}; a r^${q - 1}=${Tq}`,
+    title: 'Write the two terms with uₙ = a rⁿ⁻¹',
+    blocks: [`u_{${p}} = ar^{${p - 1}} = ${TpT}`, `u_{${q}} = ar^{${q - 1}} = ${TqT}`], text: `a r^${p - 1}=${Tp}; a r^${q - 1}=${Tq}`,
   });
   const lo = Math.min(p, q), hi = Math.max(p, q);
   const ratio = hi === q ? await norm(`(${Tq})/(${Tp})`) : await norm(`(${Tp})/(${Tq})`);
   const ratioT = await texOf(ratio);
   steps.push({
     title: 'Divide to find r', note: 'Dividing the two equations removes a.',
-    blocks: [`${BS}frac{T_{${hi}}}{T_{${lo}}} = r^{${hi - lo}} = ${ratioT}`], text: `r^${hi - lo}=${ratio}`,
+    blocks: [`${BS}frac{u_{${hi}}}{u_{${lo}}} = r^{${hi - lo}} = ${ratioT}`], text: `r^${hi - lo}=${ratio}`,
   });
   const sols = listItems(await giac(`solve((r)^${hi - lo}=${ratio},r)`)).filter((x) => x && !/i\b|\*i|error/i.test(x));
   if (!sols.length) throw new Error('There is no real value of r for these two terms.');
@@ -1058,7 +1058,7 @@ async function twoTerms(v) {
   const lines = [], texts = [];
   for (const r of rs) {
     const a = await norm(`(${Tp})/(${r})^${p - 1}`);
-    lines.push(`r = ${await texOf(r)}:${BS}quad a = ${BS}frac{T_{${p}}}{r^{${p - 1}}} = ${color(GREEN, await texOf(a))}`);
+    lines.push(`r = ${await texOf(r)}:${BS}quad a = ${BS}frac{u_{${p}}}{r^{${p - 1}}} = ${color(GREEN, await texOf(a))}`);
     texts.push(`r=${r}, a=${a}`);
   }
   steps.push({ title: 'Substitute r to find a', blocks: [`${BS}begin{aligned}${lines.join(` ${BS}${BS} `)}${BS}end{aligned}`], text: texts.join('; ') });
@@ -1396,7 +1396,7 @@ export const STEP_WIZARDS = {
   twoterms: {
     title: 'Find a and d (or r) from two terms',
     intro: 'Given two terms of a progression, finds the first term and the common difference (arithmetic) or common ratio (geometric).',
-    fields: [sel('kind', 'Type of progression', [['ap', 'Arithmetic'], ['gp', 'Geometric']], 'ap'), expr('p', 'Position of the first known term  p', '3'), expr('tp', 'That term  Tₚ', '11'), expr('q', 'Position of the second known term  q', '7'), expr('tq', 'That term  T_q', '27')],
+    fields: [sel('kind', 'Type of progression', [['ap', 'Arithmetic'], ['gp', 'Geometric']], 'ap'), expr('p', 'Position of the first known term  p', '3'), expr('tp', 'The term at p', '11'), expr('q', 'Position of the second known term  q', '7'), expr('tq', 'The term at q', '27')],
     example: { p: '3', tp: '11', q: '7', tq: '27' },
     build: twoTerms,
   },

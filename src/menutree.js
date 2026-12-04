@@ -109,8 +109,8 @@ const STPM_PLAIN = [
     M('2  Sequences & Series', [
       L('Terms of a sequence', 'seq(|,n,1,6)', 'seq(2*n+1,n,1,6)'),
       L('Recurrence solution', 'rsolve(|,u(n),u(0)=)', 'rsolve(u(n+1)=2*u(n)+1,u(n),u(0)=1)'),
-      H('Arithmetic'), L('Tₙ = a+(n−1)d', '|+(n-1)*d', '2+(5-1)*3'), L('Sₙ = n/2 [2a+(n−1)d]', 'n/2*(2*|+(n-1)*d)', '5/2*(2*2+(5-1)*3)'),
-      H('Geometric'), L('Tₙ = a rⁿ⁻¹', '|*r^(n-1)', '2*3^(5-1)'), L('Sₙ = a(rⁿ−1)/(r−1)', '|*(r^n-1)/(r-1)', '2*(3^5-1)/(3-1)'), L('S∞ = a/(1−r)', '|/(1-r)', '2/(1-1/3)'),
+      H('Arithmetic'), L('uₙ = a+(n−1)d', '|+(n-1)*d', '2+(5-1)*3'), L('Sₙ = n/2 [2a+(n−1)d]', 'n/2*(2*|+(n-1)*d)', '5/2*(2*2+(5-1)*3)'),
+      H('Geometric'), L('uₙ = a rⁿ⁻¹', '|*r^(n-1)', '2*3^(5-1)'), L('Sₙ = a(rⁿ−1)/(r−1)', '|*(r^n-1)/(r-1)', '2*(3^5-1)/(3-1)'), L('S∞ = a/(1−r)', '|/(1-r)', '2/(1-1/3)'),
       H('Series'),
       L('Σ sum', 'sum(|,k,1,n)', 'sum(k^2,k,1,10)'),
       L('Binomial (a+b)ⁿ', 'expand((|+b)^n)', 'expand((a+b)^4)'),

@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (notation)
+- Arithmetic and geometric progressions write terms as uₙ, like the sequence wizards. Sums stay Sₙ.
+
 ### Added (sequences)
 - Explicit formula, Recursive formula, and Explicit-from-recursive (find the constants, prove by induction) wizards, each answering the question asked: terms, uₙ₊₁, or the limit.
 

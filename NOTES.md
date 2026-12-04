@@ -15,10 +15,9 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 - Determinant by Sarrus only (cofactors remain for the adjoint). Modulus conditions worked line by line.
 - Topic 2: sigma notation removed. `wiz/sequences.js`: `seqexp` (terms, u(n+1), limit), `seqrec` (successive terms, limit by L = f(L)), `seqproof` (find constants, prove by induction). Keypad set `seq` in keys.js.
 
+**Decided.** The modulus wizard stays as it is (cases and number line). Terms of a sequence are u_n everywhere (AP, GP, sequences); the binomial general term stays T_(r+1). The induction wording in `seqproof` is accepted.
+
 **Open (offered, waiting for the user).**
-- Modulus: switch to the "or" form (A = B or A = -B; squaring both sides) used in school mark schemes, instead of cases and a number line.
-- AP and GP write terms as T_n, the sequence wizards as u_n: choose one.
-- Is the induction wording in `seqproof` how the user teaches it?
 - Fraction and surd equations take the roots of the resulting quadratic from the CAS without showing the factorisation.
 - Degree answers are shown to 4 decimal places (not 4 s.f.); constant fractions stay as (1/2)x.
 - The repeated "The solutions" step; `(1+(-3x))^4` in binomial expansion; one partial-fractions example reports "Could not find the remaining constants" when built directly (not investigated).
