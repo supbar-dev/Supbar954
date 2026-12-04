@@ -23,7 +23,7 @@ const keypadForm = (v) => { const o = {}; let changed = false; for (const [k, x]
 res.variant = [];
 for (const [id, v, src] of cases) {
   if (only && !id.startsWith(only)) continue;
-  const spec = STEP_WIZARDS[id]; if (!spec) continue;
+  const spec = STEP_WIZARDS[id]; if (!spec || !spec.build) continue;   // the row operation tools have no fixed steps
   const tag = `${id} ${JSON.stringify(v)}`.slice(0, 110);
   const run = async (unit) => {
     await setAngle(unit);

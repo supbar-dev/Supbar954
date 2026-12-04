@@ -17,10 +17,6 @@ import { hooks } from './wiz/hooks.js';
 import { PROFILES } from './menutree.js';
 import { createMenu } from './menu.js';
 import { createWizard, specFor, setWizardLimits } from './wizard.js';
-import { createRowOps } from './rowops.js';
-import { createRowOpsSym } from './rowopsym.js';
-import { createAdjoint } from './adjoint.js';
-import { createDeterminant } from './determinant.js';
 import { createStepWiz } from './stepwiz.js';
 import { noKeyboard, guardMathfield, installKeyboardGuard } from './touch.js';
 import { watchExp } from './asciifix.js';
@@ -53,19 +49,6 @@ let wizardOn = true;
 try { if (localStorage.getItem('cas-wizard') === 'off') wizardOn = false; } catch {}
 setWizardLimits({ maxVec: 3, maxMat: 3 });
 const wiz = createWizard($('wiz'), { onSubmit: (text) => runInput(text), onClose: () => { target = entry; } });
-const rowops = createRowOps($('rowops'), {
-  onClose: () => { target = entry; },
-});
-// same dialog frame, algebraic entries (letters allowed) - the numbers-only wizard above stays as it is
-const rowopsSym = createRowOpsSym($('rowops'), {
-  onClose: () => { target = entry; },
-});
-const adjoint = createAdjoint($('rowops'), {
-  onClose: () => { target = entry; },
-});
-const determinant = createDeterminant($('rowops'), {
-  onClose: () => { target = entry; },
-});
 // Wizard keypad: on a wide screen the entry form is docked above the keys (#wizdock) and the keys shrink to what
 // the wizard needs; the steps then fill the big screen area with Back / Next on the keypad.
 const WIDE = window.matchMedia('(min-width:760px)');
@@ -73,7 +56,7 @@ const LANDSCAPE = window.matchMedia('(min-width:760px) and (min-aspect-ratio:1/1
 const KEYSETS = {
   vec: ['vecline', 'vecplane', 'vecops', 'vecdist', 'linerel', 'lineplane', 'planeplane'],
   de: ['deadvice', 'desep', 'delin', 'desub'],
-  mat: ['matinv', 'matops', 'matsolve', 'cramer'],
+  mat: ['det', 'adjoint', 'matinv', 'matops', 'matsolve', 'cramer', 'rowops', 'rowopsym'],
   cx: ['cxarith', 'cxpolar', 'cxpower', 'cxroots', 'cxsqrt'],
   num: ['demodel', 'permcomb', 'prob2', 'bayes', 'binomial', 'poisson', 'discrete', 'normal', 'ci', 'htest', 'regression', 'newton', 'bisection', 'fixedpoint', 'trapsimp', 'ap', 'gp'],
 };
@@ -112,12 +95,8 @@ async function openExplorer() {
   if (!explorer.open) { const { createExplorer } = await import('./explore3d.js'); explorer = createExplorer($('rowops'), { onClose: () => { target = entry; } }); }
   explorer.open();
 }
-// only one of the matrix dialogs (they share one frame) is open at a time
-function closeDialogs(except) { for (const d of [rowops, rowopsSym, adjoint, determinant, stepwiz, explorer]) if (d !== except && d.isOpen()) d.close(); }
-function openRowOps() { deselect(); wiz.close(); closeDialogs(rowops); rowops.open(); }
-function openRowOpsSym() { deselect(); wiz.close(); closeDialogs(rowopsSym); rowopsSym.open(); }
-function openDeterminant() { deselect(); wiz.close(); closeDialogs(determinant); determinant.open(); }
-function openAdjoint() { deselect(); wiz.close(); closeDialogs(adjoint); adjoint.open(); }
+// only one of the dialogs that share the #rowops frame is open at a time
+function closeDialogs(except) { for (const d of [stepwiz, explorer]) if (d !== except && d.isOpen()) d.close(); }
 function insertTemplate(t) {
   // STPM954: keys/shortcuts that have a step-by-step wizard open it (see stpmKeyWizard)
   if (!anyDialog()) { const act = stpmKeyWizard(t); if (act) { deselect(); return runAction(act); } }
@@ -129,10 +108,8 @@ function runAction(name) {
   if (name.startsWith('sw:')) return openStepWiz(name.slice(3));
   if (name.startsWith('formulas:')) return import('./formulasheet.js').then((m) => m.openFormulas(Number(name.slice(9))));
   if (name === 'explore3d') return openExplorer();
-  if (name === 'rowops') return openRowOps();
-  if (name === 'rowopsym') return openRowOpsSym();
-  if (name === 'adjoint') return openAdjoint();
-  if (name === 'determinant') return openDeterminant();
+  if (name === 'rowops' || name === 'rowopsym' || name === 'adjoint') return openStepWiz(name);
+  if (name === 'determinant') return openStepWiz('det');
   if (name === 'clearVars') return clearAll();
   if (name === 'clearHistory') { items = []; return render(); }
   if (name.startsWith('g:')) return $(name.slice(2)).click();
@@ -185,10 +162,6 @@ function stpmKeyWizard(ins) {
 
 function press(ins) {
   if (wiz.isOpen() && wiz.key(ins)) return;
-  if (rowops.isOpen() && rowops.key(ins)) return;
-  if (rowopsSym.isOpen() && rowopsSym.key(ins)) return;
-  if (adjoint.isOpen() && adjoint.key(ins)) return;
-  if (determinant.isOpen() && determinant.key(ins)) return;
   if (stepwiz.isOpen() && stepwiz.key(ins)) return;
   if (explorer.isOpen() && explorer.key(ins)) return;
   if (ins === 'VCALC' || ins === 'VGRAPH') return setView(ins === 'VCALC' ? 'calc' : 'graph');
@@ -397,7 +370,7 @@ function zoomBy(d) {
   try { localStorage.setItem('cas-zoom', String(zoomLevel)); } catch {}
 }
 const termsOf = () => PROFILES.stpm.calc.items.filter((n) => /^Term/.test(n.l));
-const anyDialog = () => wiz.isOpen() || rowops.isOpen() || rowopsSym.isOpen() || adjoint.isOpen() || determinant.isOpen() || stepwiz.isOpen() || explorer.isOpen();
+const anyDialog = () => wiz.isOpen() || stepwiz.isOpen() || explorer.isOpen();
 // The key area never scrolls: if the keys are taller than the room they have, shrink them (CSS var --kscale)
 function fitKeys() {
   const keys = $('keys');

@@ -29,6 +29,14 @@ export const WIZ_STEP_KEYS = [
   [W('Present', 'SW:present', 'sk sk-present'), W('Board / one step', 'SW:board', 'sk sk-board')],
   [W('Save PDF', 'SW:pdf', 'sk sk-pdf'), W('Close', 'SW:close', 'sk sk-close')],
 ];
+// the work screen of the row operation tools: the actions, then the keys needed to type a multiplier
+const OPS_KEYS = [
+  [W('▶  Next step', 'SW:next', 'sk sk-next w3'), W('Auto', 'SW:auto', 'sk sk-all w2')],
+  [W('↶  Undo', 'SW:undo', 'sk sk-back w2'), W('New random', 'SW:random', 'sk sk-board w3')],
+  [W('✎  Edit values', 'SW:edit', 'sk sk-edit w2'), W('↺  Restart', 'SW:restart', 'sk sk-restart w2'), W('✕', 'SW:close', 'sk sk-close')],
+  [W('◀', 'LEFT', 'edit'), W('▶', 'RIGHT', 'edit'), W('k'), W('x'), W('Apply ↵', 'SW:apply', 'enterk')],
+  ...DIGITS,
+];
 const STEP_ICONS = { 'SW:back': '◀', 'SW:next': '▶', 'SW:all': '☰', 'SW:restart': '↺', 'SW:edit': '✎', 'SW:try': '?', 'SW:present': '⛶', 'SW:board': '▦', 'SW:pdf': '⎙', 'SW:close': '✕' };
 
 /** build the wizard keypad into container; stage 'entry' = the typing keys, 'steps' = the Back/Next actions */
@@ -51,6 +59,11 @@ export function buildWizKeys(container, press, set = 'calc', stage = 'entry') {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(k.i); });
     container.append(b);
   };
+  if (stage === 'ops') {
+    container.classList.add('tall');
+    for (const row of OPS_KEYS) for (const k of row) { const span = / w(\d)/.exec(k.cls); add(k, span ? { gridColumn: `span ${span[1]}` } : {}); }
+    return;
+  }
   if (stage === 'steps') {
     for (const row of WIZ_STEP_KEYS) for (const k of row) add(k, row.length === 1 ? { gridColumn: 'span 2' } : {});
     return;

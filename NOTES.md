@@ -46,6 +46,13 @@ User's decision: test with the compiled Windows app first; the browser version l
 - Credits page: `src/credits.js`, chip in the top bar. Shows the name "Supbar".
 - The app can be driven for tests by starting the exe with `--remote-debugging-port=9333` and using CDP from node.
 
+## Update 2026-12-04: matrix wizards moved to the step frame
+
+- `adjoint.js` and `determinant.js` are gone: `src/wiz/matdet.js` (ids `det`, `adjoint`, plus `detWorking` / `cofactorWorking` used by `matsolve` and `cramer`).
+- Row operations: `src/wiz/rowopswiz.js`. A spec with `work` instead of `build` gets the ordinary entry form and its own work screen (stage 'ops' in stepwiz.js, OPS_KEYS in keys.js). `rowops.js` / `rowopsym.js` now hold only the arithmetic.
+- Notation (user): round brackets for matrices, square for augmented [A | I], [A | b].
+- Mentions of rowops.js / adjoint.js dialogs further down are history. The Random button of the old Determinant and Adjoint forms was not carried over.
+
 ## Update 2026-12-04, later: v0.59.0 and v0.60.0
 
 - De Moivre is two wizards (`cxpower`, `cxroots`). The roots Argand diagram shows circle, arrows, angle, Re / Im.

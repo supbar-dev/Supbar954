@@ -261,6 +261,54 @@ const SYSTEMS = [
 W('matsolve', 'a b', ...SYSTEMS);
 W('cramer', 'a b', ...SYSTEMS);
 
+W('det', 'a method along',
+  ['2 x 2', '[[1,2],[3,4]]', 'sarrus', 'best'],
+  ["3 x 3 by Sarrus' rule", '[[2,0,3],[1,-1,4],[0,2,5]]', 'sarrus', 'best'],
+  ['cofactors: line with most zeros', '[[2,0,3],[1,-1,4],[0,2,5]]', 'cof', 'best'],
+  ['cofactors along row 1', '[[1,2,3],[0,1,4],[5,6,0]]', 'cof', 'row1'],
+  ['cofactors along column 2', '[[3,1,2],[2,4,1],[1,2,5]]', 'cof', 'col2'],
+  ['singular matrix', '[[1,2,3],[4,5,6],[7,8,9]]', 'sarrus', 'best'],
+  ['unknown k', '[[1,1,1],[1,2,3],[1,2,k]]', 'cof', 'best'],
+  ['unknown k in 2 x 2', '[[k,2],[8,k]]', 'sarrus', 'best'],
+  ['fractions', '[[1/2,1,0],[0,1/3,1],[1,0,2]]', 'sarrus', 'best'],
+  ['4 x 4 with zeros', '[[1,0,2,1],[0,3,0,1],[2,1,1,0],[1,0,0,2]]', 'sarrus', 'best']);
+
+W('adjoint', 'a',
+  ['2 x 2', '[[1,2],[3,4]]'],
+  ['2 x 2 with negatives', '[[3,-2],[-4,3]]'],
+  ['3 x 3', '[[2,1,3],[0,-1,4],[1,2,5]]'],
+  ['3 x 3 with a zero row entry', '[[2,1,0],[1,3,1],[0,1,4]]'],
+  ['upper triangular', '[[1,2,3],[0,1,4],[0,0,1]]'],
+  ['determinant 1', '[[1,2,3],[0,1,4],[5,6,0]]'],
+  ['many negative entries', '[[1,-1,0],[-1,2,-1],[0,-1,2]]'],
+  ['unknown k', '[[k,1],[2,k]]'],
+  ['singular: no inverse (2 x 2)', '[[1,2],[2,4]]'],
+  ['singular: no inverse (3 x 3)', '[[1,2,3],[4,5,6],[7,8,9]]']);
+
+W('rowops', 'a aug',
+  ['three unknowns', '[[1,1,1,6],[2,-1,1,3],[1,2,-1,2]]', 'yes'],
+  ['two unknowns', '[[2,1,5],[1,3,10]]', 'yes'],
+  ['a swap is needed', '[[0,1,2,8],[1,0,1,4],[2,1,0,4]]', 'yes'],
+  ['fraction answers', '[[3,2,1],[1,4,2]]', 'yes'],
+  ['no solution', '[[1,1,1,2],[1,2,3,5],[2,3,4,9]]', 'yes'],
+  ['infinitely many solutions', '[[1,1,1,2],[1,2,3,5],[2,3,4,7]]', 'yes'],
+  ['fractions in the question', '[[1/2,1,3],[1,1/3,2]]', 'yes'],
+  ['negative numbers', '[[1,-1,0,1],[-1,2,-1,0],[0,-1,2,3]]', 'yes'],
+  ['reduce an ordinary matrix', '[[1,2,3],[4,5,6],[7,8,9]]', 'no'],
+  ['rank of a 3 x 4 matrix', '[[1,2,0,1],[2,4,1,3],[3,6,1,4]]', 'no']);
+
+W('rowopsym', 'a aug',
+  ['unknown coefficient and constant', '[[1,1,1,6],[1,2,3,10],[1,2,k,m]]', 'yes'],
+  ['unknown in the last row', '[[1,1,1,3],[1,2,3,6],[2,3,k,9]]', 'yes'],
+  ['unknown constant', '[[1,2,-1,1],[2,5,1,4],[3,7,0,k]]', 'yes'],
+  ['two unknowns with k', '[[1,k,1],[k,4,2]]', 'yes'],
+  ['right-hand sides in letters', '[[1,1,a],[1,-1,b]]', 'yes'],
+  ['numbers only', '[[2,1,5],[1,3,10]]', 'yes'],
+  ['no solution for one value of k', '[[1,1,2],[2,k,3]]', 'yes'],
+  ['three letters on the right', '[[1,1,1,a],[0,1,1,b],[0,0,1,c]]', 'yes'],
+  ['matrix with k', '[[1,1,1],[1,k,1],[1,1,k]]', 'no'],
+  ['matrix with x', '[[x,1],[1,x]]', 'no']);
+
 // ---- Term 1: complex numbers ----------------------------------------------------------------------------------------
 W('cxarith', 'op z w',
   ['sum', 'add', '3+2*i', '1-4*i'],

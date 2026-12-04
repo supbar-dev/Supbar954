@@ -2,6 +2,7 @@
 import {
   BS, GREEN, ORANGE, color, text, wrap, isZ, giac, norm, texOf, expr, mat, sel, opt, lines, matTexOf, texRows, parseMat, giacMat, augTex, joinTerms,
 } from './common.js';
+import { detWorking, cofactorWorking } from './matdet.js';
 import { applyOp, nextOp } from '../rowopsym.js';
 
 const pm = (texes) => matTexOf(texes);
@@ -64,7 +65,7 @@ async function matOps(v) {
   }
   const B = await parseMat(v.b || '');
   const BT = await texRows(B);
-  steps.push({ title: 'The matrices', blocks: [`A = ${pm(AT)}\\ (${dims(A)}),${BS}quad B = ${pm(BT)}\\ (${dims(B)})`.replace(/\\ /g, `${BS} `)], text: `A=${giacMat(A)}, B=${giacMat(B)}` });
+  steps.push({ title: 'The matrices', goal: false, blocks: [`A = ${pm(AT)}\\ (${dims(A)}),${BS}quad B = ${pm(BT)}\\ (${dims(B)})`.replace(/\\ /g, `${BS} `)], text: `A=${giacMat(A)}, B=${giacMat(B)}` });
   if (op === 'add' || op === 'sub') {
     if (A.length !== B.length || A[0].length !== B[0].length) throw new Error('Matrices can be added or subtracted only when they have the same size.');
     const sg = op === 'add' ? '+' : '-';
@@ -75,7 +76,7 @@ async function matOps(v) {
   }
   // product
   if (A[0].length !== B.length) throw new Error(`A is ${A.length} × ${A[0].length} and B is ${B.length} × ${B[0].length}: the number of columns of A must equal the number of rows of B.`);
-  steps.push({ title: 'Check the sizes', note: 'A (m × n) times B (n × p) is defined and gives an m × p matrix.', blocks: [`(${dims(A)})(${dims(B)}) ${BS}Rightarrow ${A.length} ${BS}times ${B[0].length}`], text: `result is ${A.length}x${B[0].length}` });
+  steps.push({ title: 'Check the sizes', link: 'Can the two be multiplied?', note: 'A (m × n) times B (n × p) is defined and gives an m × p matrix.', blocks: [`(${dims(A)})(${dims(B)}) ${BS}Rightarrow ${A.length} ${BS}times ${B[0].length}`], text: `result is ${A.length}x${B[0].length}` });
   const R = [], working = [];
   for (let i = 0; i < A.length; i++) {
     const row = [];
@@ -105,12 +106,12 @@ async function matSolve(v) {
   const names = n <= 3 ? ['x', 'y', 'z'] : Array.from({ length: n }, (_, i) => `x_{${i + 1}}`);
   const steps = [];
   steps.push({ title: 'Write the system as AX = b', blocks: [`${pm(AT)}${pm(names.map((q) => [q]))} = ${pm(bT)}`], text: `A=${giacMat(A)}, b=${giacMat(b)}` });
-  const det = await norm(`det(${giacMat(A)})`);
-  steps.push({ title: 'The determinant of A', note: 'If det A = 0 there is no inverse, and the system has either no solution or infinitely many.', blocks: [`${BS}det A = ${await texOf(det)}`], text: `det A = ${det}` });
+  const { det, detTex: detT, block: detBlock } = await detWorking(A, `${BS}det A`);
+  steps.push({ title: 'The determinant of A', note: 'If det A = 0 there is no inverse, and the system has either no solution or infinitely many.', blocks: [detBlock], text: `det A = ${det}` });
   if (isZ(det)) throw new Error('det A = 0, so A has no inverse. Use row operations to see whether the system has no solution or infinitely many.');
-  const adj = await parseMat((await giac(`normal(det(${giacMat(A)})*inv(${giacMat(A)}))`)).trim());   // adj A = det A × A⁻¹
-  const adjT = await texRows(adj), detT = await texOf(det);
-  steps.push({ title: 'The adjoint of A', note: 'The adjoint is the transpose of the matrix of cofactors.', blocks: [`${BS}operatorname{adj}A = ${pm(adjT)}`], text: `adj A = ${giacMat(adj)}` });
+  const { C, adj, CT, adjT, block: cofBlock } = await cofactorWorking(A);
+  steps.push({ title: 'The cofactors of A', note: 'Each cofactor is the minor (delete that row and column) with the sign + or − from the chessboard pattern (+ at the top left).', blocks: [cofBlock], text: `C = ${giacMat(C)}` });
+  steps.push({ title: 'The adjoint of A', note: 'The adjoint is the transpose of the matrix of cofactors.', blocks: [`C = ${pm(CT)}`, `${BS}operatorname{adj}A = C^{T} = ${pm(adjT)}`], text: `adj A = ${giacMat(adj)}` });
   const inv = await Promise.all(adj.map((r) => Promise.all(r.map((x) => norm(`(${x})/(${det})`)))));
   steps.push({ title: 'The inverse  A⁻¹ = adj A / det A', blocks: [`A^{-1} = ${BS}frac{1}{${detT}} ${pm(adjT)} = ${pm(await texRows(inv))}`], text: `A^-1 = ${giacMat(inv)}` });
   const X = await Promise.all(inv.map((r) => norm(r.map((x, k) => `(${x})*(${b[k][0]})`).join('+'))));
@@ -129,20 +130,19 @@ async function cramer(v) {
   if (A.some((r) => r.length !== n) || b.length !== n || b[0].length !== 1) throw new Error('A must be square and b a column with the same number of entries.');
   const names = n <= 3 ? ['x', 'y', 'z'] : Array.from({ length: n }, (_, i) => `x_{${i + 1}}`);
   const steps = [];
-  const det = await norm(`det(${giacMat(A)})`);
-  const AT = await texRows(A);
-  steps.push({ title: 'The determinant of the coefficient matrix', note: "Cramer's rule needs det A ≠ 0. Then xᵢ = det Aᵢ / det A, where Aᵢ is A with column i replaced by b.", blocks: [`${BS}det A = ${BS}begin{vmatrix}${AT.map((r) => r.join(' & ')).join(` ${BS}${BS} `)}${BS}end{vmatrix} = ${await texOf(det)}`], text: `det A = ${det}` });
+  const { det, detTex, block } = await detWorking(A, `${BS}det A`);
+  steps.push({ title: 'The determinant of the coefficient matrix', goal: false, note: "Cramer's rule needs det A ≠ 0. Then xᵢ = det Aᵢ / det A, where Aᵢ is A with column i replaced by b.", blocks: [block], text: `det A = ${det}` });
   if (isZ(det)) throw new Error('det A = 0: Cramer\'s rule cannot be used.');
   const xs = [];
   for (let i = 0; i < n; i++) {
     const Ai = A.map((r, k) => r.map((x, j) => (j === i ? b[k][0] : x)));
-    const d = await norm(`det(${giacMat(Ai)})`);
-    const val = await norm(`(${d})/(${det})`);
+    const shown = (await texRows(Ai)).map((r) => r.map((t, j) => (j === i ? color(ORANGE, t) : t)));
+    const wk = await detWorking(Ai, `${BS}det A_{${i + 1}}`, shown);
+    const val = await norm(`(${wk.det})/(${det})`);
     xs.push(val);
-    const AiT = await texRows(Ai);
     steps.push({
       title: `Find ${names[i].replace(/[_{}]/g, '')}: replace column ${i + 1} by b`,
-      blocks: [`${BS}det A_{${i + 1}} = ${BS}begin{vmatrix}${AiT.map((r, k) => r.map((t, j) => (j === i ? color(ORANGE, t) : t)).join(' & ')).join(` ${BS}${BS} `)}${BS}end{vmatrix} = ${await texOf(d)}`, `${names[i]} = ${BS}frac{${BS}det A_{${i + 1}}}{${BS}det A} = ${BS}frac{${await texOf(d)}}{${await texOf(det)}} = ${color(GREEN, await texOf(val))}`],
+      blocks: [wk.block, `${names[i]} = ${BS}frac{${BS}det A_{${i + 1}}}{${BS}det A} = ${BS}frac{${wk.detTex}}{${detTex}} = ${color(GREEN, await texOf(val))}`],
       text: `${names[i]} = ${val}`,
     });
   }

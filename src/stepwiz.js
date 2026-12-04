@@ -4,6 +4,8 @@
 //   { title, fields: [{ key, label, type: 'expr' | 'select', placeholder?, hint?, options?, value? }],
 //     example: { key: value, ... },
 //     build: async (values, h) => [ { title, note?, blocks: [latex...], text, tex } ... ] }
+// An interactive wizard gives `work` instead of `build` (see wiz/rowopswiz.js): the entry form is the same, and
+//     work: async (values, redraw) => { log: [{ label }], render(body, docked), next(), auto(), undo(), random(), enter() }
 //
 // The dialog asks for the fields, runs build(), then shows one step at a time (Back / Next / Show all /
 // Restart / Edit). It shares the #rowops frame with the matrix wizards.
@@ -33,7 +35,8 @@ export const isCasVerdict = (s) => {
 };
 
 export function createStepWiz(box, { onClose = () => {}, dock = null, docked = () => false, onStage = () => {}, zoom = () => {} }) {
-  let stage = null;               // 'entry' | 'steps'
+  let stage = null;               // 'entry' | 'steps' | 'ops' (the work screen of an interactive wizard)
+  let live = null;                // that screen's controller
   let spec = null, values = {}, steps = [], at = 0, working = false;
   let given = [];                  // the question as entered, kept for the question sheet
   let host = box;                 // where the current stage is drawn: the dialog, or (wide layout) the dock above the keys
@@ -141,6 +144,12 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     }
     host.append(form);
     inits.forEach((fn) => fn());
+    for (const f of spec.fields) {                     // an augmented matrix: square sides and a bar before the last column
+      if (!f.augBy) continue;
+      const box2 = form.querySelector(`[data-key="${f.key}"]`), by = form.querySelector(`[data-key="${f.augBy}"]`);
+      const mark = () => box2.classList.toggle('aug', by.value === 'yes');
+      by.addEventListener('change', mark); box2.addEventListener('aug', mark); mark();
+    }
     if (exShown && exShown.spec === spec && exShown.boxes === boxText()) {
       host.querySelectorAll('.wexno')[exShown.no - 1]?.classList.add('on');
       const info = host.querySelector('.wexinfo'); if (info) info.textContent = `Example ${exShown.no} of ${spec.examples.length}${spec.examples[exShown.no - 1].about ? `: ${spec.examples[exShown.no - 1].about}` : ''}`;
@@ -169,7 +178,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       grid.style.gridTemplateColumns = `repeat(${f.fixed ? dims.r : dims.c}, minmax(0, 1fr))`;   // a 3D vector is laid out as one row of three boxes
       for (let i = 0; i < dims.r; i++) for (let j = 0; j < dims.c; j++) {
         const m = document.createElement('math-field');
-        m.className = 'wfm wmcell'; m.dataset.cell = `${i},${j}`;
+        m.className = 'wfm wmcell' + (j === dims.c - 1 ? ' lastcol' : ''); m.dataset.cell = `${i},${j}`;
         m.setAttribute('inputmode', 'none'); m.setAttribute('math-virtual-keyboard-policy', 'manual');
         grid.append(m);
       }
@@ -177,7 +186,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     const resize = (dr, dc) => {
       sync();
       dims.r = Math.max(1, Math.min(f.max || 4, dims.r + dr));
-      if (!f.col) dims.c = Math.max(1, Math.min(f.max || 4, dims.c + dc));
+      if (!f.col) dims.c = Math.max(1, Math.min(f.maxCols || f.max || 4, dims.c + dc));
       build(); initAll(); label();
       grid.querySelector('math-field')?.focus();
     };
@@ -212,7 +221,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       const inner = strip(text);
       const parts = splitTop(inner).map((x) => x.trim()).filter(Boolean);
       const rows = /^[[(]/.test(inner) ? parts.map((r) => splitTop(strip(r)).map((x) => x.trim())) : parts.map((x) => [x]);
-      dims.r = f.fixed ? f.rows : Math.min(f.max || 4, rows.length); dims.c = f.col ? 1 : Math.min(f.max || 4, Math.max(...rows.map((r) => r.length)));
+      dims.r = f.fixed ? f.rows : Math.min(f.max || 4, rows.length); dims.c = f.col ? 1 : Math.min(f.maxCols || f.max || 4, Math.max(...rows.map((r) => r.length)));
       for (const k of Object.keys(saved)) delete saved[k];
       rows.forEach((r, i) => r.forEach((x, j) => { saved[`${i},${j}`] = '@' + x; }));
       build(); initAll(); label();
@@ -242,6 +251,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       if (inp._set) { inp._set(v); continue; }
       if (inp.tagName === 'MATH-FIELD') inp.setValue(asciiFix(v), { format: 'ascii-math' }); else inp.value = v;
     }
+    host.querySelector('.wmatrix')?.dispatchEvent(new Event('aug'));
     const b = host.querySelector('.wexample');
     if (b && list.length > 1) b.textContent = `Example  ${no + 1}/${list.length}`;
     if (spec.examples) exShown = { spec, no: no + 1, boxes: boxText() };
@@ -270,7 +280,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       const { r, c } = matDims[f.key], cells = matCells[f.key];
       const cell = (v = '') => (v.startsWith('@') ? v.slice(1) : v) || '0';
       const rows = Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => cell(cells[`${i},${j}`])).join(' & '));
-      return [{ label, tex: `${BS}begin{bmatrix}${rows.join(` ${BS}${BS} `)}${BS}end{bmatrix}` }];
+      return [{ label, tex: `${BS}begin{pmatrix}${rows.join(` ${BS}${BS} `)}${BS}end{pmatrix}` }];
     }
     return [{ label, tex: latexVals[f.key] }];
   });
@@ -285,6 +295,12 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     if (spec.fields.some((f) => !values[f.key] && !f.optional)) { note('Please fill in every box.'); host.querySelector('.bad')?.focus(); return; }
     working = true; note('Working out the steps…');
     try {
+      if (spec.work) {
+        given = [];
+        const ctl = await spec.work(values, () => { if (stage === 'ops' && live === ctl) drawOps(); });
+        live = ctl; drawOps();
+        return;
+      }
       radiansUsed.now = false;
       const built = await spec.build(values);
       if (radiansUsed.now && built[0] && Object.values(values).some((v) => typeof v === 'string' && /(sin|cos|tan|sec|csc|cot)/.test(v))) {
@@ -297,6 +313,33 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       drawSteps();
     } catch (e) { note(String(e.message || e).slice(0, 140)); }
     finally { working = false; }
+  }
+
+  // ---- the work screen of an interactive wizard
+  const opsFoot = () => {
+    const foot = el('div', 'wfoot rfoot');
+    foot.append(btn('Next step ▸', () => live.next()), btn('Auto → reduced', () => live.auto()), btn('Undo', () => live.undo()),
+      btn('New random', () => live.random()), btn('Edit', drawEntry), btn('Restart', restart), btn('Close', close, 'wno'));
+    return foot;
+  };
+  function drawOps() {
+    stage = 'ops'; host = box;
+    const dm = !!(dock && docked());
+    if (dock) {
+      dock.hidden = !dm; dock.innerHTML = '';
+      if (dm) {
+        const list = el('div', 'wsteps');
+        live.log.forEach((s, i) => list.append(el('div', 'wsb' + (i === live.log.length - 1 ? ' on' : ''), i === 0 ? s.label : `${i}.  ${s.label}`)));
+        dock.append(el('div', 'wtitle', spec.title), list);
+        list.scrollTop = list.scrollHeight;
+      }
+    }
+    box.hidden = false; box.innerHTML = '';
+    box.append(el('div', 'wtitle', heading()));
+    const body = el('div', 'wform opsbody');
+    live.render(body, dm);
+    box.append(body, opsFoot());
+    onStage('ops', spec);
   }
 
   // ---- steps
@@ -470,7 +513,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   function stackInto(body, gate) {
     const hidden = gate && tryFirst && !revealed;
     // the goal stays pinned at the top while the working scrolls under it
-    const goal = steps[0] && (steps[0].goal || (/^The /.test(steps[0].title) ? steps[0].blocks[0] : ''));      // 'The equation', 'The integral' ...: the problem statement
+    const goal = steps[0] && steps[0].goal !== false && (steps[0].goal || (/^The /.test(steps[0].title) ? steps[0].blocks[0] : ''));      // 'The equation', 'The integral' ...: the problem statement
     if (goal && at > 0) {
       const g = el('div', 'pgoal');
       g.append(el('span', 'pgoallab', 'Goal'));
@@ -685,6 +728,12 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     if (!stage) return false;
     if (typeof tok === 'string' && tok.startsWith('SW:')) {
       const a = tok.slice(3);
+      if (stage === 'ops') {
+        if (a === 'edit') drawEntry(); else if (a === 'restart') restart(); else if (a === 'close') close();
+        else if (a === 'next' || a === 'auto' || a === 'undo' || a === 'random') live[a]();
+        else if (a === 'apply') live.enter();
+        return true;
+      }
       if (a === 'start') { if (stage === 'entry' && !working) start(); return true; }
       if (a === 'board') { if (spec && spec.board !== false) setBoard(!boardOn); return true; }
       if (a === 'try') { if (stage === 'steps') { tryFirst = true; at = 0; allShown = false; present(true); } else if (stage === 'entry') note('Press Start first, then Try first.'); return true; }
@@ -699,10 +748,16 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
         const inputs = [...host.querySelectorAll('math-field, input.wcell')];
         const k = inputs.indexOf(document.activeElement);
         if (k >= 0 && k < inputs.length - 1) inputs[k + 1].focus(); else if (!working) start();
-      } else next();
+      } else if (stage === 'ops') live.enter();
+      else next();
       return true;
     }
     if (tok === 'UP' || tok === 'DOWN') {
+      if (stage === 'ops') {
+        const f = [...box.querySelectorAll('math-field')];
+        f[Math.min(f.length - 1, Math.max(0, f.indexOf(document.activeElement) + (tok === 'DOWN' ? 1 : -1)))]?.focus();
+        return true;
+      }
       if (stage === 'steps') { if (tok === 'DOWN') next(); else if (at > 0) { at--; drawSteps(); } return true; }
       const cur = document.activeElement;
       if (cur?.dataset?.cell) {

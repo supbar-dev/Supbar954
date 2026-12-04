@@ -8,6 +8,16 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-04)
+- Matrices: Determinant, Adjoint and both Row operations tools now look and work like the other wizards (entry form above the keypad, ten numbered examples each). Determinant and Adjoint also gain the step list, Show all, Try first, Present, Board and Save PDF.
+- Row operations: the operations are listed beside the matrix, with a keypad for Next step, Auto, Undo, New random and typing multipliers. They stay interactive.
+- Matrices are written with round brackets; augmented matrices such as [A | I] and [A | b] with square ones.
+- Solve using the inverse and Cramer's rule now show how each determinant and cofactor is found.
+
+### Fixed (2026-12-04)
+- Matrix arithmetic: the reason before "Check the sizes" no longer says "Check the answer".
+- Matrix arithmetic and Cramer's rule no longer pin their first step as the "Goal".
+
 ## [0.61.0] - 2026-12-04
 
 ### Fixed (2026-12-04)

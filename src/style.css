@@ -1016,3 +1016,21 @@ body:not(.present):not(.exporting) #rowops .adjfrom .adjblock{font-size:clamp(16
 
 /* said at the end of the working */
 #rowops .pdone{flex:none;align-self:center;margin:8px 0 4px;padding:8px 28px;border-radius:999px;background:#1e8e3e;color:#fff;font-size:20px;font-weight:700}
+
+/* row operation tools: keypad colours, the log in the side panel, and the augmented entry grid */
+#wizpad.ops .wk.sk{color:#fff;font-size:16px;font-weight:700;white-space:nowrap}
+#wizpad.ops .wk.sk-next{background:linear-gradient(#5b97ff,#2f6fe0)}
+#wizpad.ops .wk.sk-all{background:linear-gradient(#2fc4b2,#1a9a8a)}
+#wizpad.ops .wk.sk-back{background:linear-gradient(#6b7586,#4a5262)}
+#wizpad.ops .wk.sk-board{background:linear-gradient(#4fb0e8,#2a85c0)}
+#wizpad.ops .wk.sk-edit{background:linear-gradient(#a07cf0,#7a52d6)}
+#wizpad.ops .wk.sk-restart{background:linear-gradient(#f2b542,#d98c12);color:#2a1800}
+#wizpad.ops .wk.sk-close{background:linear-gradient(#e8665f,#c23a34)}
+body.wiz-dock #wizdock div.wsb{cursor:default;flex:none}
+#rowops .opsbody{flex:1;min-height:0;overflow-y:auto}
+#rowops .opsbody .rmat{font-size:1.35em}
+#rowops .opsbody math-field.rk{width:110px;font-size:20px}
+/* square brackets: the two sides plus short ticks at the four corners; a bar before the constants */
+.wmatrix.aug .wmgrid{border-radius:0;background:linear-gradient(var(--fg),var(--fg)) left top/12px 3px no-repeat,linear-gradient(var(--fg),var(--fg)) left bottom/12px 3px no-repeat,linear-gradient(var(--fg),var(--fg)) right top/12px 3px no-repeat,linear-gradient(var(--fg),var(--fg)) right bottom/12px 3px no-repeat}
+.wmatrix.aug .wmcell.lastcol{position:relative;margin-left:14px;width:calc(100% - 14px) !important;overflow:visible}
+.wmatrix.aug .wmcell.lastcol::after{content:'';position:absolute;left:-12px;top:-4px;bottom:-4px;width:2px;background:var(--fg)}

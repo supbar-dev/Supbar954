@@ -56,7 +56,7 @@ export const degreeOf = async (poly, v = 'x') => (await giac(`degree(${poly},${v
 /** spec helpers */
 export const expr = (key, label, placeholder, hint) => ({ key, label, type: 'expr', placeholder, hint });
 /** a matrix typed into a grid of natural-input cells; col: true = a single column (vector) */
-export const mat = (key, label, o = {}) => ({ key, label, type: 'matrix', rows: o.rows || 2, cols: o.col ? 1 : (o.cols || 2), col: !!o.col, fixed: !!o.fixed, max: o.max || 4, hint: o.hint });
+export const mat = (key, label, o = {}) => ({ key, label, type: 'matrix', rows: o.rows || 2, cols: o.col ? 1 : (o.cols || 2), col: !!o.col, fixed: !!o.fixed, max: o.max || 4, maxCols: o.maxCols, augBy: o.augBy, hint: o.hint });
 /** a 3D vector: a column of three boxes */
 export const vec3 = (key, label, hint) => mat(key, label, { rows: 3, col: true, fixed: true, hint });
 export const opt = (f) => ({ ...f, optional: true });

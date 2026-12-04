@@ -111,7 +111,7 @@ function pr(n, ctx = {}) {
   }
 }
 function list(n, ctx) {
-  if (isMatrix(n)) return `${BS}begin{bmatrix}${n.items.map((r) => r.items.map((x) => pr(x)).join(' & ')).join(` ${BS}${BS} `)}${BS}end{bmatrix}`;
+  if (isMatrix(n)) return `${BS}begin{pmatrix}${n.items.map((r) => r.items.map((x) => pr(x)).join(' & ')).join(` ${BS}${BS} `)}${BS}end{pmatrix}`;
   if (ctx.vector && isScalarList(n)) return `${BS}begin{pmatrix}${n.items.map((x) => pr(x)).join(` ${BS}${BS} `)}${BS}end{pmatrix}`;
   return `${BS}left[${n.items.map((x) => pr(x)).join(', ')}${BS}right]`;
 }
