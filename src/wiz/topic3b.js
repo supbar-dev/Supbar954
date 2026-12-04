@@ -15,7 +15,7 @@ async function matInv(v) {
   const A = await parseMat(v.a);
   const n = A.length;
   if (A.some((r) => r.length !== n)) throw new Error('Only a square matrix has an inverse.');
-  if (n > 4) throw new Error('This wizard handles matrices up to 4 × 4.');
+  if (n > 3) throw new Error('This wizard handles matrices up to 3 × 3.');
   const det = await norm(`det(${giacMat(A)})`);
   const steps = [];
   const AT = await texRows(A);
@@ -100,7 +100,7 @@ async function matSolve(v) {
   const A = await parseMat(v.a);
   const b = await parseMat(v.b);
   const n = A.length;
-  if (A.some((r) => r.length !== n)) throw new Error('A must be a square matrix.');
+  if (n > 3 || A.some((r) => r.length !== n)) throw new Error('A must be a square matrix, at most 3 × 3.');
   if (b.length !== n || b[0].length !== 1) throw new Error('b must be a column with the same number of entries as A has rows, for example [1, 2, 3].');
   const AT = await texRows(A), bT = await texRows(b);
   const names = n <= 3 ? ['x', 'y', 'z'] : Array.from({ length: n }, (_, i) => `x_{${i + 1}}`);
@@ -127,7 +127,7 @@ async function matSolve(v) {
 async function cramer(v) {
   const A = await parseMat(v.a), b = await parseMat(v.b);
   const n = A.length;
-  if (A.some((r) => r.length !== n) || b.length !== n || b[0].length !== 1) throw new Error('A must be square and b a column with the same number of entries.');
+  if (n > 3 || A.some((r) => r.length !== n) || b.length !== n || b[0].length !== 1) throw new Error('A must be square, at most 3 × 3, and b a column with the same number of entries.');
   const names = n <= 3 ? ['x', 'y', 'z'] : Array.from({ length: n }, (_, i) => `x_{${i + 1}}`);
   const steps = [];
   const { det, detTex, block } = await detWorking(A, `${BS}det A`);

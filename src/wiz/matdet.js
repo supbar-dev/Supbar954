@@ -21,7 +21,7 @@ async function squareMatrix(src) {
   const A = await parseMat(src);
   const n = A.length;
   if (A.some((r) => r.length !== n)) throw new Error('The matrix must be square: the same number of rows and columns.');
-  if (n < 2 || n > 4) throw new Error('Use a square matrix from 2 × 2 to 4 × 4.');
+  if (n < 2 || n > 3) throw new Error('Use a 2 × 2 or 3 × 3 matrix.');
   return A;
 }
 
@@ -252,7 +252,7 @@ async function adjoint(v) {
 }
 
 const MATRIX = mat('a', 'Matrix A  (square)', { rows: 3, cols: 3, square: true, hint: 'Choose the size, then type each entry. Letters such as k are allowed.' });
-const ALONG = [['best', 'the row or column with most zeros'], ['row1', 'row 1'], ['row2', 'row 2'], ['row3', 'row 3'], ['row4', 'row 4'], ['col1', 'column 1'], ['col2', 'column 2'], ['col3', 'column 3'], ['col4', 'column 4']];
+const ALONG = [['best', 'the row or column with most zeros'], ['row1', 'row 1'], ['row2', 'row 2'], ['row3', 'row 3'], ['col1', 'column 1'], ['col2', 'column 2'], ['col3', 'column 3']];
 
 export const SPECS = {
   det: {
@@ -278,6 +278,5 @@ export const SPECS = {
 export const TESTS = [
   ['det', { a: '[[2,0,3],[1,-1,4],[0,2,5]]', method: 'sarrus' }], ['det', { a: '[[2,0,3],[1,-1,4],[0,2,5]]', method: 'cof', along: 'best' }],
   ['det', { a: '[[1,2],[3,4]]' }], ['det', { a: '[[1,1,1],[1,2,3],[1,2,k]]', method: 'cof', along: 'col2' }],
-  ['det', { a: '[[1,0,2,1],[0,3,0,1],[2,1,1,0],[1,0,0,2]]' }],
   ['adjoint', { a: '[[2,1,3],[0,-1,4],[1,2,5]]' }], ['adjoint', { a: '[[1,2],[3,4]]' }], ['adjoint', { a: '[[1,2],[2,4]]' }], ['adjoint', { a: '[[k,1],[2,k]]' }],
 ];

@@ -147,7 +147,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     for (const f of spec.fields) {                     // an augmented matrix: square sides and a bar before the last column
       if (!f.augBy) continue;
       const box2 = form.querySelector(`[data-key="${f.key}"]`), by = form.querySelector(`[data-key="${f.augBy}"]`);
-      const mark = () => box2.classList.toggle('aug', by.value === 'yes');
+      const mark = () => { box2.classList.toggle('aug', by.value === 'yes'); box2._trim(); };
       by.addEventListener('change', mark); box2.addEventListener('aug', mark); mark();
     }
     if (exShown && exShown.spec === spec && exShown.boxes === boxText()) {
@@ -184,10 +184,13 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
         grid.append(m);
       }
     };
+    // the extra column of constants is allowed only while the matrix is augmented
+    const maxCols = () => (f.augBy && !w.classList.contains('aug') ? f.max : f.maxCols || f.max || 4);
+    w._trim = () => { if (dims.c > maxCols()) { sync(); dims.c = maxCols(); build(); initAll(); label(); } };
     const resize = (dr, dc) => {
       sync();
       dims.r = Math.max(1, Math.min(f.max || 4, dims.r + dr));
-      if (!f.col) dims.c = Math.max(1, Math.min(f.maxCols || f.max || 4, dims.c + dc));
+      if (!f.col) dims.c = Math.max(1, Math.min(maxCols(), dims.c + dc));
       build(); initAll(); label();
       grid.querySelector('math-field')?.focus();
     };
@@ -202,7 +205,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       grid.querySelector('math-field')?.focus();
     };
     if (f.square) {
-      for (const n of [3, 2, 4]) { const b = btn(`${n} × ${n}`, () => choose(n), 'xb wsize'); b.dataset.n = n; ctl.append(b); }
+      for (const n of [3, 2]) { const b = btn(`${n} × ${n}`, () => choose(n), 'xb wsize'); b.dataset.n = n; ctl.append(b); }
     } else if (f.rowsFrom) {
       ctl.append(lab);
       w.dataset.rowsFrom = f.rowsFrom;

@@ -295,7 +295,7 @@ W('rowops', 'a aug',
   ['fractions in the question', '[[1/2,1,3],[1,1/3,2]]', 'yes'],
   ['negative numbers', '[[1,-1,0,1],[-1,2,-1,0],[0,-1,2,3]]', 'yes'],
   ['reduce an ordinary matrix', '[[1,2,3],[4,5,6],[7,8,9]]', 'no'],
-  ['rank of a 3 x 4 matrix', '[[1,2,0,1],[2,4,1,3],[3,6,1,4]]', 'no']);
+  ['rank 1 matrix', '[[1,2,3],[2,4,6],[3,6,9]]', 'no']);
 
 W('rowopsym', 'a aug',
   ['unknown coefficient and constant', '[[1,1,1,6],[1,2,3,10],[1,2,k,m]]', 'yes'],
