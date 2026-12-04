@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.60.3] - 2026-12-04
+
 ### Changed (2026-12-04)
 - Square roots of a complex number: solving the two equations is shown in full (substitute y, solve the quadratic in x², reject the negative value, then find y).
 
