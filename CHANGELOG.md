@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.62.2] - 2026-12-04
+
 ### Changed (2026-12-04)
 - Matrices are limited to 3 × 3, the STPM limit, in every matrix wizard. Augmented matrices keep the extra column of constants (3 × 4).
 
