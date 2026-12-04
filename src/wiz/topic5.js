@@ -23,6 +23,18 @@ async function conicCoeffs(src) {
   return { A, B, C, D, F, e };
 }
 
+/** the two foci; with a surd c they are written centre first, 2 - √13, not -(√13) + 2 */
+async function fociTex(h, k, c, horiz, foci) {
+  const surd = !/^-?\d+(\/\d+)?$/.test(c), cT = await texOf(c), centre = horiz ? h : k;
+  const shifted = async (i) => (centre === '0' ? `${i ? '' : '-'}${cT}` : `${await texOf(centre)} ${i ? '+' : '-'} ${cT}`);
+  const point = async (i) => {
+    const xy = await Promise.all(foci[i].map(texOf));
+    if (surd) xy[horiz ? 0 : 1] = await shifted(i);
+    return `(${xy.join(', ')})`;
+  };
+  return `${await point(0)} ${BS}text{ and } ${await point(1)}`;
+}
+
 async function conic(v) {
   const { A, B, C, D, F, e } = await conicCoeffs(E(v.eq));
   const eT = await texOf(e);
@@ -72,7 +84,7 @@ async function conic(v) {
     const sgn = async (q) => ((await norm(`-(${q})`)).startsWith('-') ? '-' : '+');
     blocksStd = [`${BS}frac{(x ${await sgn(h)} ${await texOf(await norm(`abs(${h})`))})^{2}}{${await texOf(a2x)}} + ${BS}frac{(y ${await sgn(k)} ${await texOf(await norm(`abs(${k})`))})^{2}}{${await texOf(b2y)}} = 1`.replace(/\(x \+ 0\)/, 'x').replace(/\(y \+ 0\)/, 'y')];
     const foci = horiz ? [[await norm(`(${h})-(${c})`), k], [await norm(`(${h})+(${c})`), k]] : [[h, await norm(`(${k})-(${c})`)], [h, await norm(`(${k})+(${c})`)]];
-    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}-b^{2}} = ${await texOf(c)}`, `${BS}text{major axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } (${await texOf(foci[0][0])}, ${await texOf(foci[0][1])}) ${BS}text{ and } (${await texOf(foci[1][0])}, ${await texOf(foci[1][1])})`, `e = ${BS}frac{c}{a} = ${await texOf(ecc)}`];
+    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}-b^{2}} = ${await texOf(c)}`, `${BS}text{major axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } ${await fociTex(h, k, c, horiz, foci)}`, `e = ${BS}frac{c}{a} = ${await texOf(ecc)}`];
     const [hn, kn, an, bn] = await Promise.all([num(h), num(k), num(a), num(b)]);
     const [rx, ry] = horiz ? [an, bn] : [bn, an];
     plotScene.param.push({ x: (t) => hn + rx * Math.cos(t), y: (t) => kn + ry * Math.sin(t), t0: 0, t1: 2 * Math.PI, color: '#1769c9' });
@@ -95,7 +107,7 @@ async function conic(v) {
     blocksStd = [`${BS}frac{${first}}{${await texOf(a2)}} - ${BS}frac{${second}}{${await texOf(b2)}} = 1`.replace(/\((x|y) \+ 0\)/g, '$1')];
     const foci = horiz ? [[await norm(`(${h})-(${c})`), k], [await norm(`(${h})+(${c})`), k]] : [[h, await norm(`(${k})-(${c})`)], [h, await norm(`(${k})+(${c})`)]];
     const slope = horiz ? await norm(`(${b})/(${a})`) : await norm(`(${a})/(${b})`);
-    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}+b^{2}} = ${await texOf(c)}`, `${BS}text{transverse axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } (${await texOf(foci[0][0])}, ${await texOf(foci[0][1])}) ${BS}text{ and } (${await texOf(foci[1][0])}, ${await texOf(foci[1][1])})`, `e = ${BS}frac{c}{a} = ${await texOf(ecc)}`, `${BS}text{asymptotes: } ${await off('y', k)} = ${BS}pm ${slope === '1' ? '' : await texOf(slope)}${h === '0' ? 'x' : `(${await off('x', h)})`}`];
+    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}+b^{2}} = ${await texOf(c)}`, `${BS}text{transverse axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } ${await fociTex(h, k, c, horiz, foci)}`, `e = ${BS}frac{c}{a} = ${await texOf(ecc)}`, `${BS}text{asymptotes: } ${await off('y', k)} = ${BS}pm ${slope === '1' ? '' : await texOf(slope)}${h === '0' ? 'x' : `(${await off('x', h)})`}`];
     const [hn, kn, an, bn, sn] = await Promise.all([num(h), num(k), num(a), num(b), num(slope)]);
     const L = Math.max(an, bn) * 4;
     for (const sg of [1, -1]) {

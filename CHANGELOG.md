@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed (2026-12-04)
+- Conics: foci with a surd are written centre first, (2 − √13, −1), instead of (−(√13) + 2, −1).
+
 ## [0.58.2] - 2026-12-04
 
 ### Changed (2026-12-04)
