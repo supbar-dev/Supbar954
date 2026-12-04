@@ -188,8 +188,9 @@ async function cxSqrt(v) {
   const [a, b] = await reim(z);
   const [aT, bT] = await Promise.all([a, b].map(texOf));
   const steps = [];
-  steps.push({ title: 'Let the square root be x + iy', note: 'Square it and compare the real and imaginary parts.', blocks: [`${BS}sqrt{${await abi(a, b)}} = x + iy ${BS}Rightarrow (x+iy)^{2} = ${await abi(a, b)}`], text: `sqrt(${z}) = x+iy` });
-  steps.push({ title: 'Equate real and imaginary parts', note: '(x + iy)² = x² − y² + 2xyi.', blocks: [`${BS}begin{aligned}x^{2} - y^{2} &= ${aT} ${BS}${BS} 2xy &= ${bT}${BS}end{aligned}`], text: `x^2-y^2=${a}, 2xy=${b}` });
+  steps.push({ title: 'Let the square root be x + iy', note: 'Square both sides.', blocks: [`${BS}sqrt{${await abi(a, b)}} = x + iy ${BS}Rightarrow (x+iy)^{2} = ${await abi(a, b)}`], text: `sqrt(${z}) = x+iy` });
+  steps.push({ title: 'Expand the left side', link: 'Expand (x + iy)²', note: 'Use i² = −1, then collect the real part and the imaginary part.', blocks: [`${BS}begin{aligned}(x+iy)^{2} &= x^{2} + 2xyi + i^{2}y^{2} ${BS}${BS} &= (x^{2} - y^{2}) + 2xyi ${BS}end{aligned}`, `(x^{2} - y^{2}) + 2xyi = ${await abi(a, b)}`], text: `(x^2-y^2)+2xyi = ${z}` });
+  steps.push({ title: 'Compare real and imaginary parts', link: 'Compare the two sides', note: 'Two complex numbers are equal only when the real parts are equal and the imaginary parts are equal.', blocks: [`${BS}begin{aligned}${text('real:')}${BS}quad x^{2} - y^{2} &= ${aT} ${BS}${BS} ${text('imaginary:')}${BS}quad 2xy &= ${bT}${BS}end{aligned}`], text: `x^2-y^2=${a}, 2xy=${b}` });
   const sol = listItems((await giac(`solve([x^2-y^2=${a},2*x*y=${b}],[x,y])`)).trim());
   const pairs = [];
   for (const s of sol) { const parts = splitTop(s.replace(/^list/, '').replace(/^\[|\]$/g, '')); if (parts.length === 2) { const [x, y] = await Promise.all(parts.map((q) => norm(q.trim()))); if (!/(^|[^A-Za-z_])i([^A-Za-z_]|$)/.test(x + y)) pairs.push([x, y]); } }

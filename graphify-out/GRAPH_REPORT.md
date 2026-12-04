@@ -1,23 +1,23 @@
 # Graph Report - myinspire  (2026-12-04)
 
 ## Corpus Check
-- 78 files · ~197,521 words
+- 78 files · ~197,618 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .woff2 20, (none) 2, .css 1)
 - WARNING: 24 of 107 files seen (22%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1285 nodes · 4323 edges · 67 communities (59 shown, 8 thin omitted)
+- 1287 nodes · 4325 edges · 61 communities (46 shown, 15 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 262 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a7920d42`
+- Built from commit: `9940fd4a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- createStepWiz
+- adjoint.js
 - stepwizards.js
 - rowopsym.js
 - mathinput.js
@@ -28,40 +28,40 @@
 - latexToGiac
 - texOf
 - package.json
-- stepwiz.js
+- devDependencies
 - [0.56.0] - 2026-12-03
-- isZ
+- [0.51.1] - 2026-12-03
 - topic6b.js
 - topic1318.js
-- paint.js
-- common.js
+- createStepWiz
+- topic1b.js
 - demodel.js
 - press
 - createMenu
 - color
-- giactex.js
-- asciifix.js
+- [0.52.1] - 2026-12-03
+- [0.53.0] - 2026-12-03
 - renderPad
 - Changelog
-- Supbar954 end-user test report
+- [0.55.0] - 2026-12-03
 - Supbar954 — testing guide (iPad + desktop)
 - feedback.js
-- de.js
+- [0.55.4] - 2026-12-03
 - text
 - solveeq.js
 - Supbar954
 - wizard.js
 - menutree.js
 - changelog.js
-- implicitstat.js
-- examples.browser.js
-- katex
-- createWizard
+- [0.56.1] - 2026-12-03
+- [0.57.0] - 2026-12-03
+- giac.worker.js
+- [0.58.2] - 2026-12-04
 - release.mjs
 - main.cjs
 - build-desktop.mjs
 - scripts
-- [0.52.0] - 2026-12-03
+- [0.60.0] - 2026-12-04
 - formulasheet.js
 - keys.js
 - [0.51.0] - 2026-12-03
@@ -72,17 +72,11 @@
 - runAction
 - [0.58.3] - 2026-12-04
 - [0.50.0] - 2026-12-01
-- Findings to fix
 - [0.58.0] - 2026-12-04
-- Teacher suggestions for Supbar954
-- inRadians
-- [0.55.2] - 2026-12-03
 - [0.55.3] - 2026-12-03
-- firstp.js
 - [0.57.1] - 2026-12-03
 - createGraph
 - [0.55.1] - 2026-12-03
-- [Unreleased]
 - [0.59.0] - 2026-12-04
 
 ## God Nodes (most connected - your core abstractions)
@@ -102,93 +96,89 @@
   NOTES.md → src/rowopsym.js
 - `Home screen (2026-12-03, 0.55.0)` --references--> `noKeyboard()`  [INFERRED]
   NOTES.md → src/touch.js
+- `Earlier handover (end of 2026-12-02)` --references--> `asciiFix()`  [INFERRED]
+  NOTES.md → src/asciifix.js
 - `Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass)` --references--> `asciiFix()`  [INFERRED]
   NOTES.md → src/asciifix.js
 - `Architecture (src/)` --references--> `isUserFunction()`  [INFERRED]
-  NOTES.md → src/engine.js
-- `Direction (decided 2026-11-30)` --references--> `loadPrelude()`  [INFERRED]
   NOTES.md → src/engine.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (67 total, 8 thin omitted)
+## Communities (61 total, 15 thin omitted)
 
-### Community 0 - "createStepWiz"
-Cohesion: 0.25
-Nodes (23): Teacher layout (2026-12-01), createStepWiz(), cardsInto(), close(), drawBoard(), drawDock(), drawEntry(), drawPresent() (+15 more)
+### Community 0 - "adjoint.js"
+Cohesion: 0.21
+Nodes (19): BS, buildSteps(), color(), createAdjoint(), close(), drawEntry(), drawSteps(), example() (+11 more)
 
 ### Community 1 - "stepwizards.js"
-Cohesion: 0.10
-Nodes (56): Architecture (src/), angleIsRad(), preprocess(), ap(), badVal(), binomialInt(), binomialSeries(), BS (+48 more)
+Cohesion: 0.08
+Nodes (82): Architecture (src/), Earlier handover (end of 2026-12-02), angleIsRad(), giac(), preprocess(), norm(), texOf(), ap() (+74 more)
 
 ### Community 2 - "rowopsym.js"
-Cohesion: 0.15
-Nodes (30): applyOp(), bad(), BS, coef(), createRowOpsSym(), autoAll(), autoStep(), close() (+22 more)
+Cohesion: 0.08
+Nodes (54): applyOp(), bad(), BS, coef(), createRowOpsSym(), autoAll(), autoStep(), close() (+46 more)
 
 ### Community 3 - "mathinput.js"
 Cohesion: 0.31
 Nodes (8): ALIAS, argTex(), BS, LATEX_FUNCS, mathPress(), splitTop(), STRUCT, templateToTex()
 
 ### Community 4 - "engine.js"
-Cohesion: 0.08
-Nodes (39): BS, cancel(), checkBalanced(), clearVars(), compileFn(), evaluate(), formatSolutions(), initEngine() (+31 more)
+Cohesion: 0.10
+Nodes (34): BS, cancel(), checkBalanced(), clearVars(), compileFn(), evaluate(), formatSolutions(), initEngine() (+26 more)
 
 ### Community 5 - "main.js"
-Cohesion: 0.07
-Nodes (36): COLORS, CURVES, setCurveTheme(), adjoint, analyzeBtn(), ANS_OPS, applyGraph(), applyTheme() (+28 more)
+Cohesion: 0.06
+Nodes (38): setAngle(), COLORS, CURVES, setCurveTheme(), adjoint, analyzeBtn(), ANS_OPS, applyAngle() (+30 more)
 
 ### Community 6 - "autoseries.js"
 Cohesion: 0.18
 Nodes (20): autoSeries(), AUTOSERIES_SPEC, AUTOSERIES_TESTS, bad(), cdotOff(), FACT(), fmt(), hasX() (+12 more)
 
 ### Community 7 - "rowops.js"
-Cohesion: 0.09
-Nodes (58): BS, buildSteps(), color(), createAdjoint(), close(), drawEntry(), drawSteps(), example() (+50 more)
+Cohesion: 0.16
+Nodes (38): add(), applyOp(), babs(), BS, clone(), createRowOps(), close(), drawEntry() (+30 more)
 
 ### Community 8 - "latexToGiac"
 Cohesion: 0.15
 Nodes (31): BS, buildTree(), delim(), items(), matrix(), FUNCS, IGNORE, isAlpha() (+23 more)
 
 ### Community 9 - "texOf"
-Cohesion: 0.14
-Nodes (42): texOf(), color(), addD(), ask(), aTex(), atVar(), atX(), cdotOff() (+34 more)
+Cohesion: 0.06
+Nodes (78): bin(), BS, call(), FUNC, giacToLatex(), GREEK, isMatrix(), isScalarList() (+70 more)
 
 ### Community 10 - "package.json"
-Cohesion: 0.12
-Nodes (18): { contextBridge, ipcRenderer }, author, description, devDependencies, electron@45.6.0, @electron/packager@20.3.1, vite@^8.4.0, vite-plugin-pwa@^2.0.0 (+10 more)
+Cohesion: 0.15
+Nodes (15): author, dependencies, @basthon/xcas-wasm@^0.1.5, katex@^0.19.1, mathlive@^0.111.4, description, keywords, license (+7 more)
 
-### Community 11 - "stepwiz.js"
-Cohesion: 0.24
-Nodes (10): breakTex(), RELATIONS, noDot(), groupEnd(), negFrac(), oneTerm(), tidy(), tidySigns() (+2 more)
+### Community 11 - "devDependencies"
+Cohesion: 0.22
+Nodes (8): { contextBridge, ipcRenderer }, devDependencies, electron@45.6.0, @electron/packager@20.3.1, vite@^8.4.0, electron, @electron/packager, vite
 
 ### Community 12 - "[0.56.0] - 2026-12-03"
 Cohesion: 0.67
 Nodes (3): [0.56.0] - 2026-12-03, Added (2026-12-03): fast keys on the wizard keypad, Fixed
 
-### Community 13 - "isZ"
-Cohesion: 0.40
-Nodes (13): norm(), termTex(), abi(), argand(), cxArith(), cxDeMoivre(), cxPolar(), cxSqrt() (+5 more)
-
 ### Community 14 - "topic6b.js"
-Cohesion: 0.09
-Nodes (62): add(), BS, COLORS, createExplorer(), addObj(), close(), drawAll(), example() (+54 more)
+Cohesion: 0.13
+Nodes (38): add(), BS, COLORS, createExplorer(), addObj(), close(), drawAll(), example() (+30 more)
 
 ### Community 15 - "topic1318.js"
 Cohesion: 0.08
 Nodes (66): expr(), splitTop(), CA, CAB, CAUSE, CB, clip(), esc() (+58 more)
 
-### Community 16 - "paint.js"
-Cohesion: 0.11
-Nodes (22): Board view for step-by-step pages (2026-12-01), b(), ALL_TESTS, STEP_WIZARDS, ORANGE, DE_PAINT, LINKS, withLinks() (+14 more)
-
-### Community 17 - "common.js"
+### Community 16 - "createStepWiz"
 Cohesion: 0.05
-Nodes (78): Earlier handover (end of 2026-12-03), expr(), power(), primary(), term(), unary(), augTex(), BLUE (+70 more)
+Nodes (75): Teacher layout (2026-12-01), Update 2026-12-04, later: v0.59.0 and v0.60.0, asciiFix(), brackets(), BS, byHand(), closing(), ePower() (+67 more)
+
+### Community 17 - "topic1b.js"
+Cohesion: 0.11
+Nodes (44): Earlier handover (end of 2026-12-03), degreeOf(), isRat(), mainLine(), sideStep(), twoColumns(), undot(), div() (+36 more)
 
 ### Community 18 - "demodel.js"
-Cohesion: 0.12
-Nodes (30): createPlot2D(), draw(), fit(), polyline(), resize(), setScene(), css(), fmt() (+22 more)
+Cohesion: 0.20
+Nodes (19): bad(), build(), limitGrowth(), logistic(), okLine(), plainOf(), plot(), readData() (+11 more)
 
 ### Community 19 - "press"
 Cohesion: 0.21
@@ -199,28 +189,16 @@ Cohesion: 0.50
 Nodes (7): createMenu(), choose(), close(), draw(), key(), open(), openPath()
 
 ### Community 21 - "color"
-Cohesion: 0.12
-Nodes (52): Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass), Integration advisor and rational integrals (2026-12-01), parseGiac(), lines(), wrap(), analyse(), area(), atLimit() (+44 more)
-
-### Community 22 - "giactex.js"
-Cohesion: 0.08
-Nodes (47): bin(), BS, call(), FUNC, giacToLatex(), GREEK, isMatrix(), isScalarList() (+39 more)
-
-### Community 23 - "asciifix.js"
-Cohesion: 0.29
-Nodes (9): Earlier handover (end of 2026-12-02), asciiFix(), brackets(), BS, byHand(), closing(), ePower(), watchExp() (+1 more)
+Cohesion: 0.07
+Nodes (89): Board view for step-by-step pages (2026-12-01), Handover: the Term 2 polish session (2026-12-01, later; 345 test cases, all pass), Integration advisor and rational integrals (2026-12-01), BS, color(), lines(), listItems(), wrap() (+81 more)
 
 ### Community 24 - "renderPad"
 Cohesion: 0.19
 Nodes (12): renderPad(), termsOf(), buildTeacherActions(), buildTeacherBar(), buildTeacherKeys(), FN, key(), NUM (+4 more)
 
 ### Community 25 - "Changelog"
-Cohesion: 0.09
-Nodes (23): [0.51.1] - 2026-12-03, [0.52.1] - 2026-12-03, [0.53.0] - 2026-12-03, [0.55.0] - 2026-12-03, [0.55.4] - 2026-12-03, [0.56.1] - 2026-12-03, [0.57.0] - 2026-12-03, [0.57.2] - 2026-12-03 (+15 more)
-
-### Community 26 - "Supbar954 end-user test report"
-Cohesion: 0.29
-Nodes (3): Coverage limits, Spot checks that passed, Supbar954 end-user test report
+Cohesion: 0.15
+Nodes (13): [0.52.0] - 2026-12-03, [0.55.2] - 2026-12-03, [0.57.2] - 2026-12-03, [0.58.1] - 2026-12-04, [0.60.1] - 2026-12-04, Added and fixed (2026-12-03): examples, Changed (2026-12-03): teacher review, Changed (2026-12-04) (+5 more)
 
 ### Community 27 - "Supbar954 — testing guide (iPad + desktop)"
 Cohesion: 0.25
@@ -230,17 +208,13 @@ Nodes (7): 1. Start the app, 2. Open a wizard, 3. What to look at in every wizar
 Cohesion: 0.52
 Nodes (6): audio(), initFeedback(), playFor(), reduced(), SCALE, tone()
 
-### Community 29 - "de.js"
-Cohesion: 0.31
-Nodes (18): listItems(), addTerms(), bad(), deLin(), deSep(), deSub(), dint(), hasV() (+10 more)
-
 ### Community 30 - "text"
-Cohesion: 0.16
-Nodes (37): Term 1 concept pass (2026-12-01, new syllabus only), giac(), E(), isZ(), numOf(), text(), buildChart(), cpx() (+29 more)
+Cohesion: 0.07
+Nodes (96): Term 1 concept pass (2026-12-01, new syllabus only), CONSTS, FUNCS, toFunction(), expr(), power(), primary(), term() (+88 more)
 
 ### Community 31 - "solveeq.js"
-Cohesion: 0.19
-Nodes (21): PURPLE, sel(), angleTex(), callsOf(), checkRows(), classify(), csolveRoots(), dep() (+13 more)
+Cohesion: 0.13
+Nodes (29): createPlot2D(), draw(), fit(), polyline(), resize(), setScene(), css(), fmt() (+21 more)
 
 ### Community 32 - "Supbar954"
 Cohesion: 0.33
@@ -248,7 +222,7 @@ Nodes (5): Licence, Run it, Supbar954, Versions, Windows app
 
 ### Community 33 - "wizard.js"
 Cohesion: 0.12
-Nodes (12): COARSE, installKeyboardGuard(), BS, LABELS, limits, OPS_SINGLE, parseTpl(), setWizardLimits() (+4 more)
+Nodes (13): COARSE, installKeyboardGuard(), BS, getWizardLimits(), LABELS, limits, OPS_SINGLE, parseTpl() (+5 more)
 
 ### Community 34 - "menutree.js"
 Cohesion: 0.22
@@ -258,25 +232,9 @@ Nodes (9): A(), f(), L(), leaves(), PROFILES, STPM_PLAIN, stpmCalc, stpmGraph (+
 Cohesion: 0.33
 Nodes (9): esc(), inline(), openChangelog(), parseChangelog(), VERSION, el(), link(), openCredits() (+1 more)
 
-### Community 36 - "implicitstat.js"
-Cohesion: 0.47
-Nodes (8): bad(), cdotOff(), implicitSecond(), implicitStationary(), joinSigned(), plain(), secondRelation(), T()
-
-### Community 37 - "examples.browser.js"
-Cohesion: 0.60
-Nodes (5): isUserFunction(), misread(), parts(), runExamples(), wait()
-
-### Community 38 - "katex"
-Cohesion: 0.18
-Nodes (9): dependencies, @basthon/xcas-wasm@^0.1.5, katex@^0.19.1, mathlive@^0.111.4, @basthon/xcas-wasm, katex, mathlive, alerts (+1 more)
-
-### Community 39 - "createWizard"
-Cohesion: 0.62
-Nodes (7): createWizard(), buildField(), close(), key(), move(), open(), submit()
-
 ### Community 40 - "release.mjs"
-Cohesion: 0.20
-Nodes (4): date, log, now, pkg
+Cohesion: 0.17
+Nodes (6): vite-plugin-pwa@^2.0.0, vite-plugin-pwa, date, log, now, pkg
 
 ### Community 41 - "main.cjs"
 Cohesion: 0.22
@@ -303,16 +261,16 @@ Cohesion: 0.20
 Nodes (10): [0.51.0] - 2026-12-03, Added, Added (2026-12-03): Windows app, versions, credits, Added, Added and changed (2026-12-03): step pages, examples, PDF, Changed, Changed (2026-12-02, late), Changed (2026-12-03): Term 1 concept pass, quadratic and inequality (+2 more)
 
 ### Community 48 - "Supbar954 — project notes"
-Cohesion: 0.10
-Nodes (21): Casio-style theme (2026-12-01), Decisions, Examples (2026-12-03, 0.52.0), Formula pages (2026-12-03, 0.53.0), Gotchas learned, HANDOVER: start here (2026-12-04), Home screen (2026-12-03, 0.55.0), Hosting plan (decided 2026-12-01, to be done AFTER the app is polished - do not start before the user says so) (+13 more)
+Cohesion: 0.05
+Nodes (36): 1. High — Plain-text sine gives a symbolic product, 2. High — Graph angle indicator and plotted sine disagree, 3. Medium — “Show all” means different things in two worked solutions, 4. Medium — A quadratic validation message stays visible after the field is filled, 5. Medium — The differentiated result is hard to read in dark mode, 6. Low — Bayes numbered examples are easy to miss, Coverage limits, Findings to fix (+28 more)
 
 ### Community 50 - "determinant.js"
 Cohesion: 0.19
 Nodes (23): bestLine(), BS, buildSteps(), color(), createDeterminant(), close(), drawEntry(), drawSteps() (+15 more)
 
 ### Community 51 - "deadvice.js"
-Cohesion: 0.30
-Nodes (13): bad(), deAdvice(), hasV(), linearBlock(), linearParts(), plain(), readEquation(), SPECS (+5 more)
+Cohesion: 0.27
+Nodes (14): opt(), bad(), deAdvice(), hasV(), linearBlock(), linearParts(), plain(), readEquation() (+6 more)
 
 ### Community 52 - "runAction"
 Cohesion: 0.22
@@ -322,25 +280,9 @@ Nodes (17): Audit (2026-12-01), Earlier handover (end of 2026-12-01), clearAll()
 Cohesion: 0.50
 Nodes (4): [0.50.0] - 2026-12-01, Added, Changed, Fixed
 
-### Community 55 - "Findings to fix"
-Cohesion: 0.29
-Nodes (7): 1. High — Plain-text sine gives a symbolic product, 2. High — Graph angle indicator and plotted sine disagree, 3. Medium — “Show all” means different things in two worked solutions, 4. Medium — A quadratic validation message stays visible after the field is filled, 5. Medium — The differentiated result is hard to read in dark mode, 6. Low — Bayes numbered examples are easy to miss, Findings to fix
-
 ### Community 56 - "[0.58.0] - 2026-12-04"
 Cohesion: 0.67
 Nodes (3): [0.58.0] - 2026-12-04, Added (2026-12-04), Changed (2026-12-04)
-
-### Community 57 - "Teacher suggestions for Supbar954"
-Cohesion: 0.29
-Nodes (7): 1. Before class · Find an example by what I want students to learn, 2. During class · Let students reason before the reveal, 3. During discussion · Make each representation teach something, 4. After class · Give pupils something they can use independently, Live classroom walkthrough on v0.57.1, Suggested order of work, Teacher suggestions for Supbar954
-
-### Community 58 - "inRadians"
-Cohesion: 0.21
-Nodes (20): toFunction(), BS, inRadians(), opt(), bad(), integTrig(), powTex(), SPEC (+12 more)
-
-### Community 61 - "firstp.js"
-Cohesion: 0.36
-Nodes (10): GREEN, argOf(), bad(), cdotOff(), classify(), firstPrinciples(), hasX(), okLine() (+2 more)
 
 ### Community 63 - "createGraph"
 Cohesion: 0.46
@@ -351,22 +293,22 @@ Cohesion: 0.50
 Nodes (4): [0.59.0] - 2026-12-04, Added (2026-12-04), Changed (2026-12-04), Fixed (2026-12-04)
 
 ## Knowledge Gaps
-- **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `norm()` connect `isZ` to `stepwizards.js`, `rowopsym.js`, `autoseries.js`, `rowops.js`, `texOf`, `topic6b.js`, `topic1318.js`, `common.js`, `demodel.js`, `color`, `giactex.js`, `de.js`, `text`, `solveeq.js`, `implicitstat.js`, `examples.browser.js`, `determinant.js`, `deadvice.js`, `inRadians`, `firstp.js`?**
+- **Why does `Changelog` connect `Changelog` to `[0.56.0] - 2026-12-03`, `[0.51.1] - 2026-12-03`, `[0.52.1] - 2026-12-03`, `[0.53.0] - 2026-12-03`, `[0.55.0] - 2026-12-03`, `[0.55.4] - 2026-12-03`, `[0.56.1] - 2026-12-03`, `[0.57.0] - 2026-12-03`, `[0.58.2] - 2026-12-04`, `[0.60.0] - 2026-12-04`, `[0.51.0] - 2026-12-03`, `Supbar954 — project notes`, `[0.54.0] - 2026-12-03`, `[0.58.3] - 2026-12-04`, `[0.50.0] - 2026-12-01`, `[0.58.0] - 2026-12-04`, `[0.55.3] - 2026-12-03`, `[0.57.1] - 2026-12-03`, `[0.55.1] - 2026-12-03`, `[0.59.0] - 2026-12-04`?**
   _High betweenness centrality (0.105) - this node is a cross-community bridge._
 - **Are the 13 inferred relationships involving `texOf()` (e.g. with `Architecture (src/)` and `Earlier handover (end of 2026-12-02)`) actually correct?**
   _`texOf()` has 13 INFERRED edges - model-reasoned connections that need verification._
 - **Should `stepwizards.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09783183500793231 - nodes in this community are weakly interconnected._
-- **Why does `Changelog` connect `Changelog` to `[0.55.1] - 2026-12-03`, `[Unreleased]`, `[0.59.0] - 2026-12-04`, `[0.52.0] - 2026-12-03`, `[0.56.0] - 2026-12-03`, `[0.51.0] - 2026-12-03`, `[0.54.0] - 2026-12-03`, `[0.58.3] - 2026-12-04`, `[0.50.0] - 2026-12-01`, `[0.58.0] - 2026-12-04`, `Supbar954 end-user test report`, `[0.55.2] - 2026-12-03`, `[0.55.3] - 2026-12-03`, `[0.57.1] - 2026-12-03`?**
-  _High betweenness centrality (0.104) - this node is a cross-community bridge._
+  _Cohesion score 0.07890137328339576 - nodes in this community are weakly interconnected._
+- **Why does `norm()` connect `stepwizards.js` to `adjoint.js`, `rowopsym.js`, `autoseries.js`, `texOf`, `topic1318.js`, `createStepWiz`, `topic1b.js`, `determinant.js`, `deadvice.js`, `demodel.js`, `color`, `text`, `solveeq.js`?**
+  _High betweenness centrality (0.101) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `numOf()` (e.g. with `refresh()` and `nums()`) actually correct?**
   _`numOf()` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `engine.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.08350951374207188 - nodes in this community are weakly interconnected._
-- **Why does `katex` connect `katex` to `rowopsym.js`, `main.js`, `rowops.js`, `package.json`, `stepwiz.js`, `formulasheet.js`, `paint.js`, `common.js`, `determinant.js`, `deadvice.js`, `color`?**
+- **Should `rowopsym.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.0768361581920904 - nodes in this community are weakly interconnected._
+- **Why does `katex` connect `package.json` to `adjoint.js`, `stepwizards.js`, `rowopsym.js`, `main.js`, `rowops.js`, `formulasheet.js`, `createStepWiz`, `topic1b.js`, `determinant.js`, `deadvice.js`, `color`?**
   _High betweenness centrality (0.090) - this node is a cross-community bridge._
