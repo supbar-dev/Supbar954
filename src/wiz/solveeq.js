@@ -1,6 +1,6 @@
 // General "solve an equation" wizard: linear, quadratic, higher polynomial, rational, radical, modulus, exponential,
 // logarithmic and trigonometric equations in x, with the working and a graph.
-import { BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms } from './common.js';
+import { BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms, sf4, approx4 } from './common.js';
 import { parseGiac, printGiac, giacToLatex } from '../giactex.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
@@ -54,6 +54,7 @@ async function csolveRoots(g) {
   out.sort((a, b) => (a.cx - b.cx) || ((a.n || 0) - (b.n || 0)));
   return out;
 }
+const answersTex = async (roots) => (await Promise.all(roots.map(async (q) => `${color(GREEN, await texOf(q.s))}${q.cx ? '' : await approx4(q.s)}`))).join(`,${BS}quad `);
 const rootsTex = async (roots) => (roots.length ? (await Promise.all(roots.map((q) => texOf(q.s)))).join(`,${BS}; `) : text('none'));
 async function residual(f, s) {
   const v = await numOf(await norm(`abs(subst(${f},x=${s}))`));
@@ -115,13 +116,13 @@ async function linearSteps(lhs, rhs, steps) {
     steps.push({ title: 'Simplify both sides', blocks: [`${await sum([[A, true]])} = ${await texOf(B)}`], text: `${A} x = ${B}` });
   }
   const x0 = await norm(`(${B})/(${A})`), x0T = (await texOf(x0)).replace(/^\\frac\{\s*-\s*([^{}+\-]*)\}/, '-\\frac{$1}');   // the minus sign in front of the fraction
-  const moved = !isZ(b) || !isZ(c);
+  const moved = !isZ(b) || !isZ(c), x0D = await approx4(x0);
   if (A === '1') {
-    if (!moved) steps.push({ title: 'The value of x', blocks: [`x = ${color(GREEN, x0T)}`], text: `x=${x0}` });
+    if (!moved) steps.push({ title: 'The value of x', blocks: [`x = ${color(GREEN, x0T)}${x0D}`], text: `x=${x0}` });
     return;
   }
   const quotient = `${BS}frac{${await texOf(B)}}{${await texOf(A)}}`;
-  steps.push({ title: 'Divide both sides by the coefficient of x', blocks: [`x = ${quotient}`, `x = ${color(GREEN, x0T)}`].slice(quotient.replace(/\s/g, '') === x0T.replace(/\s/g, '') ? 1 : 0), text: `x=${x0}` });
+  steps.push({ title: 'Divide both sides by the coefficient of x', blocks: [`x = ${quotient}`, `x = ${color(GREEN, x0T)}${x0D}`].slice(quotient.replace(/\s/g, '') === x0T.replace(/\s/g, '') ? 1 : 0), text: `x=${x0}` });
 }
 
 // ---- numeric scan (trig and anything Giac cannot do exactly) -----------------------------------------------------------------------
@@ -166,7 +167,7 @@ function piForm(n) {
   }
   return null;
 }
-const angleTex = (n, unit) => (unit === 'deg' ? `${r4((n * 180) / Math.PI)}^{${BS}circ}` : (piForm(n) ?? r4(n)));
+const angleTex = (n, unit) => (unit === 'deg' ? `${r4((n * 180) / Math.PI)}^{${BS}circ}` : (piForm(n) ?? sf4(n)));
 
 // ---- one wizard per type -----------------------------------------------------------------------------------------------
 const TYPE = { linear: 'a linear equation', quadratic: 'a quadratic equation', cubic: 'a cubic equation', higher: 'a polynomial of degree 4 or more', trig: 'a trigonometric equation', exp: 'an exponential equation', log: 'a logarithmic equation', rational: 'an equation with x in a denominator', radical: 'an equation with a square root', abs: 'a modulus equation' };
@@ -219,7 +220,7 @@ async function solveEq(v, only) {
         steps[0] = { ...steps[0], blocks: [`${l} = ${r}`] };
         if (cubic === 'numeric') {
           // no simple root: show the real roots as decimals rather than the CAS's root-of expressions
-          roots = scanRoots(toFunction(poly, 'x'), -1000, 1000).map((n) => ({ s: String(Math.round(n * 1e6) / 1e6), n }));
+          roots = scanRoots(toFunction(poly, 'x'), -1000, 1000).map((n) => ({ s: sf4(n), n }));
           valid = true;
         } else roots = await csolveRoots(poly);
       } else {
@@ -324,7 +325,7 @@ async function solveEq(v, only) {
       const near = (a, b) => a.every((p) => b.some((q) => Math.abs(p - q) < 1e-5));
       if (working && near(working.answers, found) && near(found, working.answers)) steps.push(...working.steps);
       else steps.push({ title: 'Method', note: 'Isolate the trigonometric function, find the basic angle with the inverse function, then use symmetry (sin: 180° − α; cos: −α; tan: +180°) and the period to list every solution in the interval.', blocks: [`${await texOf(f)} = 0`], text: 'isolate and use symmetry' });
-      steps.push({ title: 'All the solutions in the interval', note: unit === 'deg' ? 'Basic angle, then the symmetric angles, then add or subtract full periods while staying inside the interval.' : 'Exact values are shown in terms of π when they are recognisable.', blocks: [found.length ? lines(found.map((n) => `x &= ${color(GREEN, angleTex(n, unit))}`)) : text('There is no solution in this interval.')], text: found.length ? found.map((n) => `x=${angleTex(n, unit).replace(/\\circ/g, 'deg')}`).join(', ') : 'no solution in the interval' });
+      steps.push({ title: 'All the solutions in the interval', note: unit === 'deg' ? 'Basic angle, then the symmetric angles, then add or subtract full periods while staying inside the interval.' : 'Exact values are shown in terms of π when they are recognisable.', blocks: [found.length ? lines(found.map((n) => `x &= ${color(GREEN, angleTex(n, unit))}${unit !== 'deg' && piForm(n) && Math.abs(n) > 1e-9 ? ` ${BS}approx ${sf4(n)}` : ''}`)) : text('There is no solution in this interval.')], text: found.length ? found.map((n) => `x=${angleTex(n, unit).replace(/\\circ/g, 'deg')}`).join(', ') : 'no solution in the interval' });
       // check
       const fl = toFunction(lhs, 'x'), fr = toFunction(rhs, 'x');
       steps.push({ title: 'Check by substitution', note: 'Put each answer back into the original equation: both sides must agree.', blocks: found.length ? [lines(found.map((n) => `x = ${angleTex(n, unit)}:${BS}quad ${r4(fl(n))} = ${r4(fr(n))} ${Math.abs(fl(n) - fr(n)) < 1e-6 ? color(GREEN, BS + 'checkmark') : color(ORANGE, BS + 'times')}`))] : [text('nothing to check')], text: 'check' });
@@ -339,7 +340,7 @@ async function solveEq(v, only) {
     // ---------- answers, check and graph (algebraic types)
     const real = roots.filter((q) => !q.cx), cxr = roots.filter((q) => q.cx);
     steps.push({
-      title: 'The solutions', blocks: [roots.length ? `x = ${color(GREEN, await rootsTex(roots))}${real.some((q) => !/^-?\d+$/.test(q.s)) ? `${BS}quad ${BS}approx ${real.map((q) => r4(q.n)).join(`,${BS}; `)}` : ''}` : text('There is no solution.'), cxr.length ? text(`${cxr.length} complex (non-real) solution${cxr.length > 1 ? 's' : ''}`) : ' '].filter((b) => b.trim()),
+      title: 'The solutions', blocks: [roots.length ? `x = ${await answersTex(roots)}` : text('There is no solution.'), cxr.length ? text(`${cxr.length} complex (non-real) solution${cxr.length > 1 ? 's' : ''}`) : ' '].filter((b) => b.trim()),
       text: roots.length ? `x = ${roots.map((q) => q.s).join(', ')}` : 'no solution',
     });
     if (roots.length && valid === null) {

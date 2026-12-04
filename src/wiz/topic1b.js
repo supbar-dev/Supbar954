@@ -1,8 +1,7 @@
 // Topic 1 (continued): inequalities with a sign analysis, modulus equations and inequalities,
 // exponential and logarithmic equations.
 import {
-  BS, GREEN, ORANGE, BLUE, PURPLE, GRAY, mainLine, sideStep, color, text, wrap, subTex, isRat, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf,
-} from './common.js';
+  BS, GREEN, ORANGE, BLUE, PURPLE, GRAY, mainLine, sideStep, color, text, wrap, subTex, isRat, isZ, E, giac, norm, texOf, listItems, expr, sel, lines, joinTerms, numOf, degreeOf, sf4, approx4 } from './common.js';
 import { numberLine } from './numline.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
@@ -384,7 +383,7 @@ async function modulus(v) {
     });
     finalRoots = sortUniq([...k1.keep, ...k2.keep]);
     steps.push({ title: 'The solutions', blocks: [finalRoots.length ? finalRoots.map((x) => `x = ${color(GREEN, '__X__')}`).join(`,${BS}quad `) : text('There is no solution.')].map((b) => b), text: finalRoots.length ? finalRoots.map((x) => `x=${x.s}`).join(' or ') : 'no solution' });
-    steps[steps.length - 1].blocks = [finalRoots.length ? (await Promise.all(finalRoots.map(async (x) => `x = ${color(GREEN, await texOf(x.s))}`))).join(`,${BS}quad `) : text('There is no solution.')];
+    steps[steps.length - 1].blocks = [finalRoots.length ? (await Promise.all(finalRoots.map(async (x) => `x = ${color(GREEN, await texOf(x.s))}${await approx4(x.s)}`))).join(`,${BS}quad `) : text('There is no solution.')];
   } else {
     const s1 = intersect(c1.set, condPos.set), s2 = intersect(c2.set, condNeg.set);
     steps.push({
@@ -457,11 +456,25 @@ async function modulus(v) {
   const range1 = ineqTex(condPos.set), range2 = ineqTex(condNeg.set);
   const written = async (sign) => `${await texOf(replaceAbs(l, lAbs, sign))} ${opTex[op]} ${await texOf(replaceAbs(r || '0', rAbs, sign))}`;
   const [w1, w2] = [await written(1), await written(-1)];
+  // each condition worked out line by line:  2x + 1 >= 0,  2x >= -1,  x >= -1/2
+  const linear = (await norm(`diff(${A},x,2)`)) === '0' && (await norm(`diff(${A},x)`)) !== '0';
+  const condition = async (rel, range) => {
+    const sym = rel === '>=' ? `${BS}ge` : '<';
+    if (!linear) return `${AT} ${sym} 0 ${BS}quad ${BS}Rightarrow ${BS}quad ${range}`;
+    const a = await norm(`coeff(${A},x,1)`), b = await norm(`coeff(${A},x,0)`);
+    const rows = [`${AT} &${sym} 0`];
+    if (b !== '0' && a !== '1') rows.push(`${await texOf(`(${a})*x`)} &${sym} ${await texOf(await norm(`-(${b})`))}`);
+    const same = b === '0' && a === '1';
+    if (!same) rows.push(`${range.replace(/^x\s*(\\ge|\\le|<|>)/, 'x &$1')}`);
+    const turned = (await numOf(a)) < 0 ? ` ${BS}quad ${text('(dividing by a negative turns the sign round)')}` : '';
+    return `${lines(rows)}${turned}`;
+  };
+  const [work1, work2] = [await condition('>=', range1), await condition('<', range2)];
   const out = [
     mainLine('The relation', given.blocks, '', given.text),
     sideStep({
       ...split, note: 'A modulus keeps a positive number and changes the sign of a negative one. So first ask where the inside is positive.',
-      blocks: [split.blocks[0], `${AT} ${BS}ge 0 ${BS}quad ${BS}Rightarrow ${BS}quad ${range1}`, `${AT} < 0 ${BS}quad ${BS}Rightarrow ${BS}quad ${range2}`],
+      blocks: [split.blocks[0], work1, work2],
     }),
     mainLine('Two cases', [lines([
       `&${BS}text{Case 1: } ${range1} &&${BS}quad ${w1}`,
@@ -591,7 +604,7 @@ async function explogLog(v, s) {
 
   // ln A = ln B  ->  A = B ;   ln A = c  ->  A = e^c  (10^c for base 10)
   const inside = (g) => { const m = /^ln\((.*)\)$/.exec(g); return m ? { a: m[1] } : null; };
-  const power = async (c) => ({ g: base10 ? `10^(${c})` : `exp(${c})`, tex: `${base10 ? '10' : 'e'}^{${await texOf(c)}}` });
+  const power = async (c) => ({ g: base10 ? `10^(${c})` : `exp(${c})`, tex: !base10 && String(c) === '1' ? 'e' : `${base10 ? '10' : 'e'}^{${await texOf(c)}}` });
   const powerWhy = base10 ? 'log A = c means A = 10ᶜ.' : 'ln A = c means A = eᶜ.';
   const a = inside(cl), b = inside(cr);
   let A = null, B = null, why = '', shown = null;
@@ -613,7 +626,8 @@ async function explogLog(v, s) {
   const keep = all.filter((x) => member(dom, x.n));
   const verdict = await Promise.all(all.map(async (x) => `x = ${await texOf(x.s)}${BS}quad ${member(dom, x.n) ? color(GREEN, text('in the domain ✓')) : color(ORANGE, text('rejected: not in the domain'))}`));
   steps.push(side('Are they in the domain?', verdict.length ? verdict : [text('nothing to check')], 'domain check'));
-  steps.push(main('The solution', [keep.length ? color(GREEN, await listTex(keep)) : text('There is no solution.')], keep.length ? keep.map((x) => `x=${x.s}`).join(' or ') : 'no solution', 'Keep only what the domain allows'));
+  const decimalList = async (xs) => (await Promise.all(xs.map(async (x) => `x = ${color(GREEN, await texOf(x.s))}${await approx4(x.s)}`))).join(`${BS}quad ${text('or')}${BS}quad `);
+  steps.push(main('The solution', [keep.length ? await decimalList(keep) : text('There is no solution.')], keep.length ? keep.map((x) => `x=${x.s}`).join(' or ') : 'no solution', 'Keep only what the domain allows'));
   const checks = [];
   for (const x of keep) {
     const l = await numOf(`subst(${Lv},x=${x.s})`), r = await numOf(`subst(${Rv},x=${x.s})`);
@@ -693,12 +707,12 @@ async function explog(v) {
     const xv = isRat(exact) ? exact : x;
     xs.push({ s: xv, n: await numOf(x) });
     if (isRat(xv)) how.push(`${uTexes[k]} = ${bT}^{${await texOf(xv)}} ${BS}Rightarrow x = ${await texOf(xv)}`);
-    else how.push(`x${base === 'e' ? '' : `${BS}ln ${bT}`} = ${BS}ln ${wrap(uTexes[k])} ${BS}Rightarrow x = ${await texOf(xv)} ${BS}approx ${round4(await numOf(x))}`);
+    else how.push(`x${base === 'e' ? '' : `${BS}ln ${bT}`} = ${BS}ln ${wrap(uTexes[k])} ${BS}Rightarrow x = ${await texOf(xv)} ${BS}approx ${sf4(await numOf(x))}`);
   }
   const allRat = xs.every((x) => isRat(x.s));
   steps.push(side(allRat ? 'Same base, so equal indices' : 'Take logarithms', how, 'find x', allRat ? '' : 'When the number is not an exact power of the base, take ln of both sides.'));
-  const answer = (await Promise.all(xs.map(async (x) => `x = ${await texOf(x.s)}`))).join(or);
-  steps.push(main('The solution', [color(GREEN, answer)], xs.map((x) => `x=${x.s}`).join(' or '), 'Collect the answers'));
+  const answer = (await Promise.all(xs.map(async (x) => `x = ${color(GREEN, await texOf(x.s))}${await approx4(x.s)}`))).join(or);
+  steps.push(main('The solution', [answer], xs.map((x) => `x=${x.s}`).join(' or '), 'Collect the answers'));
 
   const checks = [];
   for (const x of xs) {

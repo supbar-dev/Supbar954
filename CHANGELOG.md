@@ -8,6 +8,17 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (modulus)
+- "Split into two cases" works out each condition line by line before giving the range of x.
+
+### Changed (fractions)
+- e to the power 1 is written e.
+- Surd answers are written in the usual order: (3 − √5)/2, not (−(√5) + 3)/2.
+- A factor beside an algebraic fraction is written in its numerator: x/(5x + 5), not (1/(5x + 5))·x.
+
+### Changed (decimals)
+- Equation answers that are fractions or irrational also show the value to 4 significant figures beside the exact value (linear, quadratic, cubic, exponential, logarithmic, modulus, fraction and surd, and radian angles).
+
 ### Added (equations by type, stage 2)
 - Exponential equation (same base, taking logarithms, substitution) and Logarithmic equation replace the combined menu entry.
 - Fraction and surd equations wizard. "Not sure of the type?" names the type and the wizard for it.

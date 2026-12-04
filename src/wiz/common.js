@@ -73,6 +73,14 @@ export const joinTerms = (terms) => terms.map((t, i) => (i === 0 ? t : /^-/.test
 /** a tex number or expression for a Giac string */
 export const T = (g) => texOf(g);
 
+/** a decimal to 4 significant figures */
+export const sf4 = (n) => { const s = n.toPrecision(4); return s.includes('e') ? String(Number(s)) : s; };
+/** " ≈ 0.6667" to put after the exact value of a Giac expression; nothing for whole numbers, decimals, letters, complex */
+export const approx4 = async (g) => {
+  if (/^\s*-?\d+(\.\d+)?\s*$/.test(String(g))) return '';
+  const n = Number(String(await giac(`evalf(${g})`)).split('=').pop());
+  return Number.isFinite(n) ? ` ${BS}approx ${sf4(n)}` : '';
+};
 export const numOf = async (g) => parseFloat(String(await giac(`evalf(${g})`)).split('=').pop());
 
 /** a vector typed as (1,2,3), [1,2,3], a column, or i + 2j − k  ->  its three components (Giac text) */

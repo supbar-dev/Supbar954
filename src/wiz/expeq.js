@@ -1,13 +1,12 @@
 // Exponential equations. The two direct school methods come first:
 //   same base  ->  equate the indices;     otherwise  ->  take logarithms of both sides.
 // Anything else (such as a quadratic in 2^x) goes to the substitution working in topic1b.js.
-import { BS, GREEN, color, text, wrap, E, giac, norm, texOf, numOf, inRadians } from './common.js';
+import { BS, GREEN, color, text, wrap, E, giac, norm, texOf, numOf, inRadians, sf4, approx4 } from './common.js';
 import { parseGiac, printGiac, giacToLatex } from '../giactex.js';
 import { quadraticSteps } from './solvequad.js';
 
 const strip = (n) => (n && n.t === 'paren' ? strip(n.x) : n);
 const hasX = (s) => /(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(String(s));
-const round4 = (n) => String(Math.round(n * 1e4) / 1e4);
 const tidy = (t) => t.replace(/^\\frac\{\s*-\s*([^{}+\-]*)\}/, '-\\frac{$1}');
 const T = async (e) => tidy(await texOf(await norm(e)));
 
@@ -40,7 +39,7 @@ async function solveIndex(g, lhsTex, rhsTex, steps) {
   if (deg === 1) {
     const [a, b] = await Promise.all([1, 0].map((k) => norm(`coeff(${poly},x,${k})`)));
     const x = await norm(`-(${b})/(${a})`);
-    steps.push({ title: 'Solve for x', blocks: [`x = ${color(GREEN, await T(x))}`], text: `x=${x}` });
+    steps.push({ title: 'Solve for x', blocks: [`x = ${color(GREEN, await T(x))}${await approx4(x)}`], text: `x=${x}` });
     return true;
   }
   if (deg === 2) {
@@ -95,7 +94,7 @@ async function direct(L, R) {
     const a0T = await T(a0);
     const moved = a0 === '0' ? q : `${q} ${a0.startsWith('-') ? '+' : '-'} ${a0T.replace(/^-/, '')}`;
     const exact = a1 === '1' ? moved : `${BS}frac{${moved}}{${await T(a1)}}`;
-    steps.push({ title: 'Solve for x', blocks: [`x = ${color(GREEN, exact)} ${BS}approx ${round4(x)}`], text: `x=${round4(x)}` });
+    steps.push({ title: 'Solve for x', blocks: [`x = ${color(GREEN, exact)} ${BS}approx ${sf4(x)}`], text: `x=${sf4(x)}` });
     return steps;
   }
 
@@ -118,7 +117,7 @@ async function direct(L, R) {
   const left = `x${BS}left(${await times(a1, lb)} - ${wrap(await times(c1, ld))}${BS}right)`;
   const right = `${c0 === '0' ? '' : await times(c0, ld)}${a0 === '0' ? '' : ` - ${wrap(await times(a0, lb))}`}` || '0';
   steps.push({ title: 'Expand, and collect the x terms', blocks: [`${left} = ${right}`], text: 'collect x' });
-  steps.push({ title: 'Solve for x', blocks: [`x = ${BS}frac{${right}}{${await times(a1, lb)} - ${wrap(await times(c1, ld))}}`, `x ${BS}approx ${color(GREEN, round4(B / A))}`], text: `x=${round4(B / A)}` });
+  steps.push({ title: 'Solve for x', blocks: [`x = ${BS}frac{${right}}{${await times(a1, lb)} - ${wrap(await times(c1, ld))}}`, `x ${BS}approx ${color(GREEN, sf4(B / A))}`], text: `x=${sf4(B / A)}` });
   return steps;
 }
 

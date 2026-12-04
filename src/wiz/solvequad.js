@@ -1,11 +1,10 @@
 // Quadratic equations in the "Solve an equation" wizard, by the three methods taught in Malaysian schools:
 // factorisation (cross multiplication), completing the square, and the formula.
 // All start from the general form  ax² + bx + c = 0.
-import { BS, GREEN, color, text, wrap, giac, norm, texOf, lines, joinTerms, numOf } from './common.js';
+import { BS, GREEN, color, text, wrap, giac, norm, texOf, lines, joinTerms, numOf, approx4 } from './common.js';
 
 const gcd = (p, q) => (q ? gcd(q, p % q) : Math.abs(p));
 const isInt = (s) => /^-?\d+$/.test(s);
-const r4 = (x) => String(Math.round(x * 1e4) / 1e4);
 /** the minus sign in front of a fraction, not inside its numerator; surd answers as 2 + √3 and 2 − √3 */
 const front = (t) => t.replace(/^\\frac\{\s*-\s*([^{}+\-]*)\}/, '-\\frac{$1}')
   .replace(/^-\s*\\left\(\s*(\\sqrt\{\d+\})\s*\\right\)\s*\+\s*(\d+)$/, '$2 - $1')
@@ -82,10 +81,11 @@ export async function quadraticSteps([a0, b0, c0], typed, method, steps) {
     }
     const pairs = C === 0 ? [[1, 0], [A, B]] : p === r && q === s ? [[p, q]] : [[p, q], [r, s]];
     const roots = await Promise.all(pairs.map(([m, n]) => T(`-(${n})/(${m || 1})`)));
+    const decimals = await Promise.all(pairs.map(async ([m, n]) => approx4(await norm(`-(${n})/(${m || 1})`))));
     const zero = pairs.map(([m, n]) => `${joinTerms([mono(m, 'x'), mono(n, '')].filter((t) => t !== null))} = 0`);
     steps.push({
       title: 'Each factor can be zero',
-      blocks: [zero.join(`${BS}quad ${text('or')}${BS}quad `), roots.map((t) => `x = ${color(GREEN, t)}`).join(`${BS}quad ${text('or')}${BS}quad `)],
+      blocks: [zero.join(`${BS}quad ${text('or')}${BS}quad `), roots.map((t, k) => `x = ${color(GREEN, t)}${decimals[k]}`).join(`${BS}quad ${text('or')}${BS}quad `)],
       text: `x = ${roots.join(' or ')}`,
     });
     return;
@@ -116,9 +116,10 @@ export async function quadraticSteps([a0, b0, c0], typed, method, steps) {
       const s = await norm(`sqrt(${k})`), sT = await T(s);
       steps.push({ title: 'Square root of both sides', note: 'Keep both signs.', blocks: [`${h === '0' ? 'x' : `x ${signed(h, hT)}`} = ${BS}pm ${BS}sqrt{${kT}}`], text: 'square root' });
       const x1 = await T(`-(${h})+(${s})`), x2 = await T(`-(${h})-(${s})`);
+      const [d1, d2] = await Promise.all([`-(${h})+(${s})`, `-(${h})-(${s})`].map(async (e) => approx4(await norm(e))));
       steps.push({
         title: 'Make x the subject',
-        blocks: [...(h === '0' ? [] : [`x = ${await T(`-(${h})`)} ${BS}pm ${sT}`]), x1 === x2 ? `x = ${color(GREEN, x1)}` : `x = ${color(GREEN, x1)}${BS}quad ${text('or')}${BS}quad x = ${color(GREEN, x2)}`],
+        blocks: [...(h === '0' ? [] : [`x = ${await T(`-(${h})`)} ${BS}pm ${sT}`]), ...(x1 === x2 ? [`x = ${color(GREEN, x1)}${d1}`] : d1 || d2 ? [`x = ${color(GREEN, x1)}${d1}`, `x = ${color(GREEN, x2)}${d2}`] : [`x = ${color(GREEN, x1)}${BS}quad ${text('or')}${BS}quad x = ${color(GREEN, x2)}`])],
         text: `x = ${x1} or ${x2}`,
       });
     }
@@ -138,7 +139,7 @@ export async function quadraticSteps([a0, b0, c0], typed, method, steps) {
   });
   if (dn < 0) { steps.push({ title: 'No real square root', blocks: [`b^{2} - 4ac = ${DT} < 0 ${BS}quad ${text('so there is no real root.')}`], text: 'no real roots' }); return; }
   const x1 = `(-(${b})+sqrt(${D}))/(2*(${a}))`, x2 = `(-(${b})-sqrt(${D}))/(2*(${a}))`;
-  const [t1, t2] = await Promise.all([x1, x2].map(T)), [n1, n2] = await Promise.all([x1, x2].map(async (x) => numOf(await norm(x))));
-  const one = (t, n) => `x &= ${color(GREEN, t)}${isInt(t) ? '' : ` ${BS}approx ${r4(n)}`}`;
-  steps.push({ title: 'The two values', blocks: [lines(t1 === t2 ? [one(t1, n1)] : [one(t1, n1), one(t2, n2)])], text: `x = ${t1} or ${t2}` });
+  const [t1, t2] = await Promise.all([x1, x2].map(T)), [d1, d2] = await Promise.all([x1, x2].map(async (x) => approx4(await norm(x))));
+  const one = (t, d) => `x &= ${color(GREEN, t)}${d}`;
+  steps.push({ title: 'The two values', blocks: [lines(t1 === t2 ? [one(t1, d1)] : [one(t1, d1), one(t2, d2)])], text: `x = ${t1} or ${t2}` });
 }

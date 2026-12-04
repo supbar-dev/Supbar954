@@ -192,11 +192,70 @@ function call(n) {
   }
 }
 
+/** the text of the {...} group that opens at s[i], and where it ends */
+function group(s, i) {
+  if (s[i] !== '{') return null;
+  for (let d = 0, j = i; j < s.length; j++) {
+    if (s[j] === '{') d++;
+    else if (s[j] === '}' && --d === 0) return { body: s.slice(i + 1, j), end: j + 1 };
+  }
+  return null;
+}
+// one factor: a number, a letter (with a power), a square root, or a bracket
+const FACTOR = String.raw`(?:\d+|[a-zA-Z](?:\^\{[^{}]*\})?|\\sqrt\{[^{}]*\}|\\left\([^()]*\\right\)(?:\^\{[^{}]*\})?)`;
+const AFTER = new RegExp(`^\\s*\\\\cdot\\s*(${FACTOR})(?![\\w^!])`);
+const BEFORE = new RegExp(`(^|[{(=+\\-,&]|\\\\quad|\\\\left\\()(\\s*)(${FACTOR})\\s*\\\\cdot\\s*$`);
+const unbracket = (f) => { const m = f.match(/^\\left\(([^()]*)\\right\)$/); return m ? m[1] : f; };
+
+/** (1/(5x+5))·x is written x/(5x+5): a factor beside a fraction with a letter below goes on top of it */
+export function mergeFractions(tex) {
+  let s = tex;
+  for (let at = s.indexOf('\\frac{'); at >= 0; at = s.indexOf('\\frac{', at + 1)) {
+    const top = group(s, at + 5), bot = top && group(s, top.end);
+    if (!bot || !/[a-zA-Z]/.test(bot.body.replace(/\\[a-zA-Z]+/g, ''))) continue;
+    let n = top.body.trim(), start = at, end = bot.end;
+    const after = s.slice(end).match(AFTER);
+    if (after) {
+      n = n === '1' ? unbracket(after[1]) : `${n}\\cdot ${after[1]}`;
+      end += after[0].length;
+    }
+    const before = s.slice(0, start).match(BEFORE);
+    if (before) {
+      const f = before[3];
+      n = n === '1' ? unbracket(f) : /^\d+$/.test(f) && /^[a-zA-Z\\]/.test(n) ? `${f}${n}` : `${f}\\cdot ${n}`;
+      start -= f.length + before[0].slice(before[0].indexOf(f, before[1].length + before[2].length) + f.length).length;
+    }
+    if (!after && !before) continue;
+    s = `${s.slice(0, start)}\\frac{${n}}{${bot.body}}${s.slice(end)}`;
+    at = start;
+  }
+  return s;
+}
+
+const SURD = String.raw`(?:\d+\s*(?:\\cdot\s*)?)?\\sqrt\{\d+\}`;
+const SURD_FIRST = new RegExp(`^\\s*([+-]?)\\s*(${SURD})\\s*([+-])\\s*(\\d+)\\s*$`);
+/** the number is written before the surd: 3 - √5, not -(√5) + 3 */
+function numberFirst(t) {
+  const m = t.match(SURD_FIRST);
+  if (!m) return t;
+  const [, sign, surd, op, k] = m;
+  return `${op === '-' ? '-' : ''}${k}${sign === '-' ? '-' : '+'}${surd}`;
+}
+/** drops the brackets in -(√5) and puts a surd answer in its usual order, also inside a fraction */
+export function tidySurds(tex) {
+  let s = tex.replace(new RegExp(`-\\s*\\\\left\\(\\s*(${SURD})\\s*\\\\right\\)(?!\\^)`, 'g'), '-$1');
+  for (let at = s.indexOf('\\frac{'); at >= 0; at = s.indexOf('\\frac{', at + 1)) {
+    const top = group(s, at + 5);
+    if (top) s = `${s.slice(0, at + 6)}${numberFirst(top.body)}${s.slice(top.end - 1)}`;
+  }
+  return numberFirst(s);
+}
+
 export function giacToLatex(text) {
   try {
     const tokens = tokenize(String(text));
     if (!tokens || !tokens.length) return null;
-    return pr(parse(tokens));
+    return mergeFractions(pr(parse(tokens)));
   } catch { return null; }
 }
 

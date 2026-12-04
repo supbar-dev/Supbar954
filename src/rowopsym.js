@@ -5,6 +5,7 @@
 //
 // Next step / Auto proposes Gauss-Jordan steps. A pivot that is an expression (not a number) is
 // assumed to be non-zero; the assumption is listed under the matrix.
+import { mergeFractions, tidySurds } from './giactex.js';
 import { giac, preprocess } from './engine.js';
 
 const BS = String.fromCharCode(92);
@@ -44,6 +45,7 @@ export async function texOf(e) {
       t = t.replace(/(\d)\s*\\cdot\s*\\pi(?![A-Za-z])/g, '$1\\pi');
       t = t.replace(/\\\^/g, '^');                        // Giac writes sin(x)^2 as \sin\^{2}x: "\^" is an accent in LaTeX, "^" is the power
     }
+    t = tidySurds(mergeFractions(t)).replace(/(?<![A-Za-z])e\^\{1\}/g, 'e');   // e^1 is written e
   } catch { /* keep plain text */ }
   texCache.set(e, t);
   return t;

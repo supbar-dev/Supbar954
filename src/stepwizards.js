@@ -10,7 +10,7 @@ import { norm, texOf } from './rowopsym.js';
 import { createGraph3D } from './graph3d.js';
 import { createPlot2D } from './plot2d.js';
 import { toFunction } from './tofn.js';
-import { parseVec, parsePlane, numOf, vec3, mainLine, sideStep, twoColumns } from './wiz/common.js';
+import { parseVec, parsePlane, numOf, vec3, mainLine, sideStep, twoColumns, approx4 } from './wiz/common.js';
 export { parseVec, parsePlane, numOf };
 import { longDivisionSteps } from './wiz/longdiv.js';
 import * as M_T1B from './wiz/topic1b.js';
@@ -132,9 +132,10 @@ async function quadratic(v) {
   const r2 = await norm(`(-(${b})-(${s}))/(2*(${a}))`);
   const [r1T, r2T] = await Promise.all([r1, r2].map(texOf));
   const same = r1 === r2;
+  const [r1D, r2D] = await Promise.all([r1, r2].map(approx4));
   steps.push({
     title: same ? 'The (repeated) root' : 'The roots', link: 'Work out the two signs separately.',
-    blocks: same ? [`x = ${color(GREEN, r1T)}`] : [`x_1 = ${color(GREEN, r1T)},${BS}quad x_2 = ${color(GREEN, r2T)}`],
+    blocks: same ? [`x = ${color(GREEN, r1T)}${r1D}`] : [`x_1 = ${color(GREEN, r1T)}${r1D},${BS}quad x_2 = ${color(GREEN, r2T)}${r2D}`],
     text: same ? `x=${r1}` : `x=${r1} or x=${r2}`,
   });
 
