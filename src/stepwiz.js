@@ -319,7 +319,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       btn('Next ▸', next, at === steps.length - 1 ? 'xb off' : 'xb'),
       btn('Show all', showAll),
       btn('Try first', () => { tryFirst = true; at = 0; allShown = false; present(true); }),
-      btn('Restart', () => { at = 0; allShown = false; drawSteps(); }),
+      btn('Restart', restart),
       btn('Edit', drawEntry),
       ...(at === steps.length - 1 ? [btn('Save PDF', exportSheet)] : []),
       btn('Close', close, 'wno'),
@@ -655,6 +655,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   }
 
   function open(s, pre = {}) { box.classList.remove('leaving'); if (dock) dock.classList.remove('leaving'); spec = s; exIdx = 0; preset = pre; values = {}; latexVals = {}; matCells = {}; matDims = {}; steps = []; drawEntry(); }
+  /** Restart: a fresh form for a new question ('Edit values' is the one that keeps the numbers) */
+  const restart = () => { allShown = false; open(spec); };
   function close() {
     endExport();
     if (presenting) endPresent();
@@ -688,7 +690,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       if (a === 'try') { if (stage === 'steps') { tryFirst = true; at = 0; allShown = false; present(true); } else if (stage === 'entry') note('Press Start first, then Try first.'); return true; }
       if (a === 'present') { if (!presenting) tryFirst = false; }
       if (a === 'present') { if (stage === 'steps') present(!presenting); else if (stage === 'entry') note('Press Start first, then Present.'); return true; }
-      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; allShown = false; drawSteps(); } } else if (a === 'all') showAll(); else if (a === 'restart') { at = 0; allShown = false; drawSteps(); } else if (a === 'edit') drawEntry(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
+      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; allShown = false; drawSteps(); } } else if (a === 'all') showAll(); else if (a === 'restart') restart(); else if (a === 'edit') drawEntry(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
       return true;
     }
     if (tok === 'ESC' || tok === 'MENU' || tok === 'VCALC' || tok === 'VGRAPH') { close(); return true; }

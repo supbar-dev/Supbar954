@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (2026-12-04)
+- Restart now opens a fresh input form for a new question. 'Edit values' keeps the current numbers.
+
 ## [0.60.0] - 2026-12-04
 
 ### Changed (2026-12-04)
