@@ -47,9 +47,10 @@ async function cxArith(v) {
     const conj = await abi(c, await norm(`-(${d})`));
     const nr = await norm(`(${a})*(${c})+(${b})*(${d})`), ni = await norm(`(${b})*(${c})-(${a})*(${d})`);
     steps.push({ title: 'Multiply top and bottom by the conjugate of the denominator', note: 'The conjugate of c + di is c − di. The product (c + di)(c − di) = c² + d² is real.', blocks: [`${BS}frac{z}{w} = ${BS}frac{${zT}}{${wT}}${BS}cdot ${BS}frac{${conj}}{${conj}}`], text: 'multiply by conjugate' });
+    const squared = async (q) => (/[-/]/.test(q) ? `${BS}left(${await texOf(q)}${BS}right)^{2}` : `${await texOf(q)}^{2}`);   // (-4)², not -4²
     steps.push({
       title: 'Expand the numerator and the denominator',
-      blocks: [`${BS}text{numerator: } (${zT})(${conj}) = ${await abi(nr, ni)}`, `${BS}text{denominator: } (${wT})(${conj}) = ${await texOf(c)}^{2} + ${await texOf(d)}^{2} = ${await texOf(den)}`], text: `numerator ${nr}+(${ni})i, denominator ${den}`,
+      blocks: [`${BS}text{numerator: } (${zT})(${conj}) = ${await abi(nr, ni)}`, `${BS}text{denominator: } (${wT})(${conj}) = ${await squared(c)} + ${await squared(d)} = ${await texOf(den)}`], text: `numerator ${nr}+(${ni})i, denominator ${den}`,
     });
     const re = await norm(`(${nr})/(${den})`), im = await norm(`(${ni})/(${den})`);
     steps.push({ title: 'Divide', blocks: [`${BS}frac{z}{w} = ${BS}frac{${await abi(nr, ni)}}{${await texOf(den)}} = ${color(GREEN, await abi(re, im))}`], text: `z/w = ${re}+(${im})i` });

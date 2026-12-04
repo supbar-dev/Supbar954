@@ -70,7 +70,10 @@ async function quadratic(v) {
   const k = await norm(`(${D})/(4*(${a})^2)`);           // what the square must equal
   const ba = await norm(`(${b})/(${a})`), mca = await norm(`-(${c})/(${a})`), h2 = await norm(`(${h})^2`);
   const [DT, hT, kT, baT, mcaT, h2T] = await Promise.all([D, h, k, ba, mca, h2].map(texOf));
-  const plus = (g, t) => (g === '0' ? '' : g.startsWith('-') ? ` - ${t.replace(/^\s*-/, '')}` : ` + ${t}`);
+  // g is the number, t its LaTeX. A negative one is written as a subtraction, so its own minus must go,
+  // also when LaTeX has put it on top of a fraction: -5/2 prints as \frac{-5}{2}
+  const unsigned = (t) => t.replace(/^\s*-/, '').replace(/^(\s*\\[dt]?frac\s*\{\s*)-/, '$1');
+  const plus = (g, t) => (g === '0' ? '' : g.startsWith('-') ? ` - ${unsigned(t)}` : ` + ${t}`);
   const square = h === '0' ? 'x^{2}' : `${BS}left(x${plus(h, hT)}${BS}right)^{2}`;
 
   steps.push({

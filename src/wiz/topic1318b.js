@@ -236,7 +236,7 @@ async function unbiased(v) {
   const s2 = how === 'sums' ? (sumx2 - (sumx * sumx) / n) / (n - 1) : (n * sn2) / (n - 1);
   steps.push({
     title: 'The unbiased estimates', link: 'Use x̄ for μ and the n − 1 version for σ²', note: 'x̄ is an unbiased estimate of μ. The unbiased estimate of σ² is s² (divisor n − 1).',
-    blocks: [`${BS}hat{${BS}mu} = ${BS}bar{x} = ${ans(r(xbar, 5))}`, how === 'sums' ? `s^{2} = ${BS}frac{1}{n-1}${BS}left(${BS}sum x^{2} - ${BS}frac{(${BS}sum x)^{2}}{n}${BS}right) = ${BS}frac{1}{${n - 1}}${BS}left(${r(sumx2)} - ${BS}frac{${r(sumx)}^{2}}{${n}}${BS}right) = ${ans(r(s2, 6))}` : `s^{2} = ${BS}frac{n}{n-1}${BS}times ${text('(sample variance)')} = ${BS}frac{${n}}{${n - 1}}${BS}times ${r(sn2, 6)} = ${ans(r(s2, 6))}`, `s = ${r(Math.sqrt(s2), 5)}`], text: `mu^=${xbar}, s2=${s2}`,
+    blocks: [`${BS}hat{${BS}mu} = ${BS}bar{x} = ${ans(r(xbar, 5))}`, how === 'sums' ? `s^{2} = ${BS}frac{1}{n-1}${BS}left(${BS}sum x^{2} - ${BS}frac{(${BS}sum x)^{2}}{n}${BS}right) = ${BS}frac{1}{${n - 1}}${BS}left(${r(sumx2)} - ${BS}frac{${sumx < 0 ? `(${r(sumx)})` : r(sumx)}^{2}}{${n}}${BS}right) = ${ans(r(s2, 6))}` : `s^{2} = ${BS}frac{n}{n-1}${BS}times ${text('(sample variance)')} = ${BS}frac{${n}}{${n - 1}}${BS}times ${r(sn2, 6)} = ${ans(r(s2, 6))}`, `s = ${r(Math.sqrt(s2), 5)}`], text: `mu^=${xbar}, s2=${s2}`,
   });
   steps.push({ title: 'Next: the confidence interval', link: 'These estimates feed the interval for μ when σ is unknown', note: 'With σ unknown, use s in place of σ and the t-distribution with n − 1 degrees of freedom (the Confidence interval wizard).', blocks: [`${BS}bar{x} = ${r(xbar, 5)},${BS}quad s = ${r(Math.sqrt(s2), 5)},${BS}quad ${text('degrees of freedom')} = ${n - 1}`], text: 'ready for the interval' });
   return steps;

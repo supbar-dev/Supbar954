@@ -52,7 +52,8 @@ User's decision: test with the compiled Windows app first; the browser version l
 - `solve` says "no real roots"; `csolve` gives the complex roots (this answers the open question below).
 - Present footer: Reveal / Next step.
 - `Teacher Suggestions.md` has now been read. Still open: examples described by teaching purpose, prompts tied to each decision, follow-up questions, saved lesson sets, formula conditions.
-- Seen, not changed: the quadratic working writes x - (-5)/2 where x - 5/2 is expected.
+- Fixed in 0.58.1: the quadratic wrote x - (-5)/2 (wrong, not just untidy); complex division and unbiased estimates wrote -4^2 for (-4)^2.
+- Correct but untidy, not changed (user not yet asked for it): "+ -1/2" in several integrals and implicit differentiation; "4 - -1.9991 x 0.5" (normfind), "y - -1" (conic), "--1 t^-2" (parametric / stationary).
 - Tested in a copy of the Windows app (CDP): examples run not repeated; `/tests.html` 121 ok, `/wizards.html` 447 ok.
 
 ## HANDOVER: start here (2026-12-04)
