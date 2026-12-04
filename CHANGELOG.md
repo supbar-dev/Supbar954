@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.58.2] - 2026-12-04
+
 ### Changed (2026-12-04)
 - Working is written with signs as by hand: "+ -a" shows as "- a", a double minus gets brackets, 4 - (-2), and a hyperbola's asymptotes read y + 1 rather than y - -1.
 
