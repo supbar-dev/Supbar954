@@ -183,6 +183,64 @@ async function cxDeMoivre(v, mode) {
 }
 
 // ---- square root of a complex number ------------------------------------------------------------------------------------------
+/** the working from x² − y² = a, 2xy = b to the values of x and y */
+async function cxSqrtSolve(steps, a, b, values, valuesText) {
+  const al = (rows) => `${BS}begin{aligned}${rows.join(` ${BS}${BS} `)}${BS}end{aligned}`;
+  const aT = await texOf(a);
+  if (isZ(b)) {
+    const positive = Number.parseFloat(await giac(`evalf(${a})`)) > 0;
+    const m = await norm(`-(${a})`);
+    const rows = isZ(a)
+      ? [`x^{2} - y^{2} = 0,${BS}; 2xy = 0 &${BS}Rightarrow x = 0,${BS}; y = 0`]
+      : [`x = 0: &${BS}quad -y^{2} = ${aT} ${BS}Rightarrow y^{2} = ${await texOf(m)}${positive ? `${BS}quad ${text('(no real y)')}` : ''}`,
+        `y = 0: &${BS}quad x^{2} = ${aT}${positive ? '' : `${BS}quad ${text('(no real x)')}`}`];
+    steps.push({ title: 'Solve the two equations', link: 'One of x, y must be zero', note: '2xy = 0, so x = 0 or y = 0. Try each in x² − y². Remember that x and y are real.', blocks: [`2xy = 0 ${BS}Rightarrow x = 0 ${text(' or ')} y = 0`, al(rows), values], text: valuesText });
+    return;
+  }
+  const h = await norm(`(${b})/2`), c = await norm(`(${b})^2/4`);
+  const cT = await texOf(c);
+  // k over x or x²; a fraction k = p/q is written p/(qx), never as a fraction inside a fraction
+  const over = async (k, power) => {
+    const m = k.match(/^(-?)(\d+)\/(\d+)$/);
+    if (!m) return texOf(`(${k})/${power === 2 ? 'x^2' : 'x'}`);
+    return `${m[1]}${BS}frac{${m[2]}}{${m[3]}x${power === 2 ? '^{2}' : ''}}`;
+  };
+  const hx = await over(h, 1), cx2 = await over(c, 2);
+  // x⁴ − a x² − c = 0, written term by term so the order stays as on the board
+  let mid = '';
+  if (!isZ(a)) {
+    const minus = await norm(`-(${a})`);
+    const neg = minus.startsWith('-');
+    const size = neg ? a : minus;
+    const sizeT = size === '1' ? '' : /.[+-]/.test(size) ? `${BS}left(${await texOf(size)}${BS}right)` : await texOf(size);
+    mid = ` ${neg ? '-' : '+'} ${sizeT}x^{2}`;
+  }
+  const quartic = `x^{4}${mid} - ${cT} = 0`;
+  steps.push({
+    title: 'Make y the subject and substitute', link: 'Use the second equation in the first', note: 'x cannot be 0 here, because 2xy is not 0. Multiply through by x² to clear the fraction.',
+    blocks: [`2xy = ${await texOf(b)} ${BS}Rightarrow y = ${hx}`, al([`x^{2} - ${BS}left(${hx}${BS}right)^{2} &= ${aT}`, `x^{2} - ${cx2} &= ${aT}`, quartic.replace(' = 0', ' &= 0')])], text: `y=${h}/x`,
+  });
+  const r = await norm(`sqrt((${a})^2+(${b})^2)`);
+  const u1 = await norm(`((${a})+(${r}))/2`), u2 = await norm(`((${a})-(${r}))/2`);
+  const plain = (t) => /^-?\d+(\/\d+)?$/.test(t);
+  const nice = plain(u1) && plain(u2);
+  const rT = await texOf(r), x1 = await texOf(await norm(`sqrt(${u1})`));
+  // surds are written as on the board: (a + √…)/2, never as −(√2) + 1 over 2
+  const half = (sign) => `${BS}frac{${isZ(a) ? (sign === '-' ? '-' : '') : `${aT} ${sign} `}${rT}}{2}`;
+  const bracket = (t, tex) => (/^\d+$/.test(t) ? tex : `${BS}left(${tex}${BS}right)`);
+  const solving = nice
+    ? `(x^{2} - ${await texOf(u1)})(x^{2} + ${await texOf(await norm(`-(${u2})`))}) = 0`
+    : `x^{2} = ${BS}frac{${isZ(a) ? '' : `${aT} `}${BS}pm ${BS}sqrt{${bracket(a, aT)}^{2} + 4${BS}left(${cT}${BS}right)}}{2}`;
+  const two = nice
+    ? `x^{2} = ${await texOf(u1)} ${BS}quad ${text('or')} ${BS}quad x^{2} = ${await texOf(u2)}`
+    : `x^{2} = ${half('+')} ${BS}quad ${text('or')} ${BS}quad x^{2} = ${half('-')}`;
+  steps.push({
+    title: 'Solve the quadratic in x²', link: 'It is a quadratic in x²', note: 'x is real, so x² cannot be negative: reject the negative value.',
+    blocks: [solving, `${two} ${BS};${text('(rejected)')}`, nice ? `x = ${BS}pm ${x1}` : `x = ${BS}pm ${BS}sqrt{${half('+')}}`], text: `x^2=${u1}`,
+  });
+  steps.push({ title: 'Find y for each x', link: 'Back to y', note: 'Each value of x has its own y, so the signs go together.', blocks: [`y = ${hx}`, values], text: valuesText });
+}
+
 async function cxSqrt(v) {
   const z = await norm(`expand(${E(v.z)})`);
   const [a, b] = await reim(z);
@@ -195,8 +253,8 @@ async function cxSqrt(v) {
   const pairs = [];
   for (const s of sol) { const parts = splitTop(s.replace(/^list/, '').replace(/^\[|\]$/g, '')); if (parts.length === 2) { const [x, y] = await Promise.all(parts.map((q) => norm(q.trim()))); if (!/(^|[^A-Za-z_])i([^A-Za-z_]|$)/.test(x + y)) pairs.push([x, y]); } }
   if (!pairs.length) throw new Error('Could not find the square root.');
-  steps.push({ title: 'Solve the two equations', note: 'x and y must be real. Eliminate y with y = b/(2x), or solve for x² as a quadratic.', blocks: [`${pairs.map(([x, y]) => `x = ${''}${'__'}`).join('')}`], text: pairs.map(([x, y]) => `(${x}, ${y})`).join(' or ') });
-  steps[steps.length - 1].blocks = [lines(await Promise.all(pairs.map(async ([x, y]) => `x &= ${await texOf(x)},${BS}quad y = ${await texOf(y)}`)))];
+  const values = lines(await Promise.all(pairs.map(async ([x, y]) => `x &= ${await texOf(x)},${BS}quad y = ${await texOf(y)}`)));
+  await cxSqrtSolve(steps, a, b, values, pairs.map(([x, y]) => `(${x}, ${y})`).join(' or '));
   const roots = await Promise.all(pairs.map(async ([x, y]) => abi(x, y)));
   steps.push({ title: 'The two square roots', note: 'A non-zero complex number has two square roots, one the negative of the other.', blocks: [`${BS}sqrt{${await abi(a, b)}} = ${roots.map((r) => color(GREEN, r)).join(` ${BS}quad ${text('or')} ${BS}quad `)}`], text: pairs.map(([x, y]) => `${x}+(${y})i`).join(' or ') });
   const chk = await norm(`normal(expand((${pairs[0][0]}+i*(${pairs[0][1]}))^2)-(${z}))`);
