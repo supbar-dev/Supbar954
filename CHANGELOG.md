@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-04
+
 ### Fixed (2026-12-04)
 - With the app in Deg, the decimal value of arg z was wrong for non-standard angles (for example -3 - 4i).
 
