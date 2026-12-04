@@ -16,12 +16,15 @@ import { breakTex } from './breaktex.js';
 import { latexToGiac } from './latex.js';
 import { asciiFix, watchExp } from './asciifix.js';
 import { noDot } from './nodot.js';
+import { tidySigns } from './signs.js';
 import { radiansUsed } from './wiz/common.js';
 import { isUserFunction } from './engine.js';
 import { guardMathfield } from './touch.js';
 import { splitTop } from './wiz/common.js';
 
 const BS = String.fromCharCode(92);
+// how a line of working is written on screen (what the teacher typed, on the question sheet, is left as typed)
+const shownTex = (t) => noDot(tidySigns(t));
 
 export function createStepWiz(box, { onClose = () => {}, dock = null, docked = () => false, onStage = () => {}, zoom = () => {} }) {
   let stage = null;               // 'entry' | 'steps'
@@ -344,7 +347,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   // a formula too wide for its box is first broken over several lines; only what is still too wide is made smaller
   const fitWidth = (d, tex) => {
     let seen = 0, broken = false;
-    const put = (t) => katex.render(noDot(t), d, { throwOnError: true, displayMode: true });
+    const put = (t) => katex.render(shownTex(t), d, { throwOnError: true, displayMode: true });
     new ResizeObserver(() => {
       if (!d.clientWidth || d.clientWidth === seen) return;
       seen = d.clientWidth;
@@ -365,7 +368,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   const renderBlocks = (st, into) => {
     for (const b of st.blocks) {
       const d = el('div', 'rmat adjblock');
-      try { katex.render(noDot(b), d, { throwOnError: true, displayMode: true }); } catch { d.textContent = b; }
+      try { katex.render(shownTex(b), d, { throwOnError: true, displayMode: true }); } catch { d.textContent = b; }
       into.append(d);
       fitWidth(d, b);
     }
@@ -394,7 +397,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       const from = el('div', 'adjfrom');
       from.append(el('div', 'adjfromlab', 'From the previous step'));
       const d = el('div', 'rmat adjblock');
-      try { katex.render(noDot(pv.blocks[pv.blocks.length - 1]), d, { throwOnError: true, displayMode: true }); } catch { d.textContent = pv.blocks[pv.blocks.length - 1]; }
+      try { katex.render(shownTex(pv.blocks[pv.blocks.length - 1]), d, { throwOnError: true, displayMode: true }); } catch { d.textContent = pv.blocks[pv.blocks.length - 1]; }
       from.append(d);
       fitWidth(d, pv.blocks[pv.blocks.length - 1]);
       if (cs.conn) from.append(el('div', 'pconn', `↓  ${cs.conn}`));
@@ -460,7 +463,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       const g = el('div', 'pgoal');
       g.append(el('span', 'pgoallab', 'Goal'));
       const d = el('span', 'pgoaltex');
-      try { katex.render(noDot(goal), d, { throwOnError: true, displayMode: false }); } catch { d.textContent = goal; }
+      try { katex.render(shownTex(goal), d, { throwOnError: true, displayMode: false }); } catch { d.textContent = goal; }
       g.append(d); body.append(g);
     }
     const lg = legendEl();

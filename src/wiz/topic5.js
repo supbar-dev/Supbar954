@@ -89,12 +89,13 @@ async function conic(v) {
     const a2 = horiz ? Ax : By, b2 = await norm(`-(${horiz ? By : Ax})`);
     const a = await norm(`sqrt(${a2})`), b = await norm(`sqrt(${b2})`), c = await norm(`sqrt((${a2})+(${b2}))`), ecc = await norm(`(${c})/(${a})`);
     const sgn = async (q) => ((await norm(`-(${q})`)).startsWith('-') ? '-' : '+');
+    const off = async (v, q) => (q === '0' ? v : `${v} ${await sgn(q)} ${await texOf(await norm(`abs(${q})`))}`);   // y + 1, not y - -1
     const first = horiz ? `(x ${await sgn(h)} ${await texOf(await norm(`abs(${h})`))})^{2}` : `(y ${await sgn(k)} ${await texOf(await norm(`abs(${k})`))})^{2}`;
     const second = horiz ? `(y ${await sgn(k)} ${await texOf(await norm(`abs(${k})`))})^{2}` : `(x ${await sgn(h)} ${await texOf(await norm(`abs(${h})`))})^{2}`;
     blocksStd = [`${BS}frac{${first}}{${await texOf(a2)}} - ${BS}frac{${second}}{${await texOf(b2)}} = 1`.replace(/\((x|y) \+ 0\)/g, '$1')];
     const foci = horiz ? [[await norm(`(${h})-(${c})`), k], [await norm(`(${h})+(${c})`), k]] : [[h, await norm(`(${k})-(${c})`)], [h, await norm(`(${k})+(${c})`)]];
     const slope = horiz ? await norm(`(${b})/(${a})`) : await norm(`(${a})/(${b})`);
-    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}+b^{2}} = ${await texOf(c)}`, `${BS}text{transverse axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } (${await texOf(foci[0][0])}, ${await texOf(foci[0][1])}) ${BS}text{ and } (${await texOf(foci[1][0])}, ${await texOf(foci[1][1])})`, `e = ${BS}frac{c}{a} = ${await texOf(ecc)}`, `${BS}text{asymptotes: } y - ${kT} = ${BS}pm ${await texOf(slope)}(x - ${hT})`];
+    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}+b^{2}} = ${await texOf(c)}`, `${BS}text{transverse axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } (${await texOf(foci[0][0])}, ${await texOf(foci[0][1])}) ${BS}text{ and } (${await texOf(foci[1][0])}, ${await texOf(foci[1][1])})`, `e = ${BS}frac{c}{a} = ${await texOf(ecc)}`, `${BS}text{asymptotes: } ${await off('y', k)} = ${BS}pm ${slope === '1' ? '' : await texOf(slope)}${h === '0' ? 'x' : `(${await off('x', h)})`}`];
     const [hn, kn, an, bn, sn] = await Promise.all([num(h), num(k), num(a), num(b), num(slope)]);
     const L = Math.max(an, bn) * 4;
     for (const sg of [1, -1]) {

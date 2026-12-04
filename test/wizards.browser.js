@@ -1,6 +1,7 @@
 // Runs every registered wizard test case: the wizard must build, every step needs a title and LaTeX blocks
 // that KaTeX accepts. Open http://localhost:5173/wizards.html (add ?only=prefix to run a subset).
 import katex from 'katex';
+import { tidySigns } from '../src/signs.js';
 import { initEngine } from '../src/engine.js';
 import { STEP_WIZARDS, ALL_TESTS } from '../src/stepwizards.js';
 import { PAINT, paintSteps } from '../src/wiz/paint.js';
@@ -20,7 +21,7 @@ for (const [id, v, note] of ALL_TESTS) {
     if (!steps.length) throw new Error('no steps');
     for (const [i, s] of steps.entries()) {
       if (!s.title) throw new Error(`step ${i + 1} has no title`);
-      for (const b of s.blocks || []) { try { katex.renderToString(b, { throwOnError: true }); } catch (e) { throw new Error(`step ${i + 1} (${s.title}) LaTeX: ${String(e.message).slice(0, 90)} :: ${b.slice(0, 80)}`); } }
+      for (const b of s.blocks || []) { try { katex.renderToString(b, { throwOnError: true }); katex.renderToString(tidySigns(b), { throwOnError: true }); } catch (e) { throw new Error(`step ${i + 1} (${s.title}) LaTeX: ${String(e.message).slice(0, 90)} :: ${b.slice(0, 80)}`); } }
     }
     const last = steps[steps.length - 1];
     out.push(`ok   ${tag} -> ${steps.length} steps | ${String(steps[steps.length - 2 < 0 ? 0 : steps.length - 2].text).slice(0, 70)} | ${String(last.text).slice(0, 50)}${note ? '  [' + note + ']' : ''}`);
