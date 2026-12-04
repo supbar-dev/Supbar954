@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.60.2] - 2026-12-04
+
 ### Fixed (2026-12-04)
 - Square roots of a complex number: (x + iy)² is now expanded on its own step before the real and imaginary parts are compared.
 
