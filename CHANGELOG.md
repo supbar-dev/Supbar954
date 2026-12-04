@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-04
+
 ### Fixed (2026-12-04)
 - Diagrams with equal scales (Argand diagrams, conics) no longer cut off the top and bottom on a wide screen: in the roots example only one of the three roots could be seen.
 
