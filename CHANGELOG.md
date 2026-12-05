@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- A proper home screen icon on iPad and other tablets.
+
 ## [0.65.0] - 2026-12-05
 
 ### Added (Topic 2 question types)
