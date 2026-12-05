@@ -1043,3 +1043,4 @@ body.wiz-dock #wizdock div.wsb{cursor:default;flex:none}
 #rowops .wpair>.wfield{flex:0 0 auto}
 #rowops .opsbody .rback{width:auto;font-size:15px}
 #rowops .opsbody .rmat.rsolve{font-size:1.1em}
+#update[hidden]{display:none}

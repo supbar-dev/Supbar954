@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
   worker: { format: 'es' },
   plugins: mode === 'desktop' ? [] : [
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',   // the new version waits for the Update button in the top bar (src/update.js)
       manifest: {
         name: 'Supbar954',
         short_name: 'Supbar954',

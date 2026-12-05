@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- An Update button appears in the top bar when a new version is ready (installed copies on iPad and phone).
+
 ## [0.67.0] - 2026-12-05
 
 ### Fixed (limits)
