@@ -1,6 +1,6 @@
 // Topic 2.1 Sequences: use an explicit formula and a recursive formula; find the limit of a convergent sequence.
 // Each wizard answers the question asked: terms, u_(n+1), a limit, or showing that a formula fits a recursive rule.
-import { BS, GREEN, color, text, E, giac, norm, texOf, numOf, expr, opt, sel, lines, joinTerms, isZ, inRadians, sf4, approx4, splitTop } from './common.js';
+import { BS, GREEN, color, text, E, giac, norm, texOf, numOf, expr, opt, sel, lines, joinTerms, wrap, isZ, inRadians, sf4, approx4, splitTop } from './common.js';
 import { giacToLatex, parseGiac, printGiac } from '../giactex.js';
 
 const ARROW = `${BS}to`, INF = `${BS}infty`;
@@ -358,6 +358,145 @@ async function recursiveLimit(f, terms, steps) {
   });
 }
 
+// ---- the sum S_n is given: find u_n, then show what was asked ------------------------------------------
+async function fromSum(v) {
+  const s = E(v.s).replace(/\s/g, '').replace(/^S(_?\{?\(?n\)?\}?)?=/, '');
+  if (!uses(s, 'n')) throw new Error('Type the formula for S_n in n, for example 3n^2 + 2n.');
+  const task = v.task || 'un';
+  const sT = await typedTex(s);
+  const prev = put(s, 'n', 'n-1');
+  const steps = [{ title: 'The sum of the first n terms', blocks: [`S_n = ${sT}`], text: `S_n=${s}` }];
+  const at = async (g, n) => norm(`subst(${g},n=${n})`);
+
+  const terms = [];
+  for (let n = 1; n <= 6; n++) terms.push(await norm(`(${await at(s, n)})-(${n === 1 ? '0' : await at(s, n - 1)})`));
+  const nums = await Promise.all(terms.map(numOf));
+  if (nums.some((x) => !real(x))) throw new Error('S_n has no real value for some n.');
+  // a geometric pattern from the second term on (S_n = A + B r^n)
+  const geometric = nums.slice(1).every((x) => x !== 0) && nums.slice(2).every((x, i) => same(x / nums[i + 1], nums[2] / nums[1]));
+  const arithmetic = nums.slice(2).every((x, i) => same(x - nums[i + 1], nums[2] - nums[1]));
+
+  let un, shownUn, nextTex;
+  const lead = [`u_n = S_n - S_{n-1}`, `u_n = ${BS}left(${sT}${BS}right) - ${BS}left(${giacToLatex(prev)}${BS}right)`];
+  const bases = geometricBases(parseGiac(s));
+  if (bases.length && geometric) {
+    const r = await norm(`(${terms[2]})/(${terms[1]})`);
+    const k = await norm(`(${terms[1]})/(${r})^2`);
+    const rT = await texOf(r);
+    const power = /^\d+$/.test(r) ? `${rT}^{n}` : `${BS}left(${rT}${BS}right)^{n}`;
+    shownUn = k === '1' ? power : `${await texOf(k)}${BS}left(${rT}${BS}right)^{n}`;
+    un = `(${k})*(${r})^n`;
+    nextTex = shownUn.replace(/\^\{n\}$/, '^{n+1}');
+    // S_n = A + B r^n, so u_n = B r^n - B r^(n-1) = r^n (B - B/r)
+    const B = await norm(`(${terms[1]})/((${r})^2-(${r}))`);
+    const back = await norm(`-(${B})/(${r})`);
+    const common = `u_n = ${power}${BS}left(${joinTerms([await texOf(B), await texOf(back)])}${BS}right)`;
+    steps.push({ title: 'Subtract: uₙ = Sₙ − Sₙ₋₁', note: `Take out the common power.`, blocks: [...lead, common, `u_n = ${color(GREEN, shownUn)}`], text: `u_n=${un}` });
+  } else {
+    un = await norm(`expand(simplify((${s})-(${prev})))`);
+    shownUn = await texOf(un);
+    const expanded = await norm(`expand(${prev})`);
+    const middle = bases.length ? [] : [`u_n = ${BS}left(${sT}${BS}right) - ${BS}left(${await texOf(expanded)}${BS}right)`];
+    steps.push({ title: 'Subtract: uₙ = Sₙ − Sₙ₋₁', blocks: [...lead, ...middle, `u_n = ${color(GREEN, shownUn)}`], text: `u_n=${un}` });
+  }
+
+  const u1 = terms[0];
+  const fits = same(await numOf(await at(un, 1)), nums[0]);
+  steps.push({
+    title: 'The first term', note: 'u₁ = S₁, because there is no S₀.',
+    blocks: [`u_1 = S_1 = ${await texOf(u1)}`, fits ? text('The formula also gives u₁, so it holds for n ≥ 1.') : `${text('The formula gives ')}${await texOf(await at(un, 1))}${text(', so it holds only for n ≥ 2.')}`], text: `u_1=${u1}`,
+  });
+  if (task === 'un') return steps;
+
+  const unT = nextTex ? shownUn : giacToLatex(un);
+  const nextT = nextTex || giacToLatex(put(un, 'n', 'n+1'));
+  if (task === 'ap' || task === 'inc') {
+    const d = await norm(`simplify((${put(un, 'n', 'n+1')})-(${un}))`);
+    const dT = await texOf(d);
+    const work = [`u_{n+1} - u_n = ${BS}left(${nextT}${BS}right) - ${BS}left(${unT}${BS}right)`, `u_{n+1} - u_n = ${color(GREEN, dT)}`];
+    if (task === 'ap') {
+      const yes = fits && arithmetic && !uses(d, 'n');
+      steps.push({ title: yes ? 'The difference is constant' : 'Not an arithmetic progression', blocks: [...work, text(yes ? 'This does not depend on n, so the sequence is an arithmetic progression.' : 'The difference between consecutive terms is not the same for all n ≥ 1.')], text: yes ? `AP d=${d}` : 'not AP' });
+    } else {
+      const diffs = [];
+      for (let n = 1; n <= 20; n++) diffs.push((await numOf(await at(un, n + 1))) - (await numOf(await at(un, n))));
+      const up = diffs.every((x) => x > 0), down = diffs.every((x) => x < 0);
+      const verdict = up ? 'u₍ₙ₊₁₎ − uₙ > 0, so the sequence is increasing.' : down ? 'u₍ₙ₊₁₎ − uₙ < 0, so the sequence is decreasing.' : 'The difference changes sign or is zero: the sequence is neither increasing nor decreasing.';
+      steps.push({ title: 'The sign of the difference', blocks: [...work, text(verdict)], text: up ? 'increasing' : down ? 'decreasing' : 'neither' });
+    }
+    return steps;
+  }
+
+  const yes = fits && geometric;
+  if (!yes) {
+    steps.push({ title: 'Not a geometric progression', blocks: [text('The ratio of consecutive terms is not the same for all n ≥ 1.')], text: 'not GP' });
+    return steps;
+  }
+  const r = await norm(`(${terms[2]})/(${terms[1]})`);
+  const rT = await texOf(r);
+  steps.push({ title: 'The ratio is constant', blocks: [`${BS}frac{u_{n+1}}{u_n} = ${BS}frac{${nextT}}{${unT}}`, `${BS}frac{u_{n+1}}{u_n} = ${color(GREEN, rT)}`, text('This does not depend on n, so the sequence is a geometric progression.')], text: `GP r=${r}` });
+  if (task !== 'inf') return steps;
+  const absr = Math.abs(await numOf(r));
+  if (absr >= 1) {
+    steps.push({ title: 'The sum to infinity', blocks: [`|r| = ${await texOf(await norm(`abs(${r})`))} ${BS}ge 1`, text('The series does not converge, so there is no sum to infinity.')], text: 'diverges' });
+    return steps;
+  }
+  const sum = await norm(`(${u1})/(1-(${r}))`);
+  steps.push({ title: 'The sum to infinity', note: 'The series converges because |r| < 1.', blocks: [`|r| = ${await texOf(await norm(`abs(${r})`))} < 1`, `S_{${INF}} = ${BS}frac{u_1}{1-r} = ${BS}frac{${await texOf(u1)}}{1 - ${wrap(rT)}} = ${color(GREEN, await texOf(sum))}`], text: `S∞=${sum}` });
+  return steps;
+}
+
+// ---- show that an explicit formula satisfies a recurrence relation ---------------------------------------
+async function satisfies(v) {
+  const g = E(v.g).replace(/\s/g, '').replace(/^u(_?\{?\(?n\)?\}?)?=/, '');
+  if (!uses(g, 'n')) throw new Error('Type the explicit formula in n, for example 3^n - 1.');
+  const f = readRule(v);
+  if (!uses(f, 'u')) throw new Error('The recurrence relation should use u (the term u_n).');
+  if (uses(f, 'v')) throw new Error('Use a relation with one term before it (u), and n if needed.');
+  const gT = await typedTex(g);
+  const steps = [{ title: 'What is to be shown', blocks: [`u_n = ${gT}`, `u_{n+1} = ${withSub(f, [['u', 'UONE', 'u_{n}']])}`], text: `u_n=${g}; u_(n+1)=${f}` }];
+  const left = put(g, 'n', 'n+1');
+  steps.push({ title: 'Left side: replace n by n + 1', blocks: [`u_{n+1} = ${giacToLatex(left)}`], text: 'u_(n+1)' });
+  const inserted = put(f, 'u', g);
+  const middle = await norm(`expand(${inserted})`);
+  steps.push({ title: 'Right side: put in uₙ', blocks: [`${text('RHS')} = ${withSub(f, [['u', 'UONE', 'u_{n}']])}`, `${text('RHS')} = ${giacToLatex(inserted)}`, `${text('RHS')} = ${await texOf(middle)}`], text: 'RHS' });
+  let equal = (await norm(`simplify((${inserted})-(${left}))`)) === '0';
+  if (!equal) {
+    const pairs = await Promise.all([1, 2, 3, 4, 5].map(async (n) => [await numOf(await norm(`subst(${inserted},n=${n})`)), await numOf(await norm(`subst(${left},n=${n})`))]));
+    equal = pairs.every(([a, b]) => real(a) && same(a, b));
+  }
+  steps.push(equal
+    ? { title: 'The two sides are equal', blocks: [`${text('RHS')} = ${color(GREEN, giacToLatex(left))} = u_{n+1}`, text('So the sequence satisfies the recurrence relation.')], text: 'shown' }
+    : { title: 'The relation is not satisfied', blocks: [`${text('RHS')} ${BS}neq u_{n+1}`], text: 'not satisfied' });
+  return steps;
+}
+
+// ---- (1 + ax)^p from the first terms of its expansion -------------------------------------------------------
+async function findAP(v) {
+  const read = async (s, name) => {
+    if (!String(s ?? '').trim()) throw new Error(`Type the coefficient of ${name}.`);
+    const g = await norm(E(s));
+    if (!real(await numOf(g))) throw new Error(`The coefficient of ${name} should be a number.`);
+    return g;
+  };
+  const b = await read(v.b, 'x'), c = await read(v.c, 'x²');
+  if (isZ(b)) throw new Error('The coefficient of x must not be 0.');
+  const [bT, cT] = [await texOf(b), await texOf(c)];
+  const a = await norm(`(${b})-2*(${c})/(${b})`);
+  if (isZ(a)) throw new Error('These coefficients give a = 0, so there is no expansion of the form (1 + ax)^p.');
+  const p = await norm(`(${b})/(${a})`);
+  const [aT, pT] = [await texOf(a), await texOf(p)];
+  const two = await norm(`2*(${c})`), twoT = await texOf(two);
+  const bx = joinTerms(['1', `${b === '1' ? '' : b === '-1' ? '-' : wrap(bT)}x`, ...(isZ(c) ? [] : [`${c === '1' ? '' : c === '-1' ? '-' : cT}x^{2}`])]);
+  return [
+    { title: 'The binomial series of (1 + ax)ᵖ', blocks: [`(1+ax)^{p} = 1 + p(ax) + ${BS}frac{p(p-1)}{2!}(ax)^{2} + ${BS}cdots`, `${text('given: ')}${bx} + ${BS}cdots`], text: 'series' },
+    { title: 'Compare the coefficients', blocks: [`x: ${BS}quad pa = ${bT} ${BS}quad (1)`, `x^{2}: ${BS}quad ${BS}frac{p(p-1)}{2}a^{2} = ${cT} ${BS}quad (2)`], text: `pa=${b}; p(p-1)a^2/2=${c}` },
+    { title: 'Rewrite (2) with pa', blocks: [`pa(pa - a) = ${twoT}`], text: `pa(pa-a)=${two}` },
+    { title: 'Substitute (1) to find a', blocks: [`${wrap(bT)}(${bT} - a) = ${twoT}`, `a = ${bT} - ${BS}frac{${twoT}}{${bT}} = ${color(GREEN, aT)}`], text: `a=${a}` },
+    { title: 'Find p', blocks: [`p = ${BS}frac{${bT}}{a} = ${color(GREEN, pT)}`], text: `p=${p}` },
+  ];
+}
+
 const run = (fn) => (v) => inRadians(() => fn(v));
 export const SPECS = {
   seqexp: {
@@ -381,10 +520,33 @@ export const SPECS = {
     example: { f: '3*u+4', u1: '1', g: 'a+b*3^(n-1)' },
     build: run(proof),
   },
+  seqsum: {
+    title: 'Sₙ is given: find uₙ  (AP or GP)',
+    intro: 'From the sum of the first n terms, find uₙ; then show it is arithmetic, geometric or increasing, or find the sum to infinity.',
+    fields: [expr('s', 'Sₙ =', '3n^2+2n', 'a formula in n'), sel('task', 'Then', [['un', 'nothing more'], ['ap', 'show it is an AP'], ['gp', 'show it is a GP'], ['inf', 'show it is a GP, sum to infinity'], ['inc', 'show whether it is increasing']], 'un')],
+    example: { s: '3*n^2+2*n', task: 'ap' },
+    build: run(fromSum),
+  },
+  seqshow: {
+    title: 'Show that uₙ satisfies a recurrence relation',
+    intro: 'Given an explicit formula, show that the sequence satisfies the recurrence relation.',
+    fields: [expr('g', 'Explicit formula  uₙ =', '3^n-1'), expr('f', 'Show that uₙ₊₁ =', '3u+2', 'u = uₙ; n may be used')],
+    example: { g: '3^n-1', f: '3*u+2' },
+    build: run(satisfies),
+  },
+  binomfind: {
+    title: 'Find a and p in (1 + ax)ᵖ',
+    intro: 'The expansion of (1 + ax)ᵖ begins 1 + bx + cx² + …; find a and p.',
+    fields: [expr('b', 'Coefficient of x', '2'), expr('c', 'Coefficient of x²', '-2')],
+    example: { b: '2', c: '-2' },
+    build: run(findAP),
+  },
 };
 
 export const TESTS = [
   ['seqexp', { task: 'terms', f: '4^n+3*n-2', r: '5' }], ['seqexp', { task: 'next', f: 'n^2+4*n', r: '' }], ['seqexp', { task: 'limit', f: '(2*n+1)/(n+3)', r: '' }], ['seqexp', { task: 'limit', f: '5-(1/3)^n', r: '' }],
   ['seqrec', { task: 'terms', f: '3*u+1', u1: '2', u2: '', k: '5' }], ['seqrec', { task: 'terms', f: 'u+v', u1: '1', u2: '1', k: '8' }], ['seqrec', { task: 'limit', f: '(u+3)/2', u1: '1', u2: '', k: '' }], ['seqrec', { task: 'limit', f: 'sqrt(u+6)', u1: '1', u2: '', k: '' }],
   ['seqproof', { f: '3*u+4', u1: '1', g: 'a+b*3^(n-1)' }], ['seqproof', { f: '3*u+2', u1: '2', g: '3^n-1' }], ['seqproof', { f: 'u+4*n', u1: '3', g: 'a*n^2+b*n+c' }],
+  ['seqsum', { s: '3*n^2+2*n', task: 'ap' }], ['seqsum', { s: '1-5^(-n)', task: 'inf' }], ['seqsum', { s: 'n^2+4*n', task: 'inc' }], ['seqsum', { s: '2*(3^n-1)', task: 'gp' }], ['seqsum', { s: 'n^2+1', task: 'ap' }],
+  ['seqshow', { g: '3^n-1', f: '3*u+2' }], ['seqshow', { g: 'n^2+n', f: 'u+2*n+2' }], ['binomfind', { b: '2', c: '-2' }], ['binomfind', { b: '-3', c: '27/2' }],
 ];

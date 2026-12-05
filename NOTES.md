@@ -2,7 +2,17 @@
 
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-04. **Start with the section 'HANDOVER: start here' just below.**
 
-## HANDOVER: start here (2026-12-04, late: equations by type and sequences)
+## HANDOVER: start here (2026-12-05: Topic 2 against the class work)
+
+**Done.** Topic 2 examples replaced to match the syllabus and classroom question types (966d69f). Five question types added: `seqsum`, `seqshow`, `binomfind` (in `wiz/sequences.js`), "Hence" in `binomialint`, root estimate (box `est`) in `autoseries`. Last runs: `/wizards.html` 491 ok, 0 failed; `/tests.html` all passed; all examples 1001 run, the 2 cube-root failures then fixed and rerun. Committed locally, **not pushed**.
+
+**Open (waiting for the user).**
+- No AP/GP word question was found in the notes or papers: ask for samples.
+- The limit-of-a-sequence tasks remain in `seqexp` / `seqrec` although plan 2.1 does not list them (no examples use them).
+- `autoseries` still offers the integral and limit boxes (Term 2 work) and its first two steps are worded for Maclaurin series.
+- The six example boxes the runner reports as read differently (partial #4/#10, limit #6, deadvice #2-4) are in other topics, not investigated here.
+
+## Earlier handover (2026-12-04, late: equations by type and sequences)
 
 **State.** Everything is under `## [Unreleased]` in CHANGELOG.md (version still 0.64.0); committed and pushed; nothing deployed. **The repository is PUBLIC**: keep personal data, student data and exam material out of it (this includes wizard examples: use our own numbers), and ask before pushing. Older sections below that say "private" are history. Last runs: `/wizards.html` 482 ok, 0 failed; `/tests.html` all passed. The `.exe` has not been rebuilt since the binomial fix: build only when the user says "build". While testing, run the dev server.
 

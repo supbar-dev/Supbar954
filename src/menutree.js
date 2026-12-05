@@ -34,10 +34,10 @@ const stpmCalc = [
       H('Functions'), W('Composite functions  f∘g', 'composite'), W('Inverse function  f⁻¹', 'inverse'),
     ]),
     M('2  Sequences & Series', [
-      H('Sequences'), W('Explicit formula  uₙ = f(n)', 'seqexp'), W('Recursive formula  uₙ₊₁ = f(uₙ)', 'seqrec'), W('Explicit from recursive  (induction)', 'seqproof'),
-      H('Progressions'), W('Arithmetic progression', 'ap'), W('Geometric progression', 'gp'), W('Find a and d (or r) from two terms', 'twoterms'),
+      H('Sequences'), W('Explicit formula  uₙ = f(n)', 'seqexp'), W('Recursive formula  uₙ₊₁ = f(uₙ)', 'seqrec'), W('Explicit from recursive  (induction)', 'seqproof'), W('Show uₙ satisfies a recurrence', 'seqshow'),
+      H('Progressions'), W('Arithmetic progression', 'ap'), W('Geometric progression', 'gp'), W('Find a and d (or r) from two terms', 'twoterms'), W('Sₙ given: uₙ, AP or GP', 'seqsum'),
       H('Series'), W('Proof by mathematical induction', 'induction'),
-      H('Binomial expansion'), W('(a + b)ⁿ  for whole n', 'binomialint'), W('Binomial series  (a + bx)ⁿ', 'binomialseries'), W('Series of a quotient or product  (binomial)', 'autoseries'),
+      H('Binomial expansion'), W('(a + b)ⁿ  for whole n', 'binomialint'), W('Binomial series  (a + bx)ⁿ', 'binomialseries'), W('Series of a quotient or product  (binomial)', 'autoseries'), W('Find a and p in (1 + ax)ᵖ', 'binomfind'),
     ]),
     M('3  Matrices', [
       H('Determinant & inverse'),

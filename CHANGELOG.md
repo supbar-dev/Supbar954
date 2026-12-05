@@ -8,6 +8,16 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (Topic 2 question types)
+- Sₙ given: find uₙ, then show an AP or GP, whether it is increasing, or find the sum to infinity.
+- Show that an explicit formula satisfies a recurrence relation.
+- Find a and p from the first terms of (1 + ax)ᵖ.
+- (a + b)ⁿ: "Hence" evaluate (a + b)ⁿ ± (a − b)ⁿ at a given x.
+- Quotient or product series: estimate a root, showing how the chosen x leads to it.
+
+### Fixed (series check)
+- Cube roots no longer give a false "the check did not agree"; the example runner now notices that message.
+
 ### Changed (Topic 2 examples)
 - The numbered examples of the sequence, progression, induction and binomial wizards now follow the syllabus and classroom question types: no limits of sequences, no divisibility proofs, no Maclaurin-type functions under binomial series.
 

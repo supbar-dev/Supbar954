@@ -2,7 +2,7 @@
 // The idea taught: every function is made of a few standard series (e^u, sin u, cos u, ln(1 + u), (1 + u)^n) with u replaced by an expression in x;
 // each factor is expanded only as far as the power of x that is asked for; the factors are combined; then the series is used (a value, an integral, a limit).
 import { BS, GREEN, color, text, wrap, isZ, E, giac, norm, texOf, lines, inRadians, numOf, expr, sel, opt } from './common.js';
-import { parseGiac, printGiac } from '../giactex.js';
+import { giacToLatex, parseGiac, printGiac } from '../giactex.js';
 
 const FACT = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
 const hasX = (t) => /(^|[^A-Za-z_])x([^A-Za-z_]|$)/.test(t);
@@ -362,15 +362,18 @@ export async function autoSeries(v) {
     if (lim.length) {
       steps.push({
         title: 'Where is the series valid?', link: 'A standard series for ln(1 + u) or (1 + u)ⁿ works only for |u| < 1.',
-        note: 'e^u, sin u and cos u work for every u.', blocks: lim, text: 'validity',
+        note: used.some((u) => ['exp', 'sin', 'cos'].includes(u.key)) ? 'e^u, sin u and cos u work for every u.' : undefined, blocks: lim, text: 'validity',
       });
     }
 
     // 5. check against Giac's own series
     let ok = true;
     for (let k = 0; k <= N && ok; k++) {
-      const want = await norm(`subst(diff(${f},x,${k}),x=0)/${FACT(k)}`);
-      if (bad(want) || (await norm(`normal((${want})-(${res[k]}))`)) !== '0') ok = false;
+      const want = await norm(`subst(diff(${rawF},x,${k}),x=0)/${FACT(k)}`);
+      if (!bad(want) && (await norm(`normal((${want})-(${res[k]}))`)) === '0') continue;
+      // roots such as 1^(1/3) are not always simplified: compare the numbers
+      const gap = bad(want) ? NaN : Math.abs((await numOf(want)) - (await numOf(res[k])));
+      if (!(gap < 1e-8)) ok = false;
     }
     steps.push({
       title: 'Check', link: 'Finally, compare with the coefficients found by differentiating the function repeatedly at x = 0.',
@@ -382,11 +385,41 @@ export async function autoSeries(v) {
     const poly = res.map((c, k) => `(${c})*x^${k}`).join('+');
     if (use === 'value' && (v.c || '').trim()) {
       const c = await norm(E(v.c)), cT = await T(c);
-      const approx = await norm(`evalf(subst(${poly},x=${c}))`), exact = await norm(`evalf(subst(${f},x=${await numOf(c)}))`);
+      const approx = await norm(`evalf(subst(${poly},x=${c}))`), exact = await norm(`evalf(subst(${rawF},x=${await numOf(c)}))`);
+      const est = (v.est || '').trim();
+      if (est) {
+        // how the chosen x leads to the root: f(c) = root / k, or f(c) = k / root, with k a simple fraction
+        const target = await numOf(E(est)), value = await numOf(`evalf(subst(${rawF},x=${await numOf(c)}))`);
+        const simple = (z) => { for (let d = 1; d <= 400; d++) { const m = Math.round(z * d); if (m !== 0 && Math.abs(z * d - m) < 1e-9 * Math.abs(m)) return { n: m, d }; } return null; };
+        const times = simple(target / value), product = times ? null : simple(target * value);
+        const k = times || product;
+        if (!k) throw new Error('This value of x does not lead to that number. Choose x so that f(x) is a simple multiple of it.');
+        const kT = k.d === 1 ? String(k.n) : `${BS}frac{${k.n}}{${k.d}}`;
+        const rootT = giacToLatex(E(est)) || est;
+        const S = await norm(res.map((co, i) => `(${co})*(${c})^${i}`).join('+'));
+        const found = await norm(times ? `(${k.n}/${k.d})*(${S})` : `(${k.n}/${k.d})/(${S})`);
+        const inF = giacToLatex(rawF.replace(/(?<![A-Za-z_])x(?![A-Za-z_(])/g, `(${c})`));
+        // f(c) = (d/n) root  when root = (n/d) f(c)
+        const scaled = `${k.d === 1 ? '' : k.d}${rootT}`;
+        const relation = times ? (k.n === 1 ? scaled : `${BS}frac{${scaled}}{${k.n}}`) : `${BS}frac{${kT}}{${rootT}}`;
+        const brackets = [];
+        let productValue = 1;
+        for (const u of used) {
+          if (u.key !== 'bin') { productValue = NaN; break; }
+          const base = await norm(`subst(${u.argG},x=${c})`);
+          productValue *= (await numOf(base)) ** (await numOf(u.q));
+          brackets.push(`${BS}left(${await T(base)}${BS}right)^{${await T(await norm(u.q))}}`);
+        }
+        const valueLine = brackets.length && Math.abs(productValue - value) < 1e-9 ? [`f(${cT}) = ${brackets.join('')}`] : [];
+        steps.push({ title: `Put x = ${plainTxt(cT)} into the function`, link: 'Simplify the left side until the number wanted appears.', blocks: [`f(${cT}) = ${inF || `f(${cT})`}`, ...valueLine, `f(${cT}) = ${relation}`], text: 'relation' });
+        steps.push({ title: `Put x = ${plainTxt(cT)} into the series`, blocks: [`f(${cT}) ${BS}approx ${await T(S)}`], text: `series ${S}` });
+        steps.push({ title: 'Make the number wanted the subject', blocks: [`${relation} ${BS}approx ${await T(S)}`, `${rootT} ${BS}approx ${color(GREEN, await T(found))} ${BS}approx ${color(GREEN, fmt(await numOf(found), 6))}`, text(`Calculator value: ${fmt(target, 6)}`)], text: `estimate ${fmt(await numOf(found), 7)}` });
+      } else {
       steps.push({
         title: `Use the series to estimate f(${plainTxt(cT)})`, link: `The series is a polynomial: put x = ${plainTxt(cT)} into it. A small x makes the omitted terms very small, so the estimate is good.`,
         blocks: [`f(${cT}) ${BS}approx ${await seriesTex(res, false).then((s) => s.replace(/x/g, `(${cT})`))}`, `${BS}approx ${color(GREEN, fmt(await numOf(approx), 7))}`, text(`Calculator value: ${fmt(await numOf(exact), 7)}`)], text: `estimate ${fmt(await numOf(approx), 7)}`,
       });
+      }
     } else if (use === 'integral' && (v.a || '').trim() && (v.b || '').trim()) {
       const a = await norm(E(v.a)), b = await norm(E(v.b));
       const [aT, bT] = [await T(a), await T(b)];
@@ -412,16 +445,16 @@ export async function autoSeries(v) {
   });
 }
 const fmt = (n, d) => (Number.isFinite(n) ? String(Math.round(n * 10 ** d) / 10 ** d) : 'undefined');
-const plainTxt = (t) => String(t).replace(/\^\{(\d)\}/g, (m, d) => SUP[d]).replace(/\^(\d)/g, (m, d) => SUP[d]).replace(/\\left|\\right/g, '').replace(/\\cdot/g, '').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)').replace(/\^\{([^{}]*)\}/g, '^$1').replace(/[{}\\]/g, '');
+const plainTxt = (t) => String(t).replace(/\^\{(\d)\}/g, (m, d) => SUP[d]).replace(/\^(\d)/g, (m, d) => SUP[d]).replace(/\\left|\\right/g, '').replace(/\\cdot/g, '').replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '$1/$2').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)').replace(/\^\{([^{}]*)\}/g, '^$1').replace(/[{}\\]/g, '');
 
 export const AUTOSERIES_SPEC = {
-  title: 'Series from the standard series  (type the function)',
-  intro: 'Type the function as it is written. The wizard finds the standard series it is made of (e^u, sin u, cos u, ln(1 + u), (1 + u)ⁿ), puts the expressions in, expands each part only as far as needed, multiplies, and can then use the series for a value, an integral or a limit.',
+  title: 'Series of a quotient or product  (binomial)',
+  intro: 'Type the function as it is written. The wizard expands each bracket with the binomial series, multiplies them, states where the expansion is valid, and can then use it to estimate a number.',
   fields: [
-    expr('f', 'f(x) =', 'sin(x^3)/(1 + x^3)', 'e.g. e^x sin x,  ln((1 + x)/(1 - x)),  sin(2x)cos(2x),  sqrt(1 + 2x)'),
+    expr('f', 'f(x) =', '(1+2x)^(1/2)*(1-x)^(-1/2)', 'write a quotient as a product: the bottom has a negative power'),
     sel('n', 'Expand up to the term in x^', Array.from({ length: 12 }, (_, i) => [String(i + 1), `x^${i + 1}`]), '5'),
     sel('use', 'Then use the series to', [['none', 'nothing more'], ['value', 'estimate a value  f(c)'], ['integral', 'estimate an integral'], ['limit', 'find a limit  f(x) / x^k as x → 0']], 'none'),
-    opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), opt(expr('k', 'k  (limit of f(x) / x^k)', '1')),
+    opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('est', 'Number to estimate, e.g. sqrt(7)', 'sqrt(7)')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), opt(expr('k', 'k  (limit of f(x) / x^k)', '1')),
   ],
   examples: [
     { f: 'sin(x^3)/(1+x^3)', n: '9', use: 'integral', c: '', a: '0', b: '0.4', k: '' },

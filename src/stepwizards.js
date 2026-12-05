@@ -1105,6 +1105,21 @@ async function binomialInt(v) {
       text: found < 0 ? 'no such term' : `coefficient ${await norm(`coeff(${simpG[found]},x,${r0})`)}`,
     });
   }
+  if (v.then === 'sum' || v.then === 'diff') {
+    if (!String(v.h || '').trim()) throw new Error('For "Hence", type the value of x, for example sqrt(2).');
+    const [h, hT] = await val(v.h);
+    const plus = v.then === 'sum';
+    const minusT = simpG.map((_, i) => (i % 2 ? `-(${simpG[i]})` : simpG[i]));
+    const other = await Promise.all(minusT.map(async (t) => texOf(await norm(t))));
+    const join = (arr) => arr.map((t, i) => (i === 0 ? t : /^-/.test(t) ? `- ${t.slice(1)}` : `+ ${t}`)).join(' ');
+    const pair = `(${aT}+${wrap(bT)})^{${n}} ${plus ? '+' : '-'} (${aT}-${wrap(bT)})^{${n}}`;
+    steps.push({ title: 'Change the sign of the second part', note: 'Only the terms with an odd power of the second part change sign.', blocks: [`(${aT}-${wrap(bT)})^{${n}} = ${join(other)}`], text: 'expansion with minus' });
+    const kept = simpG.filter((_, i) => i % 2 === (plus ? 0 : 1));
+    const keptT = await Promise.all(kept.map(texOf));
+    steps.push({ title: plus ? 'Add the two expansions' : 'Subtract the two expansions', note: plus ? 'The odd terms cancel.' : 'The even terms cancel.', blocks: [`${pair} = 2${BS}left(${join(keptT)}${BS}right)`], text: `2(${kept.join('+')})` });
+    const total = await norm(`normal(expand(2*subst(${kept.map((t) => `(${t})`).join('+')},x=${h})))`);
+    steps.push({ title: `Put x = ${v.h.replace(/sqrt\(([^()]*)\)/g, '√$1')}`, blocks: [`x = ${hT}`, `${pair.replace(/(?<![A-Za-z\\])x(?![A-Za-z])/g, `(${hT})`)} = ${color(GREEN, await texOf(total))}`], text: `value ${total}` });
+  }
   steps.push({ title: 'Check', note: 'Expanding with the CAS gives the same polynomial.', blocks: [chk === '0' ? `${text('Agrees with the direct expansion ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: chk === '0' ? 'check ok' : 'check failed' });
   return steps;
 }
@@ -1403,7 +1418,8 @@ export const STEP_WIZARDS = {
   binomialint: {
     title: 'Binomial expansion  (a + b)ⁿ',
     intro: 'Expands (a + b)ⁿ for a positive whole number n with the binomial theorem; optionally picks out the coefficient of one power of x.',
-    fields: [expr('a', 'a', '2x'), expr('b', 'b', '3'), expr('n', 'n  (1 to 12)', '4'), { ...expr('r', 'Coefficient of x^ (optional)', '2'), optional: true }],
+    fields: [expr('a', 'a', '2x'), expr('b', 'b', '3'), expr('n', 'n  (1 to 12)', '4'), { ...expr('r', 'Coefficient of x^ (optional)', '2'), optional: true },
+      sel('then', 'Hence', [['none', 'nothing more'], ['sum', 'evaluate (a + b)ⁿ + (a − b)ⁿ'], ['diff', 'evaluate (a + b)ⁿ − (a − b)ⁿ']], 'none'), { ...expr('h', 'with x =  (for "Hence")', 'sqrt(2)'), optional: true }],
     example: { a: '2x', b: '3', n: '4', r: '2' },
     build: binomialInt,
   },

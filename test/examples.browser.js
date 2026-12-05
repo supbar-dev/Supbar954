@@ -70,7 +70,7 @@ export async function runExamples({ only = null, from = 0, count = Infinity } = 
         else {
           wiz.key('SW:all');
           await wait(20);
-          const text = box.innerText;
+          const text = box.innerText.replace(/\u00a0/g, ' ');   // KaTeX writes the spaces in words as no-break spaces
           const hit = text.match(BAD);
           if (hit) why = `${hit[0]}: ${text.slice(Math.max(0, hit.index - 80), hit.index + 40).replace(/\s+/g, ' ')}`;
           if (box.querySelector('.katex-error')) why = why || 'a formula did not render';
