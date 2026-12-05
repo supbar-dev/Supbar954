@@ -1,15 +1,34 @@
 # Supbar954 — project notes
 
-Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-04. **Start with the section 'HANDOVER: start here' just below.**
+Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-05. **Start with the section 'HANDOVER: start here' just below.**
 
-## LATEST (2026-12-05): v0.66.0 published and pushed
+## HANDOVER: start here (2026-12-05, end of day: v0.72.0 live and pushed)
+
+**State.** v0.72.0 is live at https://supbar954.web.app (one address, no login; publish only after a yes). Source and tags pushed to GitHub. The repository is PUBLIC: no personal data, student data or exam material (wizard examples use our own numbers); ask before pushing. The Windows `.exe` and installer are still 0.65.0: build only when the user says "build". Last full runs (on 0.71.0): `/wizards.html` 497 ok, 0 failed; `/tests.html` all passed. 0.72.0 changed only the placing of the folded labels; the examples of the seven two-column wizards were rerun.
+
+**Priority.** Term 2 first (students start it in January 2027). Wizards and examples follow how the topic is taught in class and asked in exams.
+
+**Done since 0.66.0 (detail in CHANGELOG.md).**
+- Chapters 7 to 10 brought into line with class and exam question types, with new examples.
+- `wiz/noones.js` tidies every wizard's working: no coefficient 1, no power 1 or 0, no repeated side. Applied to all builds in `stepwizards.js`.
+- Two-column wizards are stacked: main equation on top, side working below. Folded labels sit on the arrow line between the main lines; tap to open. "Wider" button hides the step list (setting `cas-slim`). See `flowInto` in `stepwiz.js`. Show all and Save PDF print everything.
+- The user checked the stacked layout on the iPad and likes it.
+
+**Next (when the user says).** Chapter 11 (Maclaurin), then chapter 12 (numerical methods; re-read the Semester 2 yearly plan before judging bisection and fixed point).
+
+**Open (offered, not answered).**
+- Chapter 10: layout of the substitution working; whether the sketch is enough; comparing with a "show that it reduces to" form.
+- Chapter 9: limit of a sum; finding an unknown limit of integration.
+- The example runner reports partial fractions #4 and #10 boxes as read differently.
+
+## Earlier (2026-12-05): v0.66.0 published and pushed
 
 - Chapter 3 matched to class notes and Sem 1 papers: `syscases` and `invdeduce` (src/wiz/matexam.js), "hence solve" with equations in any order, det A first in the adjoint, new examples; Present mode Done fixed.
 - Confirmed by the user: unique solution argued with det A != 0; free unknown z = t.
 - Not covered: two constants among the coefficients; conditions such as "A^2 upper triangular, det 81".
 - The Windows .exe and installer are still 0.65.0.
 
-## HANDOVER: start here (2026-12-05: Topic 2 against the class work)
+## Earlier handover (2026-12-05: Topic 2 against the class work)
 
 **Done.** Topic 2 examples replaced to match the syllabus and classroom question types (966d69f). Five question types added: `seqsum`, `seqshow`, `binomfind` (in `wiz/sequences.js`), "Hence" in `binomialint`, root estimate (box `est`) in the quotient series. Last runs: `/wizards.html` 491 ok, 0 failed; `/tests.html` all passed; all examples 1001 run, the 2 cube-root failures then fixed and rerun. v0.65.0 released and built (`.exe` not opened after the build; setup installer `release/installer/Supbar954-Setup-0.65.0.exe` rebuilt, not run). Committed and tagged locally, **not pushed**.
 
