@@ -4,7 +4,7 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 
 ## HANDOVER: start here (2026-12-05: Topic 2 against the class work)
 
-**Done.** Topic 2 examples replaced to match the syllabus and classroom question types (966d69f). Five question types added: `seqsum`, `seqshow`, `binomfind` (in `wiz/sequences.js`), "Hence" in `binomialint`, root estimate (box `est`) in the quotient series. Last runs: `/wizards.html` 491 ok, 0 failed; `/tests.html` all passed; all examples 1001 run, the 2 cube-root failures then fixed and rerun. v0.65.0 released and built (`.exe` not opened after the build; setup wizard not rebuilt). Committed and tagged locally, **not pushed**.
+**Done.** Topic 2 examples replaced to match the syllabus and classroom question types (966d69f). Five question types added: `seqsum`, `seqshow`, `binomfind` (in `wiz/sequences.js`), "Hence" in `binomialint`, root estimate (box `est`) in the quotient series. Last runs: `/wizards.html` 491 ok, 0 failed; `/tests.html` all passed; all examples 1001 run, the 2 cube-root failures then fixed and rerun. v0.65.0 released and built (`.exe` not opened after the build; setup installer `release/installer/Supbar954-Setup-0.65.0.exe` rebuilt, not run). Committed and tagged locally, **not pushed**.
 
 **Open (waiting for the user).**
 - Decided 2026-12-05: no limits of sequences (removed); no Maclaurin or integrals in Term 1. The Term 1 quotient series is `binomquot`; Term 2 keeps `autoseries` (same working in wiz/autoseries.js, flag `binomial`). Check where a wizard id is used in menutree.js before changing it: one id can serve two terms. `/wizards.html` 489 ok.
