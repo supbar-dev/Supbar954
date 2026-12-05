@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.73.0] - 2026-12-05
+
 ### Added
 - Term 2 practice for limits at negative infinity, restricted curve sketches, definite integrals from sums, Maclaurin quotient limits, Newton-Raphson failures, and trapezium refinement.
 - Term 3 practice for inclusive count ranges, Poisson rate scaling, unknown discrete probabilities, piecewise densities and CDFs, sampling distributions, significance thresholds, and regression transformations.
