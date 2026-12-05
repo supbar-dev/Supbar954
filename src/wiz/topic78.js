@@ -1,7 +1,7 @@
 // Topics 7 and 8: limits, continuity, differentiation (rules, implicit, first principles, tangent and normal,
 // stationary points with the graph).
 import { firstPrinciples } from './firstp.js';
-import { surdLimit } from './limitsurd.js';
+import { surdLimit, bareRoots } from './limitsurd.js';
 import { continuitySpec } from './continuity.js';
 import { implicitStationary, implicitSecond } from './implicitstat.js';
 import {
@@ -109,7 +109,7 @@ async function limit(v) {
     const a = /^(inf|infinity|\+inf|\+infinity|∞)$/.test(aRaw) ? 'inf' : /^(-inf|-infinity|-∞)$/.test(aRaw) ? '-inf' : await norm(aRaw);
     const side = v.side || 'both';
     const infinite = a === 'inf' || a === '-inf';
-    const fT = await texOf(E(v.f)), aT = await aTex(a);
+    const fT = bareRoots(await texOf(E(v.f))), aT = await aTex(a);
     const dirTex = side === 'left' ? '^{-}' : side === 'right' ? '^{+}' : '';
     const dirArg = side === 'left' ? ',-1' : side === 'right' ? ',1' : '';
     const steps = [];
@@ -235,13 +235,31 @@ async function limit(v) {
       }
     } else {
       // limits at infinity
-      if (hasDen && /^-?\d/.test('0')) {
-        const dn = Number((await giac(`degree(${num},x)`)).trim()), dd = Number((await giac(`degree(${den},x)`)).trim());
-        const k = Math.max(dn, dd);
-        steps.push({ title: 'Divide the top and the bottom by the highest power of x', note: `The highest power in the fraction is x^${k}. Terms like 1/x, 1/x² tend to 0 as x → ∞.`, blocks: [`${wrap(fT)} = ${BS}frac{${await texOf(await norm(`expand((${num})/x^${k})`))}}{${await texOf(await norm(`expand((${den})/x^${k})`))}}`], text: `divide by x^${k}` });
-        const lead = async (p, d) => norm(`coeff(${p},x,${d})`);
-        const rule = dn < dd ? 'The degree of the numerator is less than the degree of the denominator, so the limit is 0.' : dn === dd ? `The degrees are equal, so the limit is the ratio of the leading coefficients ${await texOf(await lead(num, dn))} ÷ ${await texOf(await lead(den, dd))}.` : 'The numerator has the higher degree, so the fraction grows without bound.';
-        steps.push({ title: 'Compare the degrees', blocks: [`${BS}deg(${BS}text{num}) = ${dn},${BS}quad ${BS}deg(${BS}text{den}) = ${dd}`, text(rule)], text: rule });
+      const deg = async (p) => Number((await giac(`degree(${p},x)`)).trim());
+      const polys = hasDen && !/sin|cos|tan|exp|ln|log|sqrt|abs|\^[(]?x/.test(f);
+      if (polys) {
+        const dn = await deg(num), dd = await deg(den), k = Math.max(dn, dd);
+        // each term divided by x^k, kept as separate terms; then the terms with x underneath become 0
+        const small = [];
+        const over = async (p) => {
+          const now = [], then = [];
+          for (let d = await deg(p); d >= 0; d--) {
+            const c = await norm(`coeff(${p},x,${d})`);
+            if (c === '0') continue;
+            const minus = /^-/.test(c), size = await texOf(minus ? c.slice(1) : c);
+            const term = d === k ? await texOf(c) : `${minus ? '- ' : ''}${BS}frac{${size}}{${k - d === 1 ? 'x' : `x^{${k - d}}`}}`;
+            now.push(term); then.push(d === k ? term : '0');
+            if (d !== k) small.push(term.replace(/^-\s*/, ''));
+          }
+          const join = (q) => q.join(' + ').replace(/\+ -/g, '- ');
+          return { now: join(now), then: join(then), lead: await norm(`coeff(${p},x,${k})`) };
+        };
+        const top = await over(num), bot = await over(den);
+        const divT = `${BS}frac{${top.now}}{${bot.now}}`;
+        steps.push({ title: 'Divide the top and the bottom by the highest power of x', note: `The highest power in the fraction is ${k === 1 ? 'x' : `x${['', '', '²', '³'][k] ?? `^${k}`}`}.`, blocks: [`${wrap(fT)} = ${divT}`], text: `divide by x^${k}` });
+        const tends = [...new Set(small)].map((t) => `${t} ${BS}to 0`).join(`,${BS}quad `);
+        const grows = bot.lead === '0';       // the bottom tends to 0: the fraction has no finite limit
+        steps.push({ title: `Let x → ${a === 'inf' ? '∞' : '−∞'}`, link: 'Every term with x in its denominator becomes very small.', note: 'These terms tend to 0.', blocks: [...(tends ? [tends] : []), grows ? text('The denominator tends to 0 but the numerator does not, so the fraction grows without bound.') : `${BS}lim_{x ${BS}to ${aT}} ${divT} = ${BS}frac{${top.then}}{${bot.then}} = ${resT}`], text: grows ? 'grows without bound' : 'terms tend to 0' });
         technique = 'infinity';
       } else {
         steps.push({ title: 'What happens as x grows', note: 'Look at the dominant term in the expression (exponentials beat powers, powers beat logarithms).', blocks: [`${wrap(fT)}`], text: 'dominant term' });
@@ -254,12 +272,6 @@ async function limit(v) {
       const same = l === r;
       steps.push({ title: 'Check from the left and from the right', note: 'The limit exists only when both one-sided limits exist and are equal.', blocks: [`${BS}lim_{x ${BS}to ${await texOf(a)}^{-}} f(x) = ${await limTex(l)},${BS}quad ${BS}lim_{x ${BS}to ${await texOf(a)}^{+}} f(x) = ${await limTex(r)}`, same ? text('The two sides agree.') : text('The two sides disagree, so the limit does not exist.')], text: same ? 'sides agree' : 'sides differ' });
     }
-    // numeric table
-    const fn = toFunction(f, 'x');
-    const xs = infinite ? [10, 100, 1000, 10000].map((q) => (a === 'inf' ? q : -q)) : (async () => { const an = await numOf(a); return side === 'left' ? [-0.1, -0.01, -0.001, -0.0001].map((d) => an + d) : side === 'right' ? [0.1, 0.01, 0.001, 0.0001].map((d) => an + d) : [-0.1, 0.1, -0.01, 0.01, -0.001, 0.001].map((d) => an + d); })();
-    const pts = await xs;
-    const rows = pts.map((x) => `${fx(x, 4)} & ${Number.isFinite(fn(x)) ? fx(fn(x), 6) : text('undefined')}`);
-    steps.push({ title: 'A table of values', note: 'The values of f(x) as x gets closer to the point support the answer.', blocks: [`${BS}begin{array}{c|c}x & f(x) ${BS}${BS} ${BS}hline ${rows.join(` ${BS}${BS} `)}${BS}end{array}`], text: 'table of values' });
     steps.push({ title: 'The limit', blocks: [`${BS}lim_{x ${BS}to ${aT}${infinite ? '' : dirTex}} ${wrap(fT)} = ${color(GREEN, resT)}`], text: dne ? 'limit does not exist' : `limit = ${result}` });
     return steps;
   });

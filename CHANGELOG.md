@@ -11,6 +11,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ### Fixed (limits)
 - A limit with a square root keeps the expression as typed and shows the working (conjugate, difference of squares, cancel). Before, it was simplified first and the working disappeared.
 - Two square roots at infinity or at a point now have working.
+- At infinity the working states which terms tend to 0 and substitutes, as in class. The table of values is gone.
 
 ### Changed (continuity, as the exam asks)
 - f(a) can be given separately; one or two constants; type of discontinuity; intervals of continuity; sketch with open and solid points.

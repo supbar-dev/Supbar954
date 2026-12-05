@@ -9,6 +9,8 @@ const strip = (n) => (n.t === 'paren' ? strip(n.x) : n);
 const hasX = (g) => /(?<![A-Za-z_])x(?![A-Za-z_(])/.test(g);
 const raw = async (g) => String(await giac(g)).trim();
 const isZeroNum = async (g) => Math.abs(await numOf(g)) < 1e-9;
+/** -(√...) as it is written by hand: no brackets round a single root */
+export const bareRoots = (t) => t.replace(/\\left\((\\sqrt\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})\\right\)/g, '$1');
 const ratio = (n, d) => (d === '1' ? `(${n})` : `(${n})/(${d})`);
 
 /** the different sqrt(...) arguments that contain x */
@@ -129,15 +131,29 @@ async function twoSurds(ast, a, typedT) {
     const quadratics = B === '1' && inner.every((n) => n.t === 'call' && n.name === 'sqrt');
     const deg = async (g) => raw(`degree(${g},x)`);
     if (quadratics && (await deg(P)) === '1' && (await Promise.all(inner.map((n) => deg(printGiac(n.args[0]))))).every((d) => d === '2')) {
+      const small = [];
       const divided = await Promise.all(inner.map(async (n) => {
         const p = printGiac(n.args[0]);
-        const parts = [await norm(`coeff(${p},x,2)`)];
-        for (const [pow, over] of [[1, 'x'], [0, 'x^2']]) { const c = await norm(`coeff(${p},x,${pow})`); if (c !== '0') parts.push(`(${c})/${over}`); }
-        return `${BS}sqrt{${(await Promise.all(parts.map(texOf))).join(' + ').replace(/\+ -/g, '- ')}}`;
+        const first = await norm(`coeff(${p},x,2)`);
+        const parts = [await texOf(first)], zeroed = [await texOf(first)];
+        for (const [pow, over] of [[1, 'x'], [0, 'x^2']]) {
+          const c = await norm(`coeff(${p},x,${pow})`);
+          if (c === '0') continue;
+          const term = await texOf(`(${c})/${over}`);
+          parts.push(term); zeroed.push('0'); small.push(term);
+        }
+        const join = (q) => `${BS}sqrt{${q.join(' + ').replace(/\+ -/g, '- ')}}`;
+        return { now: join(parts), then: join(zeroed) };
       }));
       const lead = await norm(`coeff(${P},x,1)`), c = await norm(`coeff(${P},x,0)`);
       const topT = c === '0' ? await texOf(lead) : `${await texOf(lead)} + ${BS}frac{${await texOf(c)}}{x}`;
-      steps.push({ title: 'Divide the top and the bottom by x', note: 'x is large and positive, so x = √(x²). Terms such as 1/x tend to 0.', blocks: [`${BS}frac{${topT}}{${divided[0]} ${conj} ${divided[1]}}`], text: 'divide by x' });
+      if (c !== '0') small.push(`${BS}frac{${await texOf(c)}}{x}`);
+      const divT = `${BS}frac{${topT}}{${divided[0].now} ${conj} ${divided[1].now}}`;
+      const zeroT = `${BS}frac{${await texOf(lead)}${c === '0' ? '' : ' + 0'}}{${divided[0].then} ${conj} ${divided[1].then}}`;
+      steps.push({ title: 'Divide the top and the bottom by x', note: 'x is large and positive, so x = √(x²).', blocks: [`${f} = ${divT}`], text: 'divide by x' });
+      const tends = [...new Set(small)].map((t) => `${t} ${BS}to 0`).join(`,${BS}quad `);
+      steps.push({ title: 'Let x → ∞', link: 'Every term with x in its denominator becomes very small.', note: 'As x → ∞ these terms tend to 0.', blocks: [`${tends}`, `${BS}lim_{x ${BS}to ${BS}infty} ${divT} = ${zeroT} = ${color(GREEN, valueT)}`], text: `value ${value}` });
+      return { steps, value };
     }
     steps.push({ title: 'Let x → ∞', blocks: [`${BS}lim_{x ${BS}to ${BS}infty} ${wrap(f)} = ${color(GREEN, /inf/.test(value) ? `${BS}infty` : valueT)}`], text: `value ${value}` });
     return { steps, value };
@@ -156,7 +172,7 @@ export async function surdLimit(typed, a) {
   if (!ast || !/sqrt\(/.test(typed)) return null;
   try {
     const inside = [...surds(ast)];
-    const typedT = await texOf(typed);
+    const typedT = bareRoots(await texOf(typed));
     if (inside.length === 2) return await twoSurds(ast, a, typedT);
     if (inside.length === 1 && a !== 'inf' && a !== '-inf') return await oneSurd(ast, inside[0], a, typedT);
   } catch { return null; }
