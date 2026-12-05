@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-05
+
 ### Added (maximum and minimum problems)
 - Solids and shapes: cylinder, cone, pyramid, cuboid or rectangle inside a cone, sphere, hemisphere, pyramid or semicircle, with the cross-section and the relation written out.
 - My own problem: type the quantity and the relation.
