@@ -13,6 +13,7 @@ import { parseGiac, printGiac } from '../giactex.js';
 import { handForm } from '../handform.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
+import { scanRoots } from './solveeq.js';
 import { signAnalysis, realRoots, setTex, member } from './topic1b.js';
 
 const fx = (n, d = 3) => String(Math.round(n * 10 ** d) / 10 ** d);
@@ -107,7 +108,7 @@ async function limit(v) {
   return inRadians(async () => {
     const f = await norm(E(v.f));
     const aRaw = String(E(v.a || '0')).trim();
-    const a = /^(inf|infinity|\+inf|\+infinity|∞)$/.test(aRaw) ? 'inf' : /^(-inf|-infinity|-∞)$/.test(aRaw) ? '-inf' : await norm(aRaw);
+    const a = /^\+?(?:oo|inf|infinity|∞)$/.test(aRaw) ? 'inf' : /^-(?:oo|inf|infinity|∞)$/.test(aRaw) ? '-inf' : await norm(aRaw);
     const side = v.side || 'both';
     const infinite = a === 'inf' || a === '-inf';
     const fT = bareRoots(await texOf(E(v.f))), aT = await aTex(a);
@@ -801,7 +802,7 @@ async function diffRouter(v) {
   } else if (c.kind === 'implicit') {
     targets.push({ label: 'Implicit differentiation', id: 'implicit', preset: { eq: c.eq }, primary: true });
   } else {
-    targets.push({ label: 'Parametric differentiation', id: 'parametricdiff', preset: { x: c.x, y: c.y }, primary: true });
+    targets.push({ label: 'Parametric differentiation (enrichment)', id: 'parametricdiff', preset: { x: c.x, y: c.y }, primary: true });
   }
   steps.push({
     title: 'Recommendation', note: c.kind === 'explicit' ? 'Use the rules for dy/dx. If the question says “from first principles”, or asks for a tangent or stationary points, choose that wizard below.' : c.kind === 'implicit' ? 'Differentiate both sides with respect to x, treating y as a function of x.' : 'Find dx/dt and dy/dt, then dy/dx = (dy/dt) ÷ (dx/dt).',
@@ -893,6 +894,50 @@ async function stationary(v) {
     const fT = cdotOff(await texOf(E(v.f).trim()));           // as typed
     const steps = [];
     steps.push({ title: 'The function', goal: `y = ${fT}`, note: 'A stationary point is where the gradient is zero. Find y′, solve y′ = 0, then use y″ to decide what kind of point each one is.', blocks: [`y = ${fT}`], text: `y=${f}` });
+    if (v.lo?.trim() || v.hi?.trim()) {
+      const [a, b] = await Promise.all([v.lo, v.hi].map((s) => s?.trim() ? numOf(E(s)) : NaN));
+      if (!Number.isFinite(a) || !Number.isFinite(b) || a >= b) throw new Error('Enter two finite endpoints with the lower endpoint first.');
+      const fn = toFunction(f, 'x');
+      const [d1, d2] = await Promise.all([1, 2].map((k) => norm(`diff(${f},x,${k})`)));
+      const [df, ddf] = [d1, d2].map((d) => toFunction(d, 'x'));
+      const [aT, bT, d1T, d2T] = await Promise.all([E(v.lo), E(v.hi), d1, d2].map(texOf));
+      const short = (n) => String(Number(n.toFixed(5)));
+      const interior = (g, derivative) => derivative === '0' ? [] : scanRoots(g, a, b)
+        .filter((x) => x > a + 1e-7 && x < b - 1e-7 && Number.isFinite(fn(x)) && Math.abs(g(x)) < 1e-6);
+      const turns = interior(df, d1);
+      const inflections = interior(ddf, d2);
+      const signs = (g, cuts, positive, negative) => {
+        const ends = [a, ...cuts, b];
+        return ends.slice(0, -1).map((x, i) => {
+          const next = ends[i + 1], y = g((x + next) / 2);
+          return `(${short(x)},${short(next)}): ${text(y > 0 ? positive : y < 0 ? negative : 'zero at the sample point')}`;
+        });
+      };
+      const [left, right] = [a, b].map(fn);
+      if (![left, right].every(Number.isFinite)) throw new Error('For this closed-interval sketch, choose endpoints where the function is defined.');
+      const nature = turns.map((x) => {
+        const value = ddf(x);
+        const kind = value > 1e-6 ? 'local minimum' : value < -1e-6 ? 'local maximum' : 'second-derivative test inconclusive';
+        return `(${short(x)},${short(fn(x))}):${BS}quad ${text(kind)}`;
+      });
+      steps.push({
+        title: 'Differentiate on the stated interval',
+        blocks: [`${aT}${BS}le x${BS}le${bT}`, `y' = ${d1T}`, `y'' = ${d2T}`], text: 'restricted interval',
+      }, {
+        title: 'Use the signs of the derivatives',
+        note: 'Zeros are located numerically. Use the first derivative to read increasing and decreasing intervals, and the second derivative to read concavity for a curve smooth on the interval.',
+        blocks: [`y' = 0:${BS}quad ${turns.length ? turns.map((x) => `x${BS}approx${short(x)}`).join(', ') : text(d1 === '0' ? 'the function is constant' : 'no interior zeros found')}`,
+          ...nature, ...signs(df, turns, 'increasing', 'decreasing'),
+          ...signs(ddf, inflections, 'concave up (rate increasing)', 'concave down (rate decreasing)')], text: 'sign intervals',
+      }, {
+        title: 'Sketch the restricted curve',
+        blocks: [`f(${aT}) = ${short(left)},${BS}quad f(${bT}) = ${short(right)}`],
+        widget: plot({ curves: [{ f: (x) => x >= a && x <= b ? fn(x) : NaN, color: BLUE }],
+          points: [a, ...turns, b].map((x) => ({ p: [x, fn(x)], color: ORANGE })),
+          view: { xmin: a - (b - a) / 10, xmax: b + (b - a) / 10, ymin: Math.min(0, left, right, ...turns.map(fn)) - 1, ymax: Math.max(0, left, right, ...turns.map(fn)) + 1 } }), text: 'graph',
+      });
+      return steps;
+    }
     const facts = await curveFacts(E(v.f).trim(), f);
     steps.push(await asymptoteStep(facts, fT), await axisStep(facts));
     const w1 = await derivWorking(E(v.f).trim(), { tag: '  (for y′)', lhs: "y'" });
@@ -1041,7 +1086,8 @@ export const SPECS = {
   stationary: {
     title: 'Stationary points and curve sketching',
     intro: 'Asymptotes, axis cuts, stationary points and their nature, increasing / decreasing, concavity, points of inflexion, the values of y with no graph, and the sketch.',
-    fields: [expr('f', 'y =', 'x^3 - 3x + 1'), sel('roots', 'Also find the number of roots of f(x) = k', [['no', 'no'], ['yes', 'yes']], 'no')],
+    fields: [expr('f', 'y =', 'x^3 - 3x + 1'), sel('roots', 'Also find the number of roots of f(x) = k', [['no', 'no'], ['yes', 'yes']], 'no'),
+      opt(expr('lo', 'Restricted interval: lower endpoint', '0')), opt(expr('hi', 'Restricted interval: upper endpoint', 'pi'))],
     examples: [
       { f: 'x^3-3*x+1' }, { f: 'x^4-4*x^3' }, { f: 'x*exp(-x)' }, { f: 'x^3-6*x^2+9*x+1' }, { f: 'x+4/x' }, { f: 'ln(x)/x' }, { f: '2*x^3-9*x^2+12*x' },
     ],
@@ -1050,6 +1096,8 @@ export const SPECS = {
 };
 
 export const TESTS = [
+  ['stationary', { f: '2*sin(x)+sin(2*x)', lo: '0', hi: 'pi' }],
+  ['limit', { f: 'sqrt(4*x^2+1)/x', a: '-inf', side: 'both' }],
   ['limit', { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }], ['limit', { f: '(sqrt(x+1)-1)/x', a: '0', side: 'both' }], ['limit', { f: '(3*x^2+1)/(2*x^2-x)', a: 'inf', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }],
   ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: '(x^2-25)/abs(x-5)', a: '5', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }], ['limit', { f: 'tan(2*x)/sin(5*x)', a: '0', side: 'both' }], ['limit', { f: '(1-cos(2*x))/x^2', a: '0', side: 'both' }], ['limit', { f: 'sin(4*x)/(3*x)', a: '0', side: 'both' }], ['limit', { f: 'abs(x)/x', a: '0', side: 'both' }], ['limit', { f: 'abs(x-2)/(x-2)', a: '2', side: 'right' }], ['limit', { f: '7/(2*x)-7/(2*x*sqrt(1+x))', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }], ['continuity', { f1: 'x^2+4*x+7', a: '0', f2: '5*exp(x)+k', ina: 'f2', k: 'k' }], ['continuity', { f1: 'exp(-2*x)+k', a: '0', f2: '(3-sqrt(9+x))/x', ina: 'f1', b: '3', f3: '(x^2-7*x+12)/(x-3)', inb: 'f2', k: 'k' }], ['continuity', { f1: '(x^2-4)/(x-2)', a: '2', f2: '4', ina: 'f2', k: '' }], ['continuity', { f1: 'x+1', a: '1', f2: '3-x', ina: 'f2', k: '' }],

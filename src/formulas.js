@@ -231,7 +231,6 @@ export const CHAPTERS = [
   C(11, 'Maclaurin Series',
     S('Expansions',
       F('Maclaurin series', r`f(x)=f(0)+f'(0)\,x+\dfrac{f''(0)}{2!}x^2+\cdots+\dfrac{f^{(n)}(0)}{n!}x^n+\cdots`, [[r`f^{(n)}(0)`, r`the $n$th derivative of $f$, evaluated at $x=0$`], [r`n!`, 'factorial']]),
-      F('Taylor series', r`f(x)=f(a)+f'(a)(x-a)+\dfrac{f''(a)}{2!}(x-a)^2+\cdots`, [[r`a`, 'the point about which the function is expanded']]),
     ),
     S('Standard series (valid values of x)',
       F('Exponential', r`e^x=1+x+\dfrac{x^2}{2!}+\dfrac{x^3}{3!}+\cdots`, [[r`x`, 'all real values']]),

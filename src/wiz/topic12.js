@@ -19,12 +19,27 @@ async function newton(v) {
     const steps = [];
 
     // iterate first (the root is needed to choose the interval)
-    let x = x0; const rows = [[0, r(x), r(ff(x)), r(df(x))]];
+    let x = x0, prev = x0, failure = '';
+    const seen = [x0], rows = [[0, r(x), r(ff(x)), r(df(x))]];
     for (let i = 1; i <= n; i++) {
+      if (ff(x) !== 0 && df(x) === 0) {
+        failure = `The tangent at x${i - 1} = ${r(x)} is horizontal, so the next step would divide by zero.`;
+        break;
+      }
+      if (ff(x) === 0) break;
       const nx = x - ff(x) / df(x);
-      if (!Number.isFinite(nx)) throw new Error('The iteration broke down (f′ is 0 or the value left the domain). Try another start.');
+      if (!Number.isFinite(nx) || !Number.isFinite(ff(nx))) {
+        failure = 'The next iterate is undefined or lies outside the domain of f.';
+        break;
+      }
+      prev = x;
       x = nx; rows.push([i, r(x, 8), r(ff(x), 8), r(df(x), 6)]);
       if (Math.abs(ff(x)) < 1e-13) break;
+      if (x !== prev && seen.slice(0, -1).includes(x)) {
+        failure = 'The iterates repeat a cycle instead of settling at a root.';
+        break;
+      }
+      seen.push(x);
     }
 
     // 1. is there a root?  the Intermediate Value Theorem
@@ -53,7 +68,7 @@ async function newton(v) {
         `y - f(x_n) = f'(x_n)${BS},(x - x_n)`,
         text('The tangent at xₙ meets the x-axis where y = 0. Call that x:'),
         `0 - f(x_n) = f'(x_n)${BS},(x - x_n) ${BS}quad ${BS}Rightarrow ${BS}quad x = x_n - ${BS}frac{f(x_n)}{f'(x_n)}`,
-        text('This x is the next, better approximation:'),
+        text('This x is the next approximation:'),
         color(GREEN, `x_{n+1} = x_n - ${BS}frac{f(x_n)}{f'(x_n)}`),
       ],
       text: 'x_{n+1} = x_n - f(x_n)/f\'(x_n)',
@@ -62,7 +77,7 @@ async function newton(v) {
 
     // 3. the first step with the numbers in
     const x1 = x0 - ff(x0) / df(x0);
-    steps.push({
+    if (rows.length > 1) steps.push({
       title: `The first step, from x₀ = ${r(x0)}`, link: 'Put x₀ into f and f′, then into the formula.',
       blocks: [
         `f(x_0) = ${put(fT, r(x0))} = ${r(ff(x0), 6)}`,
@@ -74,14 +89,15 @@ async function newton(v) {
     // 4. keep going
     steps.push({ title: 'Repeat with each new value', link: 'Use x₁ in the same formula to get x₂, and so on.', blocks: [table(['n', 'x_n', 'f(x_n)', "f'(x_n)"], rows)], text: `iterates ${rows.map((q) => q[1]).join(', ')}` });
     const last = rows.length - 1;
-    const prev = rows.length > 1 ? Number(rows[last - 1][1]) : x0;
-    steps.push({
+    const converged = !failure && (Math.abs(ff(x)) < 1e-13 || (last > 0 && x !== prev && r(x, dp) === r(prev, dp)));
+    if (converged) steps.push({
       title: `Stop when the values agree to ${dp} decimal places`, link: 'The question asks for a certain accuracy: stop when two successive approximations agree to that many decimal places.',
       blocks: [`x_{${Math.max(last - 1, 0)}} = ${r(prev, dp + 2)},${BS}quad x_{${last}} = ${r(x, dp + 2)}`, `x ${BS}approx ${color(GREEN, r(x, dp))}${BS}quad ${text(`(to ${dp} decimal places)`)}`],
       text: `root ${r(x, dp)}`,
     });
+    else steps.push({ title: failure ? 'Why this start fails' : 'Accuracy has not been confirmed', blocks: [text(failure || `The iterates have not agreed to ${dp} decimal places within ${n} steps.`)], text: failure || 'accuracy not confirmed' });
     const w = Math.max(1, Math.abs(x - x0) * 1.5);
-    steps.push({ title: 'Graph', blocks: [`y = ${fT}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], points: [{ p: [x0, 0], label: 'x₀', color: '#e8590c' }, { p: [x, 0], label: `root ${r(x, 4)}`, color: '#1e8e3e' }], view: { xmin: Math.min(x, x0) - w, xmax: Math.max(x, x0) + w, ymin: -w * 2, ymax: w * 2 } }), text: 'graph' });
+    steps.push({ title: 'Graph', blocks: [`y = ${fT}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], points: [{ p: [x0, 0], label: 'x₀', color: '#e8590c' }, ...(converged ? [{ p: [x, 0], label: `root ${r(x, 4)}`, color: '#1e8e3e' }] : [])], view: { xmin: Math.min(x, x0) - w, xmax: Math.max(x, x0) + w, ymin: -w * 2, ymax: w * 2 } }), text: 'graph' });
     return steps;
   });
 }
@@ -246,6 +262,22 @@ async function trapSimp(v) {
     }
     const m = Math.max(...ys.map(Math.abs), 1);
     steps.push({ title: 'Graph', note: doTrap ? 'The orange lines are the tops of the trapezia.' : 'The dots are the ordinates.', blocks: [`n = ${n}`], widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], segments: doTrap ? xs.slice(0, -1).map((x, i) => ({ a: [x, ys[i]], b: [xs[i + 1], ys[i + 1]], color: '#e8590c' })) : [], points: xs.map((x, i) => ({ p: [x, ys[i]], color: '#e8590c' })), fills: [{ f1: ff, f2: () => 0, x0: a, x1: b, color: '#1769c9' }], view: { xmin: a - (b - a) * 0.2, xmax: b + (b - a) * 0.2, ymin: Math.min(0, ...ys) - m * 0.3, ymax: Math.max(0, ...ys) + m * 0.3 } }), text: 'graph' });
+    if (doTrap) {
+      const midpointSum = xs.slice(0, -1).reduce((sum, x) => sum + ff(x + h / 2), 0);
+      const refined = (trapVal + h * midpointSum) / 2;
+      if (Number.isFinite(refined)) {
+        const error = trapVal - exact;
+        const verdict = Math.abs(error) < 1e-10 ? 'agrees to the displayed accuracy' : error > 0 ? 'overestimates the integral' : 'underestimates the integral';
+        steps.push({
+          title: 'Predict from the sketch, then double the strips',
+          link: 'Where the orange chords lie above the curve they contribute an overestimate. Where they lie below, they contribute an underestimate. If both occur, compare the estimates numerically.',
+          blocks: [`T_{${n}}=${r(trapVal, 8)},${BS}qquad T_{${2 * n}}=${r(refined, 8)}`, ...(Number.isFinite(exact) ? [
+            text(`For this interval, the ${n}-strip result ${verdict}.`),
+            `|T_{${n}}-I|=${r(Math.abs(error), 8)},${BS}qquad |T_{${2 * n}}-I|=${r(Math.abs(refined - exact), 8)}`,
+          ] : [])], text: 'trapezium refinement',
+        });
+      }
+    }
     return steps;
   });
 }
@@ -287,6 +319,9 @@ export const SPECS = {
   },
 };
 export const TESTS = [
+  ['newton', { f: 'x^3-4', x0: '0', n: '5' }],
+  ['newton', { f: 'x^3-2*x+2', x0: '0', n: '6' }],
+  ['trapsimp', { rule: 'trap', f: 'sqrt(1+x)', a: '0', b: '3', n: '4' }],
   ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['newton', { f: '3*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }], ['newton', { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }], ['newton', { f: 'x^3+x-1', x0: '1', n: '5', dp: '5' }], ['bisection', { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }], ['fixedpoint', { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }],
   ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'both', f: 'ln(x^2+5)', a: '0', b: '3', n: '6' }], ['trapsimp', { rule: 'both', f: '1/(3+sqrt(x))', a: '0', b: '4', n: '6' }], ['trapsimp', { rule: 'both', f: '1/x', a: '1', b: '2', n: '5' }], ['bisection', { f: 'cos(x)-x', a: '0', b: '1', tol: '0.01' }], ['fixedpoint', { g: 'cos(x)', x0: '1', n: '8' }], ['fixedpoint', { g: 'x^2-2', x0: '1.5', n: '5' }],
 ];

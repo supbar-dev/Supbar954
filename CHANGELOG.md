@@ -8,6 +8,15 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Term 2 practice for limits at negative infinity, restricted curve sketches, definite integrals from sums, Maclaurin quotient limits, Newton-Raphson failures, and trapezium refinement.
+- Term 3 practice for inclusive count ranges, Poisson rate scaling, unknown discrete probabilities, piecewise densities and CDFs, sampling distributions, significance thresholds, and regression transformations.
+
+### Changed
+- Chapter 11 now teaches Maclaurin expansions about zero. Colour-coded collection tables show the source factors, simplified products, and column totals.
+- Parametric differentiation, bisection, fixed-point iteration, and exact binomial tests are marked as enrichment.
+- Spearman correlation with ties uses the Pearson correlation of the average ranks.
+
 ## [0.72.0] - 2026-12-05
 
 ### Changed

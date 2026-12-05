@@ -126,7 +126,7 @@ async function linearSteps(lhs, rhs, steps) {
 }
 
 // ---- numeric scan (trig and anything Giac cannot do exactly) -----------------------------------------------------------------------
-function scanRoots(fn, lo, hi) {
+export function scanRoots(fn, lo, hi) {
   const N = 6000, xs = [], ys = [];
   for (let i = 0; i <= N; i++) { const x = lo + ((hi - lo) * i) / N; xs.push(x); ys.push(fn(x)); }
   const roots = [];

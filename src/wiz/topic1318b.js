@@ -320,8 +320,8 @@ async function binTest(v) {
 const num1 = (key, label, ph, hint) => expr(key, label, ph, hint);
 export const SPECS = {
   normapprox: {
-    title: 'Normal approximation (binomial / Poisson)', intro: 'Replaces a long binomial or Poisson sum by an area under a normal curve. The continuity correction is shown on the bars, and the answer is compared with the exact value.',
-    fields: [sel('dist', 'Approximate', [['bin', 'a binomial B(n, p)'], ['poi', 'a Poisson Po(λ)']], 'bin'), opt(num1('n', 'n =', '200')), opt(num1('p', 'p =', '0.6')), opt(num1('m', 'λ  (Poisson only)', '15')),
+    title: 'Normal approximation to the binomial', intro: 'Replaces a long binomial sum by an area under a normal curve. The continuity correction is shown on the bars, and the answer is compared with the exact value.',
+    fields: [sel('dist', 'Approximate', [['bin', 'a binomial B(n, p)'], ['poi', 'a Poisson Po(λ) (enrichment)']], 'bin'), opt(num1('n', 'n =', '200')), opt(num1('p', 'p =', '0.6')), opt(num1('m', 'λ  (Poisson only)', '15')),
       sel('mode', 'Find', [['between', 'P(k ≤ X ≤ k₂)'], ['eq', 'P(X = k)'], ['le', 'P(X ≤ k)'], ['lt', 'P(X < k)'], ['ge', 'P(X ≥ k)'], ['gt', 'P(X > k)']], 'between'), num1('k', 'k =', '130'), opt(num1('k2', 'k₂  (between only)', '145'))],
     examples: [{ dist: 'bin', n: '200', p: '0.6827', m: '', mode: 'between', k: '130', k2: '145' }, { dist: 'bin', n: '50', p: '0.4', m: '', mode: 'le', k: '15', k2: '' }, { dist: 'bin', n: '40', p: '0.5', m: '', mode: 'eq', k: '20', k2: '' }, { dist: 'poi', n: '', p: '', m: '16', mode: 'ge', k: '20', k2: '' }, { dist: 'bin', n: '100', p: '0.3', m: '', mode: 'gt', k: '35', k2: '' }],
     board: true, build: normApprox,

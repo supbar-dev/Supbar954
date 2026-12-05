@@ -595,7 +595,7 @@ async function partial(v) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Series: Maclaurin / Taylor by differentiation, binomial series, standard series (substitution,
+// Series: Maclaurin by differentiation, binomial series, standard series (substitution,
 // product, differentiation, integration). All of them run in radian mode.
 const FACT = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
 const isZ = (e) => e === '0';
@@ -632,31 +632,31 @@ async function seriesTex(coefs, a = '0', dots = true) {
 }
 const polyGiac = (coefs, a = '0') => (coefs.map((c, k) => `(${c})*(x-(${a}))^${k}`).join('+') || '0');
 
-// ---- 1. Maclaurin / Taylor series by successive differentiation ---------------------------------
+// ---- 1. Maclaurin series by successive differentiation ---------------------------------
 async function maclaurin(v) {
   return inRadians(async () => {
     const N = Math.min(8, Math.max(1, parseInt(v.n, 10) || 4));
     const a = v.a ? await norm(E(v.a)) : '0';
     const f = await norm(E(v.f));
     const aT = await texOf(a), fT = await texOf(f);
-    const taylor = a !== '0';
+    const shifted = a !== '0';
     const dname = (k, arg) => (k === 0 ? `f(${arg})` : k <= 3 ? `f${"'".repeat(k)}(${arg})` : `f^{(${k})}(${arg})`);
 
     const steps = [];
     steps.push({
-      title: taylor ? `Taylor series of f(x) about x = ${a}` : 'Maclaurin series of f(x)',
-      note: taylor ? 'The Taylor series about x = a is f(a) + f′(a)(x − a) + f″(a)/2! (x − a)² + f‴(a)/3! (x − a)³ + …'
-        : 'The Maclaurin series is f(0) + f′(0) x + f″(0)/2! x² + f‴(0)/3! x³ + …  (Taylor series about x = 0).',
-      blocks: [`f(x) = ${fT}`, taylor
+      title: shifted ? `Power series of f(x) about x = ${a}` : 'Maclaurin series of f(x)',
+      note: shifted ? 'The Power series about x = a is f(a) + f′(a)(x − a) + f″(a)/2! (x − a)² + f‴(a)/3! (x − a)³ + …'
+        : 'The Maclaurin series is f(0) + f′(0) x + f″(0)/2! x² + f‴(0)/3! x³ + ….',
+      blocks: [`f(x) = ${fT}`, shifted
         ? `f(x) = f(a) + f'(a)(x-a) + ${BS}frac{f''(a)}{2!}(x-a)^{2} + ${BS}frac{f'''(a)}{3!}(x-a)^{3} + ${BS}cdots`
         : `f(x) = f(0) + f'(0)x + ${BS}frac{f''(0)}{2!}x^{2} + ${BS}frac{f'''(0)}{3!}x^{3} + ${BS}cdots`],
-      text: `${taylor ? 'Taylor' : 'Maclaurin'} series of ${f}`,
+      text: `${shifted ? 'power' : 'Maclaurin'} series of ${f}`,
     });
 
     steps.push({
-      title: 'Where the formula comes from', link: taylor ? 'Assume f(x) can be written as a power series in (x − a), then find its coefficients by differentiating and putting x = a.' : 'Assume f(x) can be written as a power series, then find its coefficients by differentiating and putting x = 0.',
-      note: taylor ? 'For a = 0 this is the Maclaurin series.' : 'Each derivative removes one power of x, so putting x = 0 leaves only one coefficient.',
-      blocks: taylor
+      title: 'Where the formula comes from', link: shifted ? 'Assume f(x) can be written as a power series in (x − a), then find its coefficients by differentiating and putting x = a.' : 'Assume f(x) can be written as a power series, then find its coefficients by differentiating and putting x = 0.',
+      note: shifted ? 'For a = 0 this is the Maclaurin series.' : 'Each derivative removes one power of x, so putting x = 0 leaves only one coefficient.',
+      blocks: shifted
         ? [`f(x) = a_0 + a_1(x-a) + a_2(x-a)^{2} + a_3(x-a)^{3} + ${BS}cdots`, `x = a:${BS}quad a_0 = f(a)`, `${BS}text{differentiate, then } x = a:${BS}quad a_1 = f'(a),${BS}quad 2a_2 = f''(a),${BS}quad 6a_3 = f'''(a)`, `a_k = ${BS}frac{f^{(k)}(a)}{k!}`]
         : [`f(x) = a_0 + a_1x + a_2x^{2} + a_3x^{3} + ${BS}cdots`, `x = 0:${BS}quad a_0 = f(0)`, `f'(x) = a_1 + 2a_2x + 3a_3x^{2} + ${BS}cdots ${BS}quad ${BS}Rightarrow ${BS}quad a_1 = f'(0)`, `f''(x) = 2a_2 + 6a_3x + ${BS}cdots ${BS}quad ${BS}Rightarrow ${BS}quad a_2 = ${BS}frac{f''(0)}{2!}`, `f'''(x) = 6a_3 + ${BS}cdots ${BS}quad ${BS}Rightarrow ${BS}quad a_3 = ${BS}frac{f'''(0)}{3!}`, `a_k = ${BS}frac{f^{(k)}(0)}{k!}`],
       text: 'a_k = f^(k)(0)/k!',
@@ -667,7 +667,7 @@ async function maclaurin(v) {
 
     // a root such as sqrt(sin^2 x + 9): the derivatives get long, so name the function y and differentiate the relation y^2 = ... instead
     let vals = [], viaY = null;
-    if (!taylor && isHeavy(dT)) { try { viaY = await relationSteps(E(v.f), N); } catch { viaY = null; } }
+    if (!shifted && isHeavy(dT)) { try { viaY = await relationSteps(E(v.f), N); } catch { viaY = null; } }
     if (viaY) {
       steps.push(...viaY.steps);
       vals = viaY.vals;
@@ -679,7 +679,7 @@ async function maclaurin(v) {
       });
       for (let k = 0; k <= N; k++) {
         const val = await norm(`subst(${ders[k]},x=${a})`);
-        if (badVal(val)) throw new Error(`${k === 0 ? 'f' : `The ${k === 1 ? 'first' : k + 'th'} derivative`} is not defined at x = ${a}, so f(x) has no ${taylor ? 'Taylor' : 'Maclaurin'} series there.`);
+        if (badVal(val)) throw new Error(`${k === 0 ? 'f' : `The ${k === 1 ? 'first' : k + 'th'} derivative`} is not defined at x = ${a}, so f(x) has no ${shifted ? 'power' : 'Maclaurin'} series there.`);
         vals.push(val);
       }
     }
@@ -693,7 +693,7 @@ async function maclaurin(v) {
     }
 
     const sub = vT.map((t, k) => {
-      const xp = taylor ? (k === 0 ? '' : k === 1 ? `(x-${aT})` : `(x-${aT})^{${k}}`) : (k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`);
+      const xp = shifted ? (k === 0 ? '' : k === 1 ? `(x-${aT})` : `(x-${aT})^{${k}}`) : (k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`);
       const fac = k >= 2 ? `${BS}frac{${wrap(t)}}{${k}!}` : wrap(t);
       return k === 0 ? t : `${fac}${xp}`;
     });
@@ -707,6 +707,10 @@ async function maclaurin(v) {
       let ok = true;
       for (let k = 0; k <= N && ok; k++) { const d = await norm(`subst(${ders[k]},x=0)`); if (badVal(d) || (await norm(`normal((${d})-(${vals[k]}))`)) !== '0') ok = false; }
       steps.push({ title: 'Check', link: 'Finally, compare with the coefficients from differentiating f(x) directly and putting x = 0.', blocks: [ok ? `${text('The coefficients agree with repeated differentiation ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.')], text: ok ? 'check ok' : 'check failed' });
+    }
+    if (v.use === 'limit') {
+      if (shifted) throw new Error('For a limit as x tends to 0, expand about x = 0.');
+      steps.push(await M_SER.seriesLimit(coefs, v));
     }
     return steps;
   });
@@ -887,9 +891,12 @@ async function stdSeries(v) {
       const c2 = await one(v.f2, u2, 'Also use ');
       coefs = await mulSeries(c1, c2, D);
       F = `(${F})*(${STD[v.f2].f(u2)})`;
+      const firstFactor = color(BLUE, `${BS}left(${await seriesTex(c1)}${BS}right)`);
+      const secondFactor = color(ORANGE, `${BS}left(${await seriesTex(c2)}${BS}right)`);
+      const collection = await M_SER.productCollection(c1, c2, coefs);
       steps.push({
-        title: 'Multiply the two series', note: 'Multiply term by term and keep only the powers of x up to the one you need.',
-        blocks: [`${BS}left(${await seriesTex(c1)}${BS}right)${BS}left(${await seriesTex(c2)}${BS}right) = ${color(GREEN, await seriesTex(coefs))}`],
+        title: 'Multiply the two series', note: 'Blue terms come from the first series and orange terms from the second. Add each column to collect like powers of x.',
+        blocks: [`${firstFactor}${secondFactor}`, ...(collection ? [collection] : []), `= ${color(GREEN, await seriesTex(coefs))}`],
         text: `product = ${polyGiac(coefs)} + ...`,
       });
     }
@@ -1453,9 +1460,10 @@ export const STEP_WIZARDS = {
     build: (v) => { if (v.mode !== 'cart' && !String(v.a || '').trim()) v.a = '(0,0,0)'; return vecPlane(v); },
   },
   maclaurin: {
-    title: 'Maclaurin / Taylor series',
-    intro: 'Expands f(x) by successive differentiation: derivatives, their values at x = a (a = 0 gives the Maclaurin series), the formula, and the simplified series.',
-    fields: [expr('f', 'f(x) =', 'e^x sin x', 'e.g. e^x, sin x, ln(1+x), (1+x)^(1/2), e^x sin x'), { ...expr('a', 'Expand about x =  (leave empty for 0)', '0', 'Empty or 0 gives the Maclaurin series.'), optional: true }, sel('n', 'Number of terms', termsOpts, '4')],
+    title: 'Maclaurin series',
+      intro: 'Expand f(x) about x = 0 by successive differentiation. You can also use the result to find a limit as x approaches 0.',
+      fields: [expr('f', 'f(x) =', 'e^x sin x', 'e.g. e^x, sin x, ln(1+x), (1+x)^(1/2), e^x sin x'), sel('n', 'Highest power to keep', termsOpts, '4'),
+        sel('use', 'Then use the series to', [['none', 'nothing more'], ['limit', 'find a limit as x → 0']], 'none'), ...M_SER.seriesLimitFields],
     examples: [{ f: 'e^x sin x' }, { f: 'ln(1+x)' }, { f: 'cos(x)' }, { f: '(1+x)^(1/2)' }, { f: 'e^(2*x)' }, { f: 'sin(x)*cos(x)' }],
     build: maclaurin,
   },
@@ -1503,6 +1511,7 @@ export const ALL_TESTS = [
   ['maclaurin', { f: 'exp(sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'tan(x)', a: '', n: '5' }], ['maclaurin', { f: 'ln(1+sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'exp(cos(x))', a: '', n: '4' }],
   ['maclaurin', { f: 'sqrt(sin(x)^2+16)', a: '', n: '4' }], ['maclaurin', { f: '1/sqrt(cos(x)^2+3)', a: '', n: '4' }], ['maclaurin', { f: '(1+exp(x))^(1/3)', a: '', n: '4' }], ['maclaurin', { f: 'sqrt(1+x)', a: '', n: '3' }], ['maclaurin', { f: 'sqrt(1+x^2+sin(x))', a: '', n: '5' }],
   ['maclaurin', { f: 'exp(x)*sin(x)', a: '', n: '4' }], ['maclaurin', { f: 'ln(x)', a: '1', n: '3' }],
+  ['maclaurin', { f: 'tan(2*x)', n: '3', use: 'limit', k: '3', subtract: '2*x' }],
   ['binomialseries', { a: '1', b: '2', n: '1/2', k: '4' }],
   ['stdseries', { f1: 'exp', u1: '2*x', f2: 'none', u2: '', op: 'none', c: '', n: '4' }], ['stdseries', { f1: 'geon', u1: 'x^2', f2: 'none', u2: '', op: 'int', c: '0', n: '5' }],
   ['ap', { a: '3', d: '4', n: '10' }], ['gp', { a: '2', r: '1/2', n: '8' }], ['twoterms', { kind: 'gp', p: '1', tp: '3', q: '3', tq: '12' }],

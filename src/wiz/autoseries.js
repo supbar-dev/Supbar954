@@ -1,7 +1,7 @@
 // Topic 11: a series built from the standard series, for a function that is typed as it is written, e.g.  sin(x^2)/(1 + x^2),  ln((1 + x)/(1 - x)),  sin(3x) cos(3x).
 // The idea taught: every function is made of a few standard series (e^u, sin u, cos u, ln(1 + u), (1 + u)^n) with u replaced by an expression in x;
 // each factor is expanded only as far as the power of x that is asked for; the factors are combined; then the series is used (a value, an integral, a limit).
-import { BS, GREEN, color, text, wrap, isZ, E, giac, norm, texOf, lines, inRadians, numOf, expr, sel, opt } from './common.js';
+import { BS, BLUE, ORANGE, GREEN, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, lines, inRadians, numOf, expr, sel, opt } from './common.js';
 import { giacToLatex, parseGiac, printGiac } from '../giactex.js';
 
 const FACT = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
@@ -38,6 +38,116 @@ async function seriesTex(coefs, dots = true) {
   return dots ? `${s} + ${BS}cdots` : s;
 }
 const polyG = (coefs) => coefs.map((c, k) => `(${c})*x^${k}`).join('+') || '0';
+const singleTerm = (c, k) => seriesTex([...Array(k).fill('0'), c], false);
+const rowColors = [BLUE, ORANGE, PURPLE, '#0e8f8f'];
+
+async function collectionTable(heading, labels, rows, totals, formatCell, secondHeader) {
+  const columns = totals.map((_, k) => k).filter((k) => rows.some((row) => row[k]));
+  if (!columns.length) return '';
+  const header = [heading ? text(heading) : '', ...columns.map((k) => k === 0 ? text('Constant') : k === 1 ? 'x' : `x^{${k}}`)];
+  const body = await Promise.all(rows.map(async (row, i) => [
+    labels[i], ...await Promise.all(columns.map((k) => row[k] ? formatCell(row[k], k, i) : '')),
+  ]));
+  const sum = [text('Sum'), ...await Promise.all(columns.map(async (k) => color(GREEN, await singleTerm(totals[k], k))))];
+  const grid = `|l|${'r|'.repeat(columns.length)}`;
+  const rule = `${BS}hline `;
+  const rowEnd = ` ${BS}${BS} ${rule}`;
+  const subheader = secondHeader ? [await secondHeader(columns)] : [];
+  const padCell = (cell) => {
+    if (!cell) return '';
+    const math = `$${BS}textstyle ${cell}$`;
+    const vertical = `${BS}vphantom{${BS}raisebox{0.35em}{${math}}${BS}raisebox{-0.35em}{${math}}}`;
+    const horizontal = `${BS}hspace{0.25em}`;
+    return `${horizontal}${vertical}${cell}${horizontal}`;
+  };
+  const contents = [header, ...subheader, ...body, sum].map((row) => row.map(padCell).join(' & ')).join(rowEnd);
+  return `{${BS}large ${BS}begin{array}{${grid}}${rule}${contents}${rowEnd}${BS}end{array}}`;
+}
+
+export async function productCollection(a, b, totals) {
+  const labels = [], rows = [];
+  const first = async (c, k) => color(BLUE, wrap(await singleTerm(c, k)));
+  for (const [i, c] of a.entries()) {
+    if (isZ(c)) continue;
+    const row = [];
+    for (const [j, d] of b.entries()) {
+      if (i + j < totals.length && !isZ(d)) row[i + j] = { c, d, i, j };
+    }
+    if (!row.length) continue;
+    labels.push(await first(c, i));
+    rows.push(row);
+  }
+  return collectionTable('', labels, rows, totals, async ({ c, d, i, j }, k) => {
+    const product = `${await first(c, i)}${BS}cdot ${color(ORANGE, wrap(await singleTerm(d, j)))}`;
+    const simplified = await singleTerm(await norm(`(${c})*(${d})`), k);
+    return `{${BS}normalsize ${BS}begin{gathered}${product}${BS}${BS}[0.2em]= ${color(PURPLE, simplified)}${BS}end{gathered}}`;
+  }, async (columns) => [
+    '',
+    ...await Promise.all(columns.map(async (k) => {
+      const { d, j } = rows.find((row) => row[k])[k];
+      return `{${BS}normalsize ${color(ORANGE, await singleTerm(d, j))}}`;
+    })),
+  ]);
+}
+
+export const seriesLimitFields = [
+  opt(expr('k', 'Limit denominator power k', '1')),
+  opt(expr('subtract', 'Polynomial to subtract from f(x)', '0', 'For (f(x) − P(x)) / x^k as x → 0. Leave empty for P(x) = 0.')),
+  opt(expr('den', 'Other limit denominator g(x)', 'sin(2*x)', 'If entered, expand g(x) in place of using x^k.')),
+];
+
+export async function seriesLimit(coefs, v) {
+  const g = v.den?.trim() ? E(v.den) : '';
+  let gCoefs, leadingDen = '1';
+  let k = Number(await norm(E(String(v.k || '1'))));
+  if (g) {
+    gCoefs = await Promise.all(coefs.map((_, i) => norm(`subst(diff((${g}),x,${i}),x=0)/${FACT(i)}`)));
+    if (gCoefs.some(bad) || !isZ(gCoefs[0])) throw new Error('Use a denominator with a Maclaurin expansion and g(0) = 0.');
+    k = gCoefs.findIndex((c) => !isZ(c));
+    if (k < 0) throw new Error('Expand to a higher order to find the first nonzero denominator term.');
+    leadingDen = gCoefs[k];
+  }
+  if (!Number.isInteger(k) || k < 1 || k >= coefs.length) {
+    throw new Error(`Use a denominator power k from 1 to ${coefs.length - 1}, or expand the series to a higher power.`);
+  }
+  const p = await norm(`expand(${E(v.subtract?.trim() || '0')})`);
+  const degree = isZ(p) ? 0 : Number(await norm(`degree(${p},x)`));
+  if (!Number.isInteger(degree) || degree < 0 || degree >= coefs.length) {
+    throw new Error('Enter a polynomial in x whose degree is within the expansion order.');
+  }
+  const coefficients = await Promise.all(Array.from({ length: degree + 1 }, (_, i) => norm(`coeff(${p},x,${i})`)));
+  if (coefficients.some((c) => bad(c) || hasX(c)) || await norm(`normal((${p})-(${polyG(coefficients)}))`) !== '0') {
+    throw new Error('Enter a polynomial in x to subtract.');
+  }
+  const numerator = await Promise.all(coefs.map((c, i) => norm(`(${c})-(${coefficients[i] || '0'})`)));
+  const first = numerator.findIndex((c) => !isZ(c));
+  const denominator = g ? 'g(x)' : k === 1 ? 'x' : `x^{${k}}`;
+  const label = isZ(p) ? 'f(x)' : `f(x)-${wrap(await seriesTex(coefficients, false))}`;
+  const quotient = `${BS}frac{${label}}{${denominator}}`;
+  const blocks = [`${label} = ${await seriesTex(numerator)}`];
+  if (g) blocks.push(`g(x) = ${await T(g)} = ${await seriesTex(gCoefs)}`);
+  if (first >= 0 && first < k) {
+    const power = k - first;
+    const ratio = await norm(`(${numerator[first]})/(${leadingDen})`);
+    const sign = await norm(`sign(${ratio})`);
+    const leading = `${BS}frac{${await T(ratio)}}{${power === 1 ? 'x' : `x^{${power}}`}}`;
+    blocks.push(`${quotient} ${BS}sim ${leading}`);
+    if (sign !== '1' && sign !== '-1') {
+      blocks.push(text('The limit depends on the sign of the leading coefficient.'));
+    } else {
+      const right = `${sign === '-1' ? '-' : ''}${BS}infty`;
+      const left = power % 2 ? `${sign === '1' ? '-' : ''}${BS}infty` : right;
+      blocks.push(`${BS}lim_{x${BS}to0^-}${quotient}=${left},${BS}quad ${BS}lim_{x${BS}to0^+}${quotient}=${right}`);
+      blocks.push(left === right ? `${BS}lim_{x${BS}to0}${quotient}=${right}` : text('The two-sided limit does not exist.'));
+    }
+    return { title: 'Use the leading term to find the limit', link: 'A lower power remains in the numerator. After division it gives a negative power of x, so examine the two sides of zero.', blocks, text: 'divergent limit' };
+  }
+  const shiftedTop = await seriesTex(numerator.slice(k));
+  blocks.push(`${quotient} = ${g ? `${BS}frac{${shiftedTop}}{${await seriesTex(gCoefs.slice(k))}}` : shiftedTop}`);
+  const answer = await norm(`(${numerator[k]})/(${leadingDen})`);
+  blocks.push(`${BS}lim_{x${BS}to0}${quotient} = ${g ? `${BS}frac{${await T(numerator[k])}}{${await T(leadingDen)}} = ` : ''}${color(GREEN, await T(answer))}`);
+  return { title: 'Divide the series and find the limit', link: 'Divide the numerator and denominator by the leading power of x in the denominator. As x tends to zero, the constant terms determine the limit.', blocks, text: `limit ${answer}` };
+}
 
 // ---- the standard series -----------------------------------------------------------------------------------------------------
 const STD = {
@@ -248,39 +358,47 @@ export async function autoSeries(v) {
         }
         A.push({ neg, t: a }); B.push({ neg: flip ? !neg : neg, t: b });
       }
-      const join = (arr) => arr.map((x, i) => (i === 0 ? (x.neg ? '-' : '') + x.t : `${x.neg ? '-' : '+'} ${x.t}`)).join(' ');
+      const align = ev.u.filter((c) => !isZ(c)).length > 1 || await norm(`normal((${ev.uG})-(${polyG(ev.u)}))`) !== '0';
+      const hasConstant = terms[0].k === 0;
+      const tint = (i, term) => hasConstant && i === 0 ? term : color(rowColors[(i - Number(hasConstant)) % rowColors.length], term);
+      const join = (arr) => arr.map(({ neg, t }, i) => {
+        const term = align ? tint(i, t) : t;
+        return i === 0 ? `${neg ? '-' : ''}${term}` : `${neg ? '-' : '+'} ${term}`;
+      }).join(' ');
       const out = [`${lhs} = ${join(A)} + ${BS}cdots`];
       if (okB) out.push(`= ${join(B)} + ${BS}cdots`);
+      if (align) {
+        const inner = await seriesTex(ev.u, false);
+        out.push(`u = ${inner} + ${BS}cdots`);
+        const contributions = [];
+        let power = konst('1');
+        let previous = 0;
+        const powerRows = [];
+        for (const [i, { k, c }] of terms.entries()) {
+          for (; previous < k; previous++) power = await mul(power, ev.u);
+          contributions.push(await scale(power, c));
+          if (k < 2) continue;
+          const expanded = await seriesTex(power, false);
+          powerRows.push(`${tint(i, `u^{${k}}`)} &= ${BS}left(${inner}+${BS}cdots${BS}right)^{${k}} = ${expanded}+${BS}cdots`);
+        }
+        if (powerRows.length) out.push(lines(powerRows));
+        const labels = await Promise.all(terms.map(async ({ k, c }, i) => {
+          const coefficient = negT(await T(c));
+          const prefix = c === '1' ? '' : c === '-1' ? '-' : coefficient;
+          const label = k === 0 ? coefficient : `${prefix}u${k === 1 ? '' : `^{${k}}`}`;
+          return tint(i, label);
+        }));
+        const rows = contributions.map((row) => row.map((c) => isZ(c) ? '' : c));
+        const totals = await Promise.all(ev.u.map((_, k) => norm(contributions.map((row) => `(${row[k]})`).join('+'))));
+        const table = await collectionTable('Term in u', labels, rows, totals, async (c, k, i) =>
+          tint(i, await singleTerm(c, k)));
+        if (table) out.push(table);
+      }
       return out;
     };
     const wrap2 = (t) => (/[+-]/.test(t) ? `${BS}left(${t}${BS}right)` : t);
 
-    // the product of two series, one power of x at a time: x^k comes from x^i in the first series meeting x^(k-i) in the second
-    const productRows = async (a, b, res) => {
-      const one = async (c, k) => seriesTex([...Array(k).fill('0'), c], false);               // the single term  c x^k
-      const par = (t) => (/^-|\+| - /.test(t) ? `${BS}left(${t}${BS}right)` : t);
-      const rows = [];
-      const top = Math.min(N, res.length - 1);
-      for (let k = 0; k <= top; k++) {
-        const pairs = [];
-        for (let i = 0; i <= k; i++) {
-          const j = k - i;
-          if (i < a.length && j < b.length && !isZ(a[i]) && !isZ(b[j])) pairs.push([i, j]);
-        }
-        if (!pairs.length) continue;
-        const prods = [], vals = [];
-        for (const [i, j] of pairs) {
-          prods.push(`${par(await one(a[i], i))}${BS}cdot ${par(await one(b[j], j))}`);
-          vals.push(await norm(`(${a[i]})*(${b[j]})`));
-        }
-        const negFrac = (t) => (t.startsWith(`${BS}frac{-`) ? `-${BS}frac{${t.slice(`${BS}frac{-`.length)}` : t);        // -1 over 6 becomes minus 1 over 6
-        const sumT = (await Promise.all(vals.map((c) => T(c)))).map(negFrac).map((t, n) => (n === 0 ? t : /^-/.test(t) ? ` - ${t.slice(1)}` : ` + ${t}`)).join('');
-        const resT = isZ(res[k]) ? '0' : await one(res[k], k);
-        rows.push(`${BS}text{the }x^{${k}}${BS}text{ terms:}${BS};&${prods.join(' + ')}`);
-        rows.push(`&${BS}quad = ${pairs.length > 1 || k > 0 ? `${BS}left(${sumT}${BS}right)x^{${k}}` : sumT} = ${color(GREEN, resT)}`);
-      }
-      return rows.length ? lines(rows) : text('no terms');
-    };
+    const seriesFactor = async (coefs, ink) => color(ink, `${BS}left(${await seriesTex(coefs)}${BS}right)`);
 
     /** the blocks of a standard-series step. When a constant was taken out of the bracket (1/(2 - x) = (1/2)(1 - x/2)^-1) show that first and put it back at the end. */
     const stdBlocks = async (ev, uT, formula, isBin) => {
@@ -314,8 +432,8 @@ export async function autoSeries(v) {
         steps.push({
           title: 'Multiply the two series',
           link: 'The function is a product (or a quotient written as a product): multiply the two series, but only collect the powers up to the one wanted.',
-          note: 'Do not expand everything at once. Take one power of x at a time: x^k can only come from a term x^i in the first series meeting a term x^(k − i) in the second (the powers add up to k). Powers of x that no pair can make are left out.',
-          blocks: [`${BS}left(${await seriesTex(ev.a)}${BS}right)${BS}left(${await seriesTex(ev.b)}${BS}right)`, await productRows(ev.a, ev.b, ev.res), `= ${color(GREEN, await seriesTex(ev.res))}`],
+          note: 'Blue terms come from the first series and orange terms from the second. Each pair has powers that add up to the power being collected.',
+          blocks: [`${await seriesFactor(ev.a, BLUE)}${await seriesFactor(ev.b, ORANGE)}`, await productCollection(ev.a, ev.b, ev.res), `= ${color(GREEN, await seriesTex(ev.res))}`],
           text: 'product',
         });
       } else if (ev.kind === 'pow') {
@@ -324,12 +442,12 @@ export async function autoSeries(v) {
         const baseS = `${BS}left(${await seriesTex(ev.b)}${BS}right)`;
         if (q >= 2 && q <= 4) {
           const blocks = [];
+          const right = await seriesFactor(ev.b, ORANGE);
           let cur = ev.b;
           for (let i = 2; i <= q; i++) {
             const nxt = await mul(cur, ev.b);
-            const prev = i === 2 ? baseS : `${BS}left(${await seriesTex(cur)}${BS}right)`;
-            blocks.push(`${BS}left(${ev.bT}${BS}right)^{${i}} = ${prev}${baseS}`);
-            blocks.push(await productRows(cur, ev.b, nxt));
+            blocks.push(`${BS}left(${ev.bT}${BS}right)^{${i}} = ${await seriesFactor(cur, BLUE)}${right}`);
+            blocks.push(await productCollection(cur, ev.b, nxt));
             blocks.push(`= ${color(GREEN, await seriesTex(nxt))}`);
             cur = nxt;
           }
@@ -441,14 +559,7 @@ export async function autoSeries(v) {
         blocks: [`${BS}int_{${aT}}^{${bT}} f(x)${BS},dx ${BS}approx ${BS}int_{${aT}}^{${bT}} ${wrap(await seriesTex(res, false))}${BS},dx`, `= ${BS}left[${await seriesTex(anti.map((c, k) => c).reduce((acc, c, k) => { acc[k + 1] = c; return acc; }, Array.from({ length: N + 2 }, () => '0')), false)}${BS}right]_{${aT}}^{${bT}}`, `${BS}approx ${color(GREEN, fmt(await numOf(val), 6))}`, text(`Calculator value: ${fmt(exact, 6)}`)], text: `integral ${fmt(await numOf(val), 7)}`,
       });
     } else if (use === 'limit') {
-      const kk = Math.max(0, parseInt(v.k, 10) || 1);
-      const first = order(res);
-      const shifted = res.slice(kk).concat(Array.from({ length: kk }, () => '0'));
-      steps.push({
-        title: `Divide the series by x${kk > 1 ? `^${kk}` : ''}`, link: `Divide every term by x${kk > 1 ? `^${kk}` : ''}, then let x → 0: every term that still has x in it tends to 0.`,
-        blocks: [`${BS}frac{f(x)}{x${kk > 1 ? `^{${kk}}` : ''}} = ${await seriesTex(shifted.slice(0, N + 1 - kk))}`, `${BS}lim_{x ${BS}to 0}${BS}frac{f(x)}{x${kk > 1 ? `^{${kk}}` : ''}} = ${color(GREEN, await T(res[kk]))}`], text: `limit ${res[kk]}`,
-      });
-      void first;
+      steps.push(await seriesLimit(res, v));
     }
     return steps;
   });
@@ -462,8 +573,8 @@ export const AUTOSERIES_SPEC = {
   fields: [
     expr('f', 'f(x) =', 'sin(x^2)/(1 + x^2)', 'e.g. e^x sin x,  ln((1 + x)/(1 - x)),  sin(3x)cos(3x),  sqrt(1 + 2x)'),
     sel('n', 'Expand up to the term in x^', Array.from({ length: 12 }, (_, i) => [String(i + 1), `x^${i + 1}`]), '5'),
-    sel('use', 'Then use the series to', [['none', 'nothing more'], ['value', 'estimate a value  f(c)'], ['integral', 'estimate an integral'], ['limit', 'find a limit  f(x) / x^k as x → 0']], 'none'),
-    opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), opt(expr('k', 'k  (limit of f(x) / x^k)', '1')),
+    sel('use', 'Then use the series to', [['none', 'nothing more'], ['value', 'estimate a value  f(c)'], ['integral', 'estimate an integral'], ['limit', 'find a limit as x → 0']], 'none'),
+    opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), ...seriesLimitFields,
   ],
   examples: [
     { f: 'sin(x^2)/(1+x^2)', n: '9', use: 'integral', c: '', a: '0', b: '0.4', k: '' },
@@ -492,9 +603,14 @@ export const BINOMQUOT_SPEC = {
   build: (v) => autoSeries({ ...v, binomial: true }),
 };
 export const AUTOSERIES_TESTS = [
+  ['autoseries', { f: 'cos(3*x)', n: '4', use: 'limit', subtract: '1', den: '1-cos(2*x)' }],
+  ['autoseries', { f: 'exp(sin(x))', n: '4', use: 'none' }],
   ['autoseries', { f: 'sin(x)^2', n: '5', use: 'none' }], ['autoseries', { f: '(exp(x)-1)^3', n: '5', use: 'none' }], ['autoseries', { f: 'exp(x)/(2-x)', n: '4', use: 'none' }], ['autoseries', { f: 'sqrt(4+x)', n: '3', use: 'none' }], ['autoseries', { f: '1/(2+3*x)', n: '3', use: 'none' }],
   ['autoseries', { f: 'sin(x^2)/(1+x^2)', n: '9', use: 'integral', a: '0', b: '0.4' }], ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'value', c: '1/10' }],
   ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'limit', k: '1' }], ['autoseries', { f: 'sin(3*x)*cos(3*x)', n: '5', use: 'none' }],
+  ['autoseries', { f: 'cos(3*x)', n: '4', use: 'limit', k: '4', subtract: '1-9*x^2/2' }],
+  ['autoseries', { f: 'sin(x)', n: '3', use: 'limit', k: '2' }],
+  ['autoseries', { f: 'cos(x)', n: '3', use: 'limit', k: '2' }],
   ['autoseries', { f: 'exp(x)*sin(x)', n: '4', use: 'none' }], ['autoseries', { f: 'sqrt(1+2*x)', n: '4', use: 'value', c: '0.1' }],
   ['autoseries', { f: 'exp(x)/(1+x)', n: '4', use: 'none' }], ['autoseries', { f: 'ln(1+x+x^2)', n: '5', use: 'none' }], ['autoseries', { f: 'cos(x)/(1-x)', n: '5', use: 'none' }],
 ];
