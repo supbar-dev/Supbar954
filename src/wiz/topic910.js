@@ -11,6 +11,7 @@ import { hooks } from './hooks.js';
 import { withLinks } from './links.js';
 import { deSep, deLin, deSub } from './de.js';
 import { trigOdd, integTrig, SPEC as TRIG_SPEC } from './integtrig.js';
+import { specialForm } from './intforms.js';
 import katex from 'katex';
 
 // the same object always has the same colour, from the first step to the last:  u blue, dv orange, du purple, v teal
@@ -201,6 +202,16 @@ async function integBasic(v) {
         steps.push({ title: 'Check by differentiating', note: 'The derivative of the answer must be the original integrand.', blocks: [okLine(okr, 'The derivative of the answer is the integrand ')], text: okr ? 'check ok' : 'check failed' });
         return steps;
       }
+    }
+    const special = w.allStandard ? null : await specialForm(raw);
+    if (special) {
+      const shown = special.integrandT || wrap(fT);
+      steps[0].blocks = [`${BS}int ${shown}${BS},dx`];
+      steps.push(...special.steps);
+      steps.push({ title: 'The answer', note: 'Add the constant of integration.', blocks: [`${BS}int ${shown}${BS},dx = ${color(GREEN, `${special.FT} + C`)}`], text: `F(x) = ${special.F} + C` });
+      const okS = await sameFn(`diff(${special.F.replace(/abs/g, '')},x)`, f);
+      steps.push({ title: 'Check by differentiating', note: 'The derivative of the answer must be the original integrand.', blocks: [okLine(okS, 'The derivative of the answer is the integrand ')], text: okS ? 'check ok' : 'check failed' });
+      return steps;
     }
     if (!w.allStandard) throw new Error(notStandard(raw));
     steps.push(...w.steps);
@@ -538,8 +549,13 @@ async function defInt(v) {
     const w = await termWork(rawF, f, fT, [aT, bT]);
     let FT = w.sumTex, Fraw = w.sumRaw;
     const ri = !w.allStandard && (await rationalParts(f)) ? await rationalIntegral(f, 'x') : null;
-    if (!w.allStandard && !ri && v.strict) throw new Error(notStandard(rawF));   // only the Definite integral wizard is strict; area and volume call this too
-    if (ri) {
+    const special = !w.allStandard && !ri ? await specialForm(rawF) : null;
+    if (!w.allStandard && !ri && !special && v.strict) throw new Error(notStandard(rawF));   // only the Definite integral wizard is strict; area and volume call this too
+    if (special) {
+      if (special.integrandT) steps[0].blocks = [`${BS}int_{${aT}}^{${bT}} ${special.integrandT}${BS},dx`];
+      steps.push(...special.steps);
+      FT = special.FT; Fraw = special.F;
+    } else if (ri) {
       if (ri.kind !== 'quad') steps.push({ title: 'A fraction of polynomials: use partial fractions', note: 'This is not a standard integral, but it is a fraction of polynomials: split it into partial fractions, then integrate each fraction.', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: 'rational function' });
       steps.push(...ri.steps);
       FT = ri.FT; Fraw = ri.F;
@@ -557,6 +573,35 @@ async function defInt(v) {
 
 // ---- area between curves ----------------------------------------------------------------------------------------------------------------------------------------
 // The idea taught: cut the region into thin vertical strips of width dx; each strip has height (upper curve − lower curve); add the strips = integrate.
+/** where f = g: exact values where they exist. When the CAS cannot solve (a log meets a parabola) the roots are located
+ *  numerically, and a simple fraction that satisfies the equation is used when there is one. */
+async function meetingPoints(f, g, ff, gg) {
+  const d = (x) => ff(x) - gg(x);
+  const out = [];
+  const add = (p) => { if (!out.some((q) => Math.abs(q.n - p.n) < 1e-6)) out.push(p); };
+  try {
+    for (const q of listItems((await giac(`solve((${f})-(${g})=0,x)`)).trim())) {
+      const sv = q.replace(/^x=/, '');
+      if (!sv || /undef|error|rootof|\d{5,}|[^a-z]i([^a-z]|$)/.test(sv)) continue;
+      const nv = await numOf(sv);
+      if (Number.isFinite(nv) && Math.abs(d(nv)) < 1e-6 * Math.max(1, Math.abs(ff(nv)))) add({ s: await norm(sv), n: nv });
+    }
+  } catch { /* located numerically below */ }
+  if (!/ln|log|exp|sin|cos|tan/.test(`${f} ${g}`) && out.length >= 2) return out.sort((p, q) => p.n - q.n);
+  for (let x = -20; x < 20; x += 0.0537) {
+    let a = x, b = x + 0.0537;
+    const da = d(a), db = d(b);
+    if (!Number.isFinite(da) || !Number.isFinite(db) || da * db > 0) continue;
+    for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (d(a) * d(m) <= 0) b = m; else a = m; }
+    const n = (a + b) / 2;
+    if (Math.abs(d(n)) > 1e-6) continue;       // a jump, not a crossing
+    let s = null;
+    for (let den = 1; den <= 12 && !s; den++) { const top = Math.round(n * den); if (Math.abs(top / den - n) < 1e-8 && Math.abs(d(top / den)) < 1e-9) s = den === 1 ? String(top) : `${top}/${den}`; }
+    add({ s: s ?? String(Math.round(n * 10000) / 10000), n, rough: !s });
+  }
+  return out.sort((p, q) => p.n - q.n);
+}
+
 async function area(v) {
   return inRadians(async () => {
     const rawF = E(v.f).trim(), rawG = (v.g || '').trim() ? E(v.g).trim() : '0';
@@ -571,15 +616,13 @@ async function area(v) {
       given = true;
       xs = [{ s: await norm(E(v.a)), n: await numOf(await norm(E(v.a))) }, { s: await norm(E(v.b)), n: await numOf(await norm(E(v.b))) }];
     } else {
-      const cand = [];
-      for (const q of listItems((await giac(`solve((${f})-(${g})=0,x)`)).trim())) {
-        const sv = q.replace(/^x=/, '');
-        if (!sv || /undef|error|[^a-z]i([^a-z]|$)/.test(sv)) continue;
-        const nv = await numOf(sv);
-        if (Number.isFinite(nv) && Math.abs(ff(nv) - gg(nv)) < 1e-6 * Math.max(1, Math.abs(ff(nv)))) cand.push({ s: await norm(sv), n: nv });
-      }
-      cand.sort((p, q) => p.n - q.n);
-      xs = cand;
+      const cand = await meetingPoints(f, g, ff, gg);
+      // one limit may be given (e.g. the y-axis): it closes the region on that side
+      if ((v.a || '').trim()) { const s = await norm(E(v.a)), n = await numOf(s); xs = [{ s, n }, ...cand.filter((p) => p.n > n + 1e-9).slice(0, 1)]; }
+      else if ((v.b || '').trim()) { const s = await norm(E(v.b)), n = await numOf(s); xs = [...cand.filter((p) => p.n < n - 1e-9).slice(-1), { s, n }]; }
+      else xs = cand;
+      const rough = xs.find((p) => p.rough);
+      if (rough) throw new Error(`The curves also meet at x ≈ ${rough.s}, which has no exact value: give the limits a and b (the y-axis is x = 0).`);
       if (xs.length < 2) throw new Error('The curves meet in fewer than two points: give the limits a and b.');
     }
     const lo = xs[0].n, hi = xs[xs.length - 1].n, w = hi - lo;
@@ -1043,8 +1086,15 @@ async function integAdvice(v) {
   });
 }
 
+/** sec^3 x and sec x tan^2 x have their own working, whichever of the wizards they are typed into */
+const secOr = (build) => async (v) => {
+  const typed = E(v.f).trim();
+  if (/cos|sec|tan/.test(typed) && !/exp|ln|sqrt/.test(typed) && (await specialForm(typed))) return (v.a || '').trim() && (v.b || '').trim() ? defInt(v) : integBasic(v);
+  return build(v);
+};
+
 export const SPECS = {
-  integtrig: { ...TRIG_SPEC, build: (v) => integTrig(v, integSub) },
+  integtrig: { ...TRIG_SPEC, build: secOr((v) => integTrig(v, integSub)) },
   integadvice: {
     title: 'Integration  (which technique?)',
     intro: 'Type an integral (add the limits for a definite integral). The wizard tests standard integrals, substitution, by parts and partial fractions, tells you which one fits and why, and opens that wizard with the values filled in.',
@@ -1088,12 +1138,12 @@ export const SPECS = {
       { f: 'x^2*exp(x)', u: 'x^2', a: '', b: '' }, { f: 'x^2*sin(x)', u: 'x^2', a: '', b: '' }, { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)', a: '', b: '' },
     ],
     board: true,
-    build: async (v) => {
+    build: secOr(async (v) => {
       const steps = withLinks(await integParts(v));
       const definite = steps[0].title === 'The definite integral';
       const given = definite ? steps[0] : { blocks: [steps[0].goal], text: steps[0].text };
       return twoColumns(mainLine('The integral', given.blocks, '', given.text), definite ? steps.slice(1) : steps);
-    },
+    }),
   },
   defint: {
     title: 'Definite integral',

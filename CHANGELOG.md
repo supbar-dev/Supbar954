@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (integration, as the exam asks)
+- 1/sqrt(quadratic) by completing the square (inverse sine); sec^3 x by parts and sec x tan^2 x.
+- Integration examples in the exam style.
+
+### Fixed
+- Area between a logarithm and a parabola gave a wrong-looking number; meeting points are now found properly, and one limit (such as the y-axis) can be given alone.
+
 ### Added
 - Rates of change: conical and pyramid tanks, hemispherical bowl, cylinder, sphere, cube, circle, or your own relation; outflow questions and the rate of the surface area.
 
