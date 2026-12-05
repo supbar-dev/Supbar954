@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed
+- Folded side working now sits on the arrow line between the two main lines it belongs to.
+
 ## [0.71.0] - 2026-12-05
 
 ### Changed (more room for two-lane working)

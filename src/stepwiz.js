@@ -551,31 +551,35 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     body.classList.add('fsplit');
     const top = el('div', 'fmains');
     top.append(el('div', 'fhead', 'Main equation'));
+    const mine = shownOf(rows[focus]);
+    const recent = mine.slice(-2);                             // the working still open underneath
+    const done = rows.slice(0, focus + 1).flatMap(shownOf).filter((st) => !recent.includes(st));
+    const chipOf = (st) => {
+      const chip = el('button', 'fchip' + (flowView.open.has(st) ? ' on' : ''), `${flowView.open.has(st) ? '\u25be' : '\u25b8'} ${st.title}`);
+      chip.type = 'button';
+      chip.addEventListener('click', (e) => { e.stopPropagation(); if (!flowView.open.delete(st)) flowView.open.add(st); drawSteps(); });
+      return chip;
+    };
     rows.forEach((row, n) => {
-      if (n > 0 && n === lastRow) top.append(arrow(row));
       const line = mainEl(row, n);
       if (shownOf(row).length) {                               // tap a line to see its working again
         line.classList.add('tap');
         line.addEventListener('click', (e) => { e.stopPropagation(); flowView.row = n; drawSteps(); });
       }
       top.append(line);
+      // under each line: why the next one follows, and beside it the folded working that led there
+      const folded = shownOf(row).filter((st) => done.includes(st) || (n > focus && !recent.includes(st)));
+      if (n < lastRow || folded.length) {
+        const link = el('div', 'flink');
+        if (n < lastRow) link.append(arrow(rows[n + 1]));
+        folded.forEach((st) => link.append(chipOf(st)));
+        top.append(link);
+      }
     });
     const low = el('div', 'fwork');
-    const mine = shownOf(rows[focus]);
-    const done = [...rows.slice(0, focus).flatMap(shownOf), ...mine.slice(0, -2)];
     low.append(el('div', 'fhead', 'Side working'));
-    if (done.length) {
-      const chips = el('div', 'fchips');
-      done.forEach((st) => {
-        const chip = el('button', 'fchip' + (flowView.open.has(st) ? ' on' : ''), `${flowView.open.has(st) ? '\u25be' : '\u25b8'} ${st.title}`);
-        chip.type = 'button';
-        chip.addEventListener('click', (e) => { e.stopPropagation(); if (!flowView.open.delete(st)) flowView.open.add(st); drawSteps(); });
-        chips.append(chip);
-      });
-      low.append(chips);
-    }
     const grid = el('div', 'fgrid');
-    [...done.filter((st) => flowView.open.has(st)), ...mine.slice(-2)].forEach((st) => grid.append(card(st)));
+    [...done.filter((st) => flowView.open.has(st)), ...recent].forEach((st) => grid.append(card(st)));
     const next = steps[at + 1];
     if (next && next.lane === 'side' && steps[at].lane !== 'side') { const q = el('div', 'fside ask'); q.append(el('div', 'fask', 'What could we do next?')); grid.append(q); }
     low.append(grid);
