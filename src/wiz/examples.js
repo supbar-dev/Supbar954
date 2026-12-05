@@ -807,17 +807,18 @@ W('tangent', 'f a',
   ['exponential', 'exp(2*x)', '0'],
   ['logarithm', 'ln(2*x-1)', '1']);
 
-W('stationary', 'f',
-  ['cubic with two turning points', 'x^3-3*x+1'],
-  ['cubic, three terms', 'x^3-6*x^2+9*x+1'],
-  ['cubic with leading coefficient', '2*x^3-9*x^2+12*x'],
-  ['quartic with an inflexion', 'x^4-4*x^3'],
-  ['quartic with three turning points', 'x^4-2*x^2'],
-  ['stationary inflexion only', 'x^3'],
-  ['x + 4/x', 'x+4/x'],
-  ['product with exp', 'x*exp(-x)'],
-  ['quotient with ln', 'ln(x)/x'],
-  ['bell-shaped rational', '1/(x^2+1)']);
+W('stationary', 'f roots',
+  ['asymptotes and stationary point', '(x^2-4*x)/(x^2-4*x+4)', 'no'],
+  ['rational: where there is no graph', '(2*x-3)/(x^2-1)', 'no'],
+  ['oblique asymptote', '(x^2-3*x)/(x-4)', 'no'],
+  ['sketch, then number of roots', '4*x/(4+x^2)', 'yes'],
+  ['x e^(3-x): concavity and roots', 'x*exp(3-x)', 'yes'],
+  ['x^3 e^(3-3x)', 'x^3*exp(3-3*x)', 'no'],
+  ['x^2 e^(-2x)', 'x^2*exp(-2*x)', 'no'],
+  ['cubic: number of roots', 'x^3-3*x+1', 'yes'],
+  ['quartic with an inflexion', 'x^4-4*x^3', 'no'],
+  ['x + 4/x', 'x+4/x', 'no'],
+  ['quotient with ln', 'ln(x)/x', 'no']);
 
 // ---- Term 2: integration --------------------------------------------------------------------------------------------
 W('integadvice', 'f a b',

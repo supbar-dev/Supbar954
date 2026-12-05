@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (curve sketching, as the exam asks)
+- Asymptotes, cuts with the axes, concavity, values of y with no graph, number of roots of f(x) = k, and a sketch with the asymptotes drawn.
+
 ### Added
 - An Update button appears in the top bar when a new version is ready (installed copies on iPad and phone).
 

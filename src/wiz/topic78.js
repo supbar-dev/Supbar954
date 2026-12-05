@@ -3,6 +3,7 @@
 import { firstPrinciples } from './firstp.js';
 import { surdLimit, bareRoots } from './limitsurd.js';
 import { continuitySpec } from './continuity.js';
+import { curveFacts, asymptoteStep, axisStep, slopeSteps, gapStep, rootsOfK, sketchStep } from './curve.js';
 import { implicitStationary, implicitSecond } from './implicitstat.js';
 import {
   BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms, splitTop,
@@ -866,12 +867,16 @@ async function stationary(v) {
     const fT = cdotOff(await texOf(E(v.f).trim()));           // as typed
     const steps = [];
     steps.push({ title: 'The function', goal: `y = ${fT}`, note: 'A stationary point is where the gradient is zero. Find y′, solve y′ = 0, then use y″ to decide what kind of point each one is.', blocks: [`y = ${fT}`], text: `y=${f}` });
+    const facts = await curveFacts(E(v.f).trim(), f);
+    steps.push(await asymptoteStep(facts, fT), await axisStep(facts));
     const w1 = await derivWorking(E(v.f).trim(), { tag: '  (for y′)', lhs: "y'" });
     steps.push(...w1.steps);
-    const w2 = await derivWorking(w1.sumG, { tag: '  (for y″)', lhs: "y''" });
+    const tidy = String(await giac(`factor(${await norm(`diff(${f},x)`)})`)).trim();
+    steps.push({ title: 'Simplify y′', link: 'Simplify before differentiating again.', blocks: [`y' = ${cdotOff(await texOf(tidy))}`], text: `y'=${tidy}` });
+    const w2 = await derivWorking(tidy, { tag: '  (for y″)', lhs: "y''" });
     steps.push(...w2.steps);
     const d1 = await norm(`diff(${f},x)`), d2 = await norm(`diff(${f},x,2)`);
-    steps.push({ title: 'The first and second derivatives', blocks: [`y' = ${cdotOff(await texOf(d1))}`, `y'' = ${cdotOff(await texOf(d2))}`], text: `y'=${d1}, y''=${d2}` });
+    steps.push({ title: 'The first and second derivatives', link: 'Both derivatives are needed from here on.', blocks: [`y' = ${cdotOff(await texOf(d1))}`, `y'' = ${cdotOff(await texOf(d2))}`], text: `y'=${d1}, y''=${d2}` });
     const roots = await realRoots(await norm(`numer(normal(${d1}))`));
     const stationary = [];
     for (const r of roots) { const y = await norm(`subst(${f},x=${r.s})`); if (!/undef|inf/.test(y)) stationary.push({ ...r, y }); }
@@ -903,35 +908,17 @@ async function stationary(v) {
       } else { kind = sn > 0 ? 'minimum' : 'maximum'; nature.push({ ...s, kind, why: `y″ = ${sv} ${sn > 0 ? '> 0' : '< 0'}` }); }
     }
     steps.push({ title: 'The nature of each stationary point', link: 'To tell a maximum from a minimum, test each stationary point with the second derivative y″.', note: 'y″ > 0: minimum.  y″ < 0: maximum.  y″ = 0: the test fails, so look at the sign of y′ on both sides.', blocks: [nature.length ? lines(await Promise.all(nature.map(async (s) => `${text(`x = ${s.s}:  ${s.why}`)} ${BS}Rightarrow ${color(s.kind === 'minimum' ? BLUE : s.kind === 'maximum' ? ORANGE : PURPLE, text(`${s.kind} at (${s.s}, ${s.y})`))}`))) : text('There are no stationary points.')], text: nature.map((s) => `${s.kind} at (${s.s}, ${s.y})`).join('; ') || 'none' });
-    let sa = null;
-    try { sa = await signAnalysis(d1, '>'); } catch { sa = null; }
-    if (sa) {
-      const dec = await signAnalysis(d1, '<');
-      steps.push({ title: 'Where is the function increasing or decreasing?', note: 'y′ > 0: increasing.  y′ < 0: decreasing.', blocks: [`${text('increasing for ')}x ${BS}in ${setTex(sa.set)}`, `${text('decreasing for ')}x ${BS}in ${setTex(dec.set)}`], text: `increasing ${setTex(sa.set)}; decreasing ${setTex(dec.set)}` });
+    const { steps: more, infl } = await slopeSteps(f, facts, d1, d2, stationary);
+    steps.push(...more);
+    const gap = await gapStep(facts);
+    if (gap) steps.push(gap);
+    if (v.roots === 'yes') {
+      const r = await rootsOfK(f, facts, stationary);
+      if (r) steps.push(r);
     }
-    // points of inflexion: y'' = 0 with a sign change
-    const infl = [];
-    try {
-      const r2 = await realRoots(await norm(`numer(normal(${d2}))`));
-      for (const r of r2) {
-        const l = await numOf(`subst(${d2},x=(${r.s})-0.01)`), rr = await numOf(`subst(${d2},x=(${r.s})+0.01)`);
-        if (l * rr < 0) infl.push({ ...r, y: await norm(`subst(${f},x=${r.s})`) });
-      }
-    } catch { /* ignore */ }
-    steps.push({ title: 'Points of inflexion', note: 'The curve changes between concave up and concave down where y″ = 0 and changes sign.', blocks: [infl.length ? lines(await Promise.all(infl.map(async (s) => `x = ${await texOf(s.s)}: (${await texOf(s.s)}, ${await texOf(s.y)})`))) : text('No point of inflexion.')], text: infl.map((s) => `(${s.s}, ${s.y})`).join(' ') || 'none' });
-    // graph
-    const ff = toFunction(f, 'x');
-    const keyPts = [...stationary, ...infl];
-    const xsn = await Promise.all(keyPts.map((p) => numOf(p.s))), ysn = await Promise.all(keyPts.map((p) => numOf(p.y)));
-    const xc = xsn.length ? (Math.min(...xsn) + Math.max(...xsn)) / 2 : 0, xw = xsn.length ? Math.max(Math.max(...xsn) - Math.min(...xsn), 4) : 6;
-    const sample = []; for (let i = 0; i <= 80; i++) { const y = ff(xc - xw + (2 * xw * i) / 80); if (Number.isFinite(y) && Math.abs(y) < 1e4) sample.push(y); }
-    const pool = ysn.length ? ysn : sample;
-    const ylo = Math.min(...pool), yhi = Math.max(...pool), yc = (ylo + yhi) / 2, yh = Math.max((yhi - ylo) / 2, 1.5) * 1.5;
-    steps.push({
-      title: 'Graph', note: 'Orange: stationary points. Purple: points of inflexion.', blocks: [`y = ${fT}`],
-      widget: plot({ curves: [{ f: ff, color: '#1769c9', label: 'y = f(x)' }], points: [...stationary.map((s, i) => ({ p: [xsn[i], ysn[i]], label: `(${fx(xsn[i], 2)}, ${fx(ysn[i], 2)})`, color: '#e8590c' })), ...infl.map((s, i) => ({ p: [xsn[stationary.length + i], ysn[stationary.length + i]], label: 'inflexion', color: '#7b3fc4' }))], view: { xmin: xc - xw * 1.4, xmax: xc + xw * 1.4, ymin: yc - yh * 1.4, ymax: yc + yh * 1.4 } }), text: 'graph',
-    });
-    void member; void joinTerms; void opt; void sel; void listItems;
+    const place = async (p) => ({ ...p, nx: p.n, ny: await numOf(p.y) });
+    const st = await Promise.all(stationary.map(place)), inf = await Promise.all(infl.map(place));
+    steps.push(sketchStep(facts, fT, st, inf, [...st, ...inf]));
     return steps;
   });
 }
@@ -1027,8 +1014,8 @@ export const SPECS = {
   },
   stationary: {
     title: 'Stationary points and curve sketching',
-    intro: 'Stationary points, their nature (second derivative test), where the function increases or decreases, points of inflexion, and a graph.',
-    fields: [expr('f', 'y =', 'x^3 - 3x + 1')],
+    intro: 'Asymptotes, axis cuts, stationary points and their nature, increasing / decreasing, concavity, points of inflexion, the values of y with no graph, and the sketch.',
+    fields: [expr('f', 'y =', 'x^3 - 3x + 1'), sel('roots', 'Also find the number of roots of f(x) = k', [['no', 'no'], ['yes', 'yes']], 'no')],
     examples: [
       { f: 'x^3-3*x+1' }, { f: 'x^4-4*x^3' }, { f: 'x*exp(-x)' }, { f: 'x^3-6*x^2+9*x+1' }, { f: 'x+4/x' }, { f: 'ln(x)/x' }, { f: '2*x^3-9*x^2+12*x' },
     ],
