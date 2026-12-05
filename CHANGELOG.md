@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed
+- Examples now use our own numbers throughout chapters 7 to 12.
+
 ## [0.69.0] - 2026-12-05
 
 ### Added (integration, as the exam asks)
@@ -454,7 +457,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 - **Volume of revolution, taught from the slice**: the wizard now shows the region with its reflection, cuts it into thin slices, explains that a slice spins into a disc (or a washer, a disc with a hole), adds the slices as V = π ∫ (R² − r²), reads R and r from the picture, squares and subtracts, then integrates with the full definite-integral working (partial fractions included). It handles a region between a curve and a line or between two curves (the limits are found where they meet), about the x-axis or the y-axis. The specimen question (the region between y = 2 and y = 2/√(4 − x²) about the x-axis) works end to end.
 
-- **Maclaurin series from the standard series, with the function typed as written** (topic 11): for example sin(x³)/(1 + x³), ln((1 + x)/(1 − x)) or sin(2x)cos(2x). The wizard finds the standard series the function is made of (eᵘ, sin u, cos u, ln(1 + u), (1 + u)ⁿ), says how far each part must be expanded (only up to the power asked for), puts the expressions in, multiplies the series (a fraction is a product with (1 + u)⁻¹, a logarithm of a fraction uses the log laws), states where the series is valid, and checks against repeated differentiation. It can then use the series to estimate a value (ln(11/9) from x = 1/10), integrate it term by term (the specimen integral from 0 to 0.4) or find a limit of f(x)/xᵏ. The old menu-driven version is still there as "Combine two standard series".
+- **Maclaurin series from the standard series, with the function typed as written** (topic 11): for example sin(x³)/(1 + x³), ln((1 + x)/(1 − x)) or sin(3x) cos(3x). The wizard finds the standard series the function is made of (eᵘ, sin u, cos u, ln(1 + u), (1 + u)ⁿ), says how far each part must be expanded (only up to the power asked for), puts the expressions in, multiplies the series (a fraction is a product with (1 + u)⁻¹, a logarithm of a fraction uses the log laws), states where the series is valid, and checks against repeated differentiation. It can then use the series to estimate a value (ln(11/9) from x = 1/10), integrate it term by term (the specimen integral from 0 to 0.4) or find a limit of f(x)/xᵏ. The old menu-driven version is still there as "Combine two standard series".
 
 - **Integrals with a quadratic that does not factorise, done by completing the square** (for example the integral of (2x − 4)/(x² − 2x + 5)): the wizard shows that b² − 4ac < 0 (so partial fractions cannot be used), completes the square to (x − 1)² + 4, writes the numerator as a multiple of the derivative of the denominator plus a constant, integrates the first part to a logarithm and the second to a tan⁻¹, and checks by differentiating. It is used by the standard integral wizard, the definite integral wizard and the substitution wizard, and the integration advisor now recommends it instead of partial fractions for these.
 

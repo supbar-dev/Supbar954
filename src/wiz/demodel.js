@@ -443,9 +443,9 @@ export const SPECS = {
       sel('yu', 'The quantity is in', [['none', 'no unit'], ['°C', '°C'], ['ft/s', 'ft/s'], ['m/s', 'm/s'], ['km/h', 'km/h']], 'none'),
     ],
     examples: [
-      { sit: 'limit', sym: 'theta', form: 'neg', lform: 'k', S: '20', y0: '100', t1: '20', y1: '60', target: '30', tq: '', extra: 'none', tu: 'minutes', yu: '°C' },
-      { sit: 'limit', sym: 'theta', form: 'neg', lform: 'k', S: '28', y0: '80', t1: '2', y1: '67', target: '30', tq: '10', extra: 'none', tu: 'minutes', yu: '°C' },
-      { sit: 'limit', sym: 'theta', form: 'free', lform: 'k', S: '25', y0: '85', t1: '10', y1: '55', target: '30', tq: '', extra: 'none', tu: 'minutes', yu: '°C' },
+      { sit: 'limit', sym: 'theta', form: 'neg', lform: 'k', S: '22', y0: '98', t1: '15', y1: '60', target: '32', tq: '', extra: 'none', tu: 'minutes', yu: '°C' },
+      { sit: 'limit', sym: 'theta', form: 'neg', lform: 'k', S: '26', y0: '86', t1: '3', y1: '71', target: '35', tq: '12', extra: 'none', tu: 'minutes', yu: '°C' },
+      { sit: 'limit', sym: 'theta', form: 'free', lform: 'k', S: '24', y0: '84', t1: '5', y1: '60', target: '30', tq: '', extra: 'none', tu: 'minutes', yu: '°C' },
       { sit: 'limit', sym: 'v', form: 'neg', lform: 'k', S: '20', y0: '0', t1: '1', y1: '5', target: '', tq: '8', extra: 'integral', tu: 'seconds', yu: 'ft/s' },
       { sit: 'limit', sym: 'theta', form: 'neg', lform: 'k', S: '100', y0: '20', t1: '5', y1: '50', target: '80', tq: '', extra: 'none', tu: 'minutes', yu: '°C' },
       { sit: 'growth', sym: 'P', form: 'free', lform: 'k', S: '', y0: '1000', t1: '3', y1: '1500', target: '5000', tq: '10', extra: 'none', tu: 'hours', yu: 'none' },
@@ -460,9 +460,9 @@ export const SPECS = {
 
 const mk = (o) => ['demodel', { lform: 'k', S: '', target: '', tq: '', extra: 'none', tu: 'minutes', yu: '', form: 'neg', sym: 'theta', ...o }];
 export const TESTS = [
-  mk({ sit: 'limit', S: '20', y0: '100', t1: '20', y1: '60', target: '30', yu: '°C' }),
-  mk({ sit: 'limit', S: '28', y0: '80', t1: '2', y1: '67', target: '30', tq: '10', yu: '°C' }),
-  mk({ sit: 'limit', form: 'free', S: '25', y0: '85', t1: '10', y1: '55', target: '30', yu: '°C' }),
+  mk({ sit: 'limit', S: '22', y0: '98', t1: '15', y1: '60', target: '32', yu: '°C' }),
+  mk({ sit: 'limit', S: '26', y0: '86', t1: '3', y1: '71', target: '35', tq: '12', yu: '°C' }),
+  mk({ sit: 'limit', form: 'free', S: '24', y0: '84', t1: '5', y1: '60', target: '30', yu: '°C' }),
   mk({ sit: 'limit', sym: 'v', S: '20', y0: '0', t1: '1', y1: '5', tq: '8', extra: 'integral', tu: 'seconds', yu: 'ft/s' }),
   mk({ sit: 'limit', S: '100', y0: '20', t1: '5', y1: '50', target: '80' }),
   mk({ sit: 'growth', sym: 'P', form: 'free', y0: '1000', t1: '3', y1: '1500', target: '5000', tq: '10', tu: 'hours' }),

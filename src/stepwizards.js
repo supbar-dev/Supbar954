@@ -1499,7 +1499,7 @@ export const ALL_TESTS = [
   ...[['(6x^2-x-1)/(x*(x-1)*(x+1))'], ['(2x+3)/((x-1)^2)'], ['(2x^2-3x+4)/((x+1)*(x-2)^2)'], ['(3x^2+x-2)/((x-1)*(x^2+1))'], ['(3x^2-2x-1)/((x-2)*(x^2+x+1))'], ['(x^3+2)/((x-1)*(x+2))'], ['(5x+1)/(x^2+x-2)'], ['(8x-3)/((2x+1)*(x-3))'], ['(4x^2+3x+2)/(x^2*(x+1))'], ['(x^3+1)/((x-1)*(x+1))'], ['(x^2-1)/(x-1)']].map(([f]) => ['partial', { f }]), ['partial', { f: '(3x+5)/((x-1)*(x+2))' }], ['partial', { f: '(2x^2+3)/((x+1)*(x^2+1))' }], ['partial', { f: '(x^3+1)/(x^2-1)' }], ['partial', { f: '(x^2+1)/((x-1)^2*(x+2))' }],
   ['composite', { f: '2x + 1', g: 'x^2 - 3' }], ['inverse', { f: '(2x + 1)/(x - 3)' }],
   ['maclaurin', { f: 'exp(sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'tan(x)', a: '', n: '5' }], ['maclaurin', { f: 'ln(1+sin(x))', a: '', n: '5' }], ['maclaurin', { f: 'exp(cos(x))', a: '', n: '4' }],
-  ['maclaurin', { f: 'sqrt(sin(x)^2+9)', a: '', n: '4' }], ['maclaurin', { f: '1/sqrt(cos(x)^2+3)', a: '', n: '4' }], ['maclaurin', { f: '(1+exp(x))^(1/3)', a: '', n: '4' }], ['maclaurin', { f: 'sqrt(1+x)', a: '', n: '3' }], ['maclaurin', { f: 'sqrt(1+x^2+sin(x))', a: '', n: '5' }],
+  ['maclaurin', { f: 'sqrt(sin(x)^2+16)', a: '', n: '4' }], ['maclaurin', { f: '1/sqrt(cos(x)^2+3)', a: '', n: '4' }], ['maclaurin', { f: '(1+exp(x))^(1/3)', a: '', n: '4' }], ['maclaurin', { f: 'sqrt(1+x)', a: '', n: '3' }], ['maclaurin', { f: 'sqrt(1+x^2+sin(x))', a: '', n: '5' }],
   ['maclaurin', { f: 'exp(x)*sin(x)', a: '', n: '4' }], ['maclaurin', { f: 'ln(x)', a: '1', n: '3' }],
   ['binomialseries', { a: '1', b: '2', n: '1/2', k: '4' }],
   ['stdseries', { f1: 'exp', u1: '2*x', f2: 'none', u2: '', op: 'none', c: '', n: '4' }], ['stdseries', { f1: 'geon', u1: 'x^2', f2: 'none', u2: '', op: 'int', c: '0', n: '5' }],

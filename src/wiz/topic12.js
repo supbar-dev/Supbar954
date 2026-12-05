@@ -256,7 +256,7 @@ export const SPECS = {
     intro: 'Shows that a root exists (Intermediate Value Theorem), why the formula comes from the tangent line, the first step with the numbers in, the iterations and when to stop.',
     fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '5'), opt(expr('dp', 'Decimal places needed (default 4)', '4')), opt(expr('a', 'Interval for the root: from (optional)', '2')), opt(expr('b', 'to (optional)', '3'))],
     examples: [
-      { f: 'x^3-2*x-5', x0: '2', n: '5', dp: '4', a: '', b: '' }, { f: '4*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }, { f: 'x^3+x-1', x0: '1', n: '5', dp: '5', a: '', b: '' },
+      { f: 'x^3-2*x-5', x0: '2', n: '5', dp: '4', a: '', b: '' }, { f: '3*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }, { f: 'x^3+x-1', x0: '1', n: '5', dp: '5', a: '', b: '' },
       { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }, { f: 'x^2-2', x0: '1.5', n: '4', dp: '6', a: '1', b: '2' }, { f: 'ln(x)+x-2', x0: '1.5', n: '5', dp: '4', a: '1', b: '2' },
     ],
     build: newton,
@@ -280,13 +280,13 @@ export const SPECS = {
     intro: 'The ordinates, why the trapezium rule and Simpson’s rule work (the area of one strip, then all the strips), the numbers put in, and a comparison with the exact value.',
     fields: [sel('rule', 'Rule', [['both', 'Both (compare them)'], ['trap', 'Trapezium rule'], ['simp', "Simpson's rule"]], 'both'), expr('f', 'f(x) =', '1/(1+x^2)'), expr('a', 'From x =', '0'), expr('b', 'To x =', '1'), expr('n', 'Number of strips n  (ordinates = n + 1)', '4')],
     examples: [
-      { rule: 'both', f: 'ln(x^2+4)', a: '0', b: '3', n: '6' }, { rule: 'both', f: '1/(1+sqrt(x))', a: '0', b: '4', n: '6' }, { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' },
+      { rule: 'both', f: 'ln(x^2+5)', a: '0', b: '3', n: '6' }, { rule: 'both', f: '1/(3+sqrt(x))', a: '0', b: '4', n: '6' }, { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' },
       { rule: 'simp', f: 'exp(-x^2)', a: '0', b: '1', n: '4' }, { rule: 'both', f: 'sqrt(1+x^3)', a: '0', b: '2', n: '4' }, { rule: 'both', f: '1/x', a: '1', b: '2', n: '4' },
     ],
     build: trapSimp,
   },
 };
 export const TESTS = [
-  ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['newton', { f: '4*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }], ['newton', { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }], ['newton', { f: 'x^3+x-1', x0: '1', n: '5', dp: '5' }], ['bisection', { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }], ['fixedpoint', { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }],
-  ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'both', f: 'ln(x^2+4)', a: '0', b: '3', n: '6' }], ['trapsimp', { rule: 'both', f: '1/(1+sqrt(x))', a: '0', b: '4', n: '6' }], ['trapsimp', { rule: 'both', f: '1/x', a: '1', b: '2', n: '5' }], ['bisection', { f: 'cos(x)-x', a: '0', b: '1', tol: '0.01' }], ['fixedpoint', { g: 'cos(x)', x0: '1', n: '8' }], ['fixedpoint', { g: 'x^2-2', x0: '1.5', n: '5' }],
+  ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['newton', { f: '3*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }], ['newton', { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }], ['newton', { f: 'x^3+x-1', x0: '1', n: '5', dp: '5' }], ['bisection', { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }], ['fixedpoint', { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }],
+  ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'both', f: 'ln(x^2+5)', a: '0', b: '3', n: '6' }], ['trapsimp', { rule: 'both', f: '1/(3+sqrt(x))', a: '0', b: '4', n: '6' }], ['trapsimp', { rule: 'both', f: '1/x', a: '1', b: '2', n: '5' }], ['bisection', { f: 'cos(x)-x', a: '0', b: '1', tol: '0.01' }], ['fixedpoint', { g: 'cos(x)', x0: '1', n: '8' }], ['fixedpoint', { g: 'x^2-2', x0: '1.5', n: '5' }],
 ];

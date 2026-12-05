@@ -1,4 +1,4 @@
-// Topic 11: a series built from the standard series, for a function that is typed as it is written, e.g.  sin(x^3)/(1 + x^3),  ln((1 + x)/(1 - x)),  sin(2x) cos(2x).
+// Topic 11: a series built from the standard series, for a function that is typed as it is written, e.g.  sin(x^2)/(1 + x^2),  ln((1 + x)/(1 - x)),  sin(3x) cos(3x).
 // The idea taught: every function is made of a few standard series (e^u, sin u, cos u, ln(1 + u), (1 + u)^n) with u replaced by an expression in x;
 // each factor is expanded only as far as the power of x that is asked for; the factors are combined; then the series is used (a value, an integral, a limit).
 import { BS, GREEN, color, text, wrap, isZ, E, giac, norm, texOf, lines, inRadians, numOf, expr, sel, opt } from './common.js';
@@ -460,16 +460,16 @@ export const AUTOSERIES_SPEC = {
   title: 'Series from the standard series  (type the function)',
   intro: 'Type the function as it is written. The wizard finds the standard series it is made of (e^u, sin u, cos u, ln(1 + u), (1 + u)ⁿ), puts the expressions in, expands each part only as far as needed, multiplies, and can then use the series for a value, an integral or a limit.',
   fields: [
-    expr('f', 'f(x) =', 'sin(x^3)/(1 + x^3)', 'e.g. e^x sin x,  ln((1 + x)/(1 - x)),  sin(2x)cos(2x),  sqrt(1 + 2x)'),
+    expr('f', 'f(x) =', 'sin(x^2)/(1 + x^2)', 'e.g. e^x sin x,  ln((1 + x)/(1 - x)),  sin(3x)cos(3x),  sqrt(1 + 2x)'),
     sel('n', 'Expand up to the term in x^', Array.from({ length: 12 }, (_, i) => [String(i + 1), `x^${i + 1}`]), '5'),
     sel('use', 'Then use the series to', [['none', 'nothing more'], ['value', 'estimate a value  f(c)'], ['integral', 'estimate an integral'], ['limit', 'find a limit  f(x) / x^k as x → 0']], 'none'),
     opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), opt(expr('k', 'k  (limit of f(x) / x^k)', '1')),
   ],
   examples: [
-    { f: 'sin(x^3)/(1+x^3)', n: '9', use: 'integral', c: '', a: '0', b: '0.4', k: '' },
+    { f: 'sin(x^2)/(1+x^2)', n: '9', use: 'integral', c: '', a: '0', b: '0.4', k: '' },
     { f: 'ln((1+x)/(1-x))', n: '5', use: 'value', c: '1/10', a: '', b: '', k: '' },
     { f: 'ln((1+x)/(1-x))', n: '5', use: 'limit', c: '', a: '', b: '', k: '1' },
-    { f: 'sin(2*x)*cos(2*x)', n: '5', use: 'none', c: '', a: '', b: '', k: '' },
+    { f: 'sin(3*x)*cos(3*x)', n: '5', use: 'none', c: '', a: '', b: '', k: '' },
     { f: 'exp(x)*sin(x)', n: '4', use: 'none', c: '', a: '', b: '', k: '' },
     { f: 'sqrt(1+2*x)', n: '4', use: 'value', c: '0.1', a: '', b: '', k: '' },
     { f: 'exp(x)/(1+x)', n: '4', use: 'none', c: '', a: '', b: '', k: '' },
@@ -493,8 +493,8 @@ export const BINOMQUOT_SPEC = {
 };
 export const AUTOSERIES_TESTS = [
   ['autoseries', { f: 'sin(x)^2', n: '5', use: 'none' }], ['autoseries', { f: '(exp(x)-1)^3', n: '5', use: 'none' }], ['autoseries', { f: 'exp(x)/(2-x)', n: '4', use: 'none' }], ['autoseries', { f: 'sqrt(4+x)', n: '3', use: 'none' }], ['autoseries', { f: '1/(2+3*x)', n: '3', use: 'none' }],
-  ['autoseries', { f: 'sin(x^3)/(1+x^3)', n: '9', use: 'integral', a: '0', b: '0.4' }], ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'value', c: '1/10' }],
-  ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'limit', k: '1' }], ['autoseries', { f: 'sin(2*x)*cos(2*x)', n: '5', use: 'none' }],
+  ['autoseries', { f: 'sin(x^2)/(1+x^2)', n: '9', use: 'integral', a: '0', b: '0.4' }], ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'value', c: '1/10' }],
+  ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'limit', k: '1' }], ['autoseries', { f: 'sin(3*x)*cos(3*x)', n: '5', use: 'none' }],
   ['autoseries', { f: 'exp(x)*sin(x)', n: '4', use: 'none' }], ['autoseries', { f: 'sqrt(1+2*x)', n: '4', use: 'value', c: '0.1' }],
   ['autoseries', { f: 'exp(x)/(1+x)', n: '4', use: 'none' }], ['autoseries', { f: 'ln(1+x+x^2)', n: '5', use: 'none' }], ['autoseries', { f: 'cos(x)/(1-x)', n: '5', use: 'none' }],
 ];

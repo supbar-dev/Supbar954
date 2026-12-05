@@ -1108,7 +1108,7 @@ export const SPECS = {
     intro: 'Splits the integrand into terms, integrates each with the standard results, adds C.',
     fields: [expr('f', 'Integrand f(x) =', '3x^2 - 4x + 5 + 2/x', 'e.g. x^3 − 2x, e^(2x) + sin x, (x + 1)^2')],
     examples: [
-      { f: '3*x^2-4*x+5+2/x' }, { f: 'exp(2*x)+sin(x)' }, { f: '(x+1)^2' }, { f: '1/x^2+sqrt(x)-7' }, { f: '(2*x-4)/(x^2-2*x+5)' }, { f: '1/((1-x)*(3*x-2))' }, { f: 'sin(x)^2' }, { f: '(3*x+5)/((x-1)*(x+2))' },
+      { f: '3*x^2-4*x+5+2/x' }, { f: 'exp(2*x)+sin(x)' }, { f: '(x+1)^2' }, { f: '1/x^2+sqrt(x)-7' }, { f: '(2*x-6)/(x^2-6*x+13)' }, { f: '1/((2-x)*(4*x-3))' }, { f: 'sin(x)^2' }, { f: '(3*x+5)/((x-1)*(x+2))' },
     ],
     board: true,
     build: async (v) => withLinks(await integBasic(v)),
@@ -1119,7 +1119,7 @@ export const SPECS = {
     fields: [expr('f', 'Integrand f(x) =', '2x (x^2 + 1)^3'), expr('u', 'Substitution  u =', 'x^2 + 1', 'Usually the inside of a bracket, a power or an exponent'), opt(expr('a', 'Lower limit (definite integral)', '0')), opt(expr('b', 'Upper limit (definite integral)', '1'))],
     examples: [
       { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }, { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }, { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }, { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' },
-      { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }, { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }, { f: '5*exp(2*x)/sqrt(exp(x)-3)', u: 'exp(x)-3', a: 'ln(7)', b: 'ln(12)' },
+      { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }, { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }, { f: '3*exp(2*x)/sqrt(exp(x)-2)', u: 'exp(x)-2', a: 'ln(3)', b: 'ln(11)' },
     ],
     board: true,
     build: async (v) => {
@@ -1150,7 +1150,7 @@ export const SPECS = {
     intro: 'Antiderivative, F(b) − F(a), the exact and decimal value, and a graph of the area.',
     fields: [expr('f', 'f(x) =', 'x^2 + 1'), expr('a', 'From x =', '0'), expr('b', 'To x =', '3')],
     examples: [
-      { f: 'x^2+1', a: '0', b: '3' }, { f: '3*x^2-4*x+5+2/x', a: '1', b: '2' }, { f: 'exp(2*x)+cos(x)', a: '0', b: 'pi/2' }, { f: '1/(x^2-1)', a: '2', b: '3' }, { f: '(x+1)^2', a: '-1', b: '2' }, { f: 'sin(x)', a: '0', b: 'pi' }, { f: '(2*x-4)/(x^2-2*x+5)', a: '1', b: '3' },
+      { f: 'x^2+1', a: '0', b: '3' }, { f: '3*x^2-4*x+5+2/x', a: '1', b: '2' }, { f: 'exp(2*x)+cos(x)', a: '0', b: 'pi/2' }, { f: '1/(x^2-1)', a: '2', b: '3' }, { f: '(x+1)^2', a: '-1', b: '2' }, { f: 'sin(x)', a: '0', b: 'pi' }, { f: '(2*x-6)/(x^2-6*x+13)', a: '1', b: '3' },
     ],
     board: true,
     build: async (v) => withLinks(await defInt({ ...v, strict: true })),
@@ -1161,7 +1161,7 @@ export const SPECS = {
     fields: [expr('f', 'y = f(x)', 'x + 2'), opt(expr('g', 'y = g(x)  (leave empty for the x-axis)', 'x^2')), opt(expr('a', 'From x = (optional)', '')), opt(expr('b', 'To x = (optional)', ''))],
     examples: [
       { f: 'x+2', g: 'x^2', a: '', b: '' }, { f: 'sin(x)', g: '', a: '0', b: 'pi' }, { f: 'x^3', g: 'x', a: '', b: '' }, { f: '4-x^2', g: '', a: '-2', b: '2' },
-      { f: 'exp(x)', g: 'x', a: '0', b: '1' }, { f: 'sqrt(x)', g: 'x^2', a: '', b: '' }, { f: '2', g: '2/sqrt(4-x^2)', a: '', b: '' },
+      { f: 'exp(x)', g: 'x', a: '0', b: '1' }, { f: 'sqrt(x)', g: 'x^2', a: '', b: '' }, { f: '2', g: '4/sqrt(8-x^2)', a: '', b: '' },
     ],
     build: area,
   },
@@ -1175,7 +1175,7 @@ export const SPECS = {
       opt(expr('a', 'From (optional if two curves meet)', '0')), opt(expr('b', 'To', '4')),
     ],
     examples: [
-      { axis: 'x', f: 'sqrt(x)', g: '', a: '0', b: '4' }, { axis: 'x', f: '2', g: '2/sqrt(4-x^2)', a: '', b: '' }, { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' },
+      { axis: 'x', f: 'sqrt(x)', g: '', a: '0', b: '4' }, { axis: 'x', f: '2', g: '4/sqrt(8-x^2)', a: '', b: '' }, { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' },
       { axis: 'y', f: 'sqrt(y)', g: '', a: '0', b: '4' }, { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }, { axis: 'x', f: 'exp(x)', g: '', a: '0', b: '1' },
     ],
     build: volume,
@@ -1213,12 +1213,12 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integtrig', { f: 'sin(2*x)^2*cos(x)', a: '', b: '' }], ['integtrig', { f: 'sin(x)^3', a: '', b: '' }], ['integtrig', { f: 'sin(x)^2*cos(x)^3', a: '', b: '' }], ['integtrig', { f: 'cos(x)^3', a: '0', b: 'pi/2' }], ['integtrig', { f: 'sin(x)^3*cos(x)^2', a: '', b: '' }], ['integtrig', { f: 'sin(2*x)*cos(x)^2', a: '', b: '' }], ['integadvice', { f: 'sin(2*x)^2*cos(x)', a: '', b: '' }], ['integbasic', { f: '(2*x-4)/(x^2-2*x+5)' }], ['integbasic', { f: '1/(x^2+4*x+13)' }], ['integbasic', { f: '(3*x+1)/(x^2+2*x+2)' }], ['integbasic', { f: 'x/(x^2+4)' }], ['defint', { f: '(2*x-4)/(x^2-2*x+5)', a: '1', b: '3' }], ['integadvice', { f: '(2*x-4)/(x^2-2*x+5)', a: '', b: '' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['defint', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integparts', { f: 'x*exp(2*x)', u: 'x', a: '0', b: '1' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' }], ['integadvice', { f: 'x*exp(x^2)', a: '0', b: '1' }], ['integadvice', { f: 'x*exp(2*x)', a: '0', b: '1' }], ['integadvice', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
+  ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integtrig', { f: 'sin(3*x)^2*cos(x)', a: '', b: '' }], ['integtrig', { f: 'sin(x)^3', a: '', b: '' }], ['integtrig', { f: 'sin(x)^2*cos(x)^3', a: '', b: '' }], ['integtrig', { f: 'cos(x)^3', a: '0', b: 'pi/2' }], ['integtrig', { f: 'sin(x)^3*cos(x)^2', a: '', b: '' }], ['integtrig', { f: 'sin(2*x)*cos(x)^2', a: '', b: '' }], ['integadvice', { f: 'sin(3*x)^2*cos(x)', a: '', b: '' }], ['integbasic', { f: '(2*x-6)/(x^2-6*x+13)' }], ['integbasic', { f: '1/(x^2+4*x+13)' }], ['integbasic', { f: '(3*x+1)/(x^2+2*x+2)' }], ['integbasic', { f: 'x/(x^2+4)' }], ['defint', { f: '(2*x-6)/(x^2-6*x+13)', a: '1', b: '3' }], ['integadvice', { f: '(2*x-6)/(x^2-6*x+13)', a: '', b: '' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['defint', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integparts', { f: 'x*exp(2*x)', u: 'x', a: '0', b: '1' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' }], ['integadvice', { f: 'x*exp(x^2)', a: '0', b: '1' }], ['integadvice', { f: 'x*exp(2*x)', a: '0', b: '1' }], ['integadvice', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
   ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'x^3', g: 'x', a: '', b: '' }], ['area', { f: '4-x^2', g: '', a: '-2', b: '2' }], ['area', { f: 'exp(x)', g: 'x', a: '0', b: '1' }], ['area', { f: 'sqrt(x)', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
-  ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }], ['volume', { axis: 'x', f: '2', g: '2/sqrt(4-x^2)', a: '', b: '' }], ['volume', { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' }], ['volume', { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }],
+  ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }], ['volume', { axis: 'x', f: '2', g: '4/sqrt(8-x^2)', a: '', b: '' }], ['volume', { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' }], ['volume', { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }],
   ['desep', { rhs: 'x*y', x0: '0', y0: '2' }], ['desep', { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }],
   ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }], ['delin', { p: '2', q: '4*x', x0: '0', y0: '1' }], ['delin', { p: '1/x', q: '3*x', x0: '', y0: '' }], ['delin', { p: '-2*x', q: 'x', x0: '0', y0: '1' }],
   ['desep', { rhs: 'y*(1-y)', x0: '0', y0: '1/2' }], ['desep', { rhs: 'y/x', x0: '1', y0: '3' }], ['desep', { rhs: 'cos(x)*y', x0: '', y0: '' }], ['desep', { rhs: '2*x*(1+y^2)', x0: '', y0: '' }], ['desep', { rhs: 'x/y', x0: '1', y0: '2' }], ['desep', { rhs: '3*y', x0: '', y0: '' }],
