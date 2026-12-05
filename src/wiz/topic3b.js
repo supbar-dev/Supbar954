@@ -4,6 +4,7 @@ import {
   BS, GREEN, ORANGE, color, text, wrap, isZ, giac, norm, texOf, expr, mat, sel, opt, lines, matTexOf, texRows, parseMat, giacMat, joinTerms,
 } from './common.js';
 import { detWorking, cofactorWorking } from './matdet.js';
+import { product, matchEquations, equationFields } from './matexam.js';
 
 const pm = (texes) => matTexOf(texes);
 // Giac may print a matrix as matrix[[0,0],[0,0]]: a zero matrix has only zeros and no letters
@@ -42,13 +43,7 @@ async function matOps(v) {
   if (A[0].length !== B.length) throw new Error(`A is ${A.length} × ${A[0].length} and B is ${B.length} × ${B[0].length}: the number of columns of A must equal the number of rows of B.`);
   steps.push({ title: 'Check the sizes', link: 'Can the two be multiplied?', note: 'A (m × n) times B (n × p) is defined and gives an m × p matrix.', blocks: [`(${dims(A)})(${dims(B)}) ${BS}Rightarrow ${A.length} ${BS}times ${B[0].length}`], text: `result is ${A.length}x${B[0].length}` });
   // the classroom layout: A B side by side, one matrix of sums, then the answer
-  const R = [], sums = [];
-  for (let i = 0; i < A.length; i++) {
-    const row = [];
-    for (let j = 0; j < B[0].length; j++) row.push(await norm(A[i].map((x, k) => `(${x})*(${B[k][j]})`).join('+')));
-    R.push(row);
-    sums.push(B[0].map((_, j) => AT[i].map((t, k) => `${wrap(t)}(${BT[k][j]})`).join('+')));
-  }
+  const { R, sums } = await product(A, B);
   steps.push({
     title: 'Row of A times column of B', note: 'Entry (i, j) of AB is the sum of (row i of A) × (column j of B), entry by entry.',
     blocks: [`AB = ${pm(AT)}${pm(BT)}`, `= ${pm(sums)}`, `= ${color(GREEN, pm(await texRows(R)))}`], text: `AB = ${giacMat(R)}`,
@@ -62,14 +57,16 @@ const await_k = (k) => k;
 // ---- solve AX = b with the inverse -----------------------------------------------------------------------------------
 async function matSolve(v) {
   const A = await parseMat(v.a);
-  const b = await parseMat(v.b);
   const n = A.length;
   if (n > 3 || A.some((r) => r.length !== n)) throw new Error('A must be a square matrix, at most 3 × 3.');
+  const typed = [v.e1, v.e2, v.e3].some((t) => String(t || '').trim());
+  const matched = typed ? await matchEquations(A, [v.e1, v.e2, v.e3]) : null;
+  const b = matched ? matched.b : await parseMat(v.b || '');
   if (b.length !== n || b[0].length !== 1) throw new Error('b must be a column with the same number of entries as A has rows, for example [1, 2, 3].');
   const AT = await texRows(A), bT = await texRows(b);
   const names = n <= 3 ? ['x', 'y', 'z'] : Array.from({ length: n }, (_, i) => `x_{${i + 1}}`);
-  const steps = [];
-  steps.push({ title: 'Write the system as AX = b', blocks: [`${pm(AT)}${pm(names.map((q) => [q]))} = ${pm(bT)}`], text: `A=${giacMat(A)}, b=${giacMat(b)}` });
+  const steps = matched ? [...matched.steps] : [];
+  if (!matched) steps.push({ title: 'Write the system as AX = b', blocks: [`${pm(AT)}${pm(names.map((q) => [q]))} = ${pm(bT)}`], text: `A=${giacMat(A)}, b=${giacMat(b)}` });
   const { det, detTex: detT, blocks: detBlocks } = await detWorking(A, `${BS}det A`);
   steps.push({ title: n === 3 ? "The determinant of A (Sarrus' rule)" : 'The determinant of A', note: 'If det A = 0 there is no inverse, and the system has either no solution or infinitely many.', blocks: detBlocks, text: `det A = ${det}` });
   if (isZ(det)) throw new Error('det A = 0, so A has no inverse. Use row operations to see whether the system has no solution or infinitely many.');
@@ -101,7 +98,7 @@ export const SPECS = {
   matsolve: {
     title: 'Solve a system using the inverse',
     intro: 'Solves AX = b with X = A⁻¹b: determinant, adjoint, inverse and product.',
-    fields: [mat('a', 'Coefficient matrix A  (square)', { rows: 3, cols: 3, square: true }), mat('b', 'Column b', { rows: 3, col: true, rowsFrom: 'a', beside: true })],
+    fields: [mat('a', 'Coefficient matrix A  (square)', { rows: 3, cols: 3, square: true }), opt(mat('b', 'Column b', { rows: 3, col: true, rowsFrom: 'a', beside: true })), ...equationFields()],
     example: { a: '[[1,1,1],[2,-1,1],[1,2,-1]]', b: '[6,3,2]' },
     build: matSolve,
   },

@@ -34,7 +34,7 @@ function leads(m, ncoef) {
 }
 
 /** read the answer off an echelon form. m holds Giac text. -> { status, block? }  or null when not in echelon form */
-async function solve(m, aug, assumed) {
+export async function solveEchelon(m, aug, assumed) {
   const nc = aug ? m[0].length - 1 : m[0].length;
   const lead = leads(m, nc);
   if (!lead) return null;
@@ -130,7 +130,7 @@ async function session(kind, values, redraw) {
   const start = await kind.read(await parseMat(values.a));
   let aug = values.aug !== 'no' && start[0].length > 1;
   let assumed = [], msg = '', busy = false, pending = null, apply = {};
-  const entry = async (m, label, more = {}) => ({ label, mat: m, tex: await kind.tex(m), solved: await solve(kind.text(m), aug, assumed), ...more });
+  const entry = async (m, label, more = {}) => ({ label, mat: m, tex: await kind.tex(m), solved: await solveEchelon(kind.text(m), aug, assumed), ...more });
   const log = [await entry(start, aug ? 'Augmented matrix' : 'Matrix')];
   const cur = () => log[log.length - 1];
   const ncoef = () => (aug ? cur().mat[0].length - 1 : cur().mat[0].length);

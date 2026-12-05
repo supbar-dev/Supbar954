@@ -152,8 +152,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     for (const f of spec.fields) {                     // an augmented matrix: square sides and a bar before the last column
       if (!f.augBy) continue;
       const box2 = form.querySelector(`[data-key="${f.key}"]`), by = form.querySelector(`[data-key="${f.augBy}"]`);
-      const mark = () => { box2.classList.toggle('aug', by.value === 'yes'); box2._trim(); };
-      by.addEventListener('change', mark); box2.addEventListener('aug', mark); mark();
+      const mark = () => { box2.classList.toggle('aug', !by || by.value === 'yes'); box2._trim(); };
+      by?.addEventListener('change', mark); box2.addEventListener('aug', mark); mark();
     }
     if (exShown && exShown.spec === spec && exShown.boxes === boxText()) {
       host.querySelectorAll('.wexno')[exShown.no - 1]?.classList.add('on');

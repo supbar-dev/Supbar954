@@ -8,6 +8,16 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (matrices, as the exam asks)
+- System with a constant: row-echelon form, then the values for one, infinitely many or no solution, with the solutions.
+- Deduce the inverse: from AB = kI, or from a matrix equation such as A^2 + mA + nI = 0 (also gives A^3).
+- "Hence solve": equations typed in any order are matched to the rows of A (Solve using the inverse, Deduce the inverse).
+
+### Changed (matrices)
+- Inverse by the adjoint shows det A first (is A non-singular?).
+- Determinant with a constant finds the values for which A is singular.
+- Matrix examples replaced to follow class and trial paper questions.
+
 ### Changed (determinant)
 - Solve using the inverse and Inverse by the adjoint show Sarrus' rule as taught: columns 1 and 2 written again, the diagonals coloured, sum1 - sum2.
 

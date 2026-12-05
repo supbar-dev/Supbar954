@@ -2,7 +2,7 @@
 // determinant / cofactor working that the "solve with the inverse" wizard shows.
 // Entries may be numbers or expressions with letters; the arithmetic is done by the CAS (Giac).
 import {
-  BS, GREEN, ORANGE, BLUE, color, wrap, isZ, isRat, norm, texOf, mat, lines, matTexOf, texRows, parseMat, giacMat,
+  BS, GREEN, ORANGE, BLUE, color, wrap, isZ, isRat, norm, texOf, mat, lines, matTexOf, texRows, parseMat, giacMat, giac, listItems,
 } from './common.js';
 
 const GRAY = '#9aa0a9';
@@ -134,7 +134,20 @@ async function determinant(v) {
   if (isZ(detA)) verdict = `${BS}det A = 0 ${BS}Rightarrow ${BS}text{ A is singular (no inverse)}`;
   else if (isRat(detA)) verdict = `${BS}det A = ${detTex} ${BS}neq 0 ${BS}Rightarrow ${BS}text{ A is invertible}`;
   else verdict = `${BS}det A = ${detTex}: ${BS}text{ A is invertible when this is not } 0`;
-  steps.push({ title: 'Conclusion', blocks: [verdict], text: detA });
+  let blocks = [verdict];
+  const names = [...new Set(String(detA).match(/(?<![A-Za-z_])[a-df-hj-z](?![A-Za-z_(])/g) || [])];
+  if (names.length === 1) {                                 // the usual question: for which k is A singular?
+    const k = names[0];
+    const raw = String(await giac(`solve(${detA}=0,${k})`)).trim();
+    const roots = listItems(raw).filter((r) => r && !/(?<![A-Za-z])i(?![A-Za-z])/.test(r));
+    const rootT = await Promise.all(roots.map(texOf));
+    const fac = String(await giac(`factor(${detA})`)).trim();
+    blocks = roots.length
+      ? [`${BS}text{A is singular when } ${BS}det A = 0`, `${fac === detA ? detTex : await texOf(fac)} = 0 ${BS}Rightarrow ${color(GREEN, rootT.map((r) => `${k} = ${r}`).join(`${BS}text{ or }`))}`,
+        `${BS}text{A is non-singular (has an inverse) when } ${rootT.map((r) => `${k} ${BS}neq ${r}`).join(`${BS}text{ and }`)}`]
+      : [`${BS}det A = ${detTex} ${BS}neq 0 ${BS}text{ for every real } ${k}`, `${BS}text{A is non-singular for every real } ${k}`];
+  }
+  steps.push({ title: 'Conclusion', blocks, text: detA });
   return steps;
 }
 
@@ -144,6 +157,10 @@ async function adjoint(v) {
   const n = A.length;
   const T = await texRows(A);
   const steps = [{ title: 'The matrix A', blocks: [`A = ${pm(T)}`], text: giacMat(A) }];
+  const { det: detA, detTex, blocks: detBlocks } = await detWorking(A, `${BS}det A`);
+  const verdict = isZ(detA) ? `${BS}det A = 0 ${BS}Rightarrow ${BS}text{ A is singular: it has no inverse}`
+    : isRat(detA) ? `${BS}det A = ${detTex} ${BS}neq 0 ${BS}Rightarrow ${BS}text{ A is non-singular}` : `${BS}det A = ${detTex}: ${BS}text{ A is non-singular when this is not } 0`;
+  steps.push({ title: n === 3 ? "Is A non-singular?  det A (Sarrus' rule)" : 'Is A non-singular?  det A = ad − bc', blocks: [...detBlocks, verdict], text: detA });
   const C = Array.from({ length: n }, () => Array(n).fill(null));
   const CT = Array.from({ length: n }, () => Array(n).fill(null));
   for (let i = 0; i < n; i++) {
@@ -174,8 +191,6 @@ async function adjoint(v) {
   const adjT = CT[0].map((_, j) => CT.map((row) => row[j]));
   steps.push({ title: 'Adjoint of A  (transpose of C)', blocks: [`${BS}operatorname{adj}A = C^{T} = ${color(GREEN, pm(adjT))}`], text: giacMat(adj) });
 
-  const { det: detA, detTex, blocks } = await detWorking(A, `${BS}det A`);
-  steps.push({ title: n === 3 ? "Determinant (Sarrus' rule)" : 'Determinant: ad − bc', blocks, text: detA });
   if (isZ(detA)) {
     steps.push({ title: 'Inverse', blocks: [`${BS}det A = 0 ${BS}Rightarrow ${BS}text{ A is singular: it has no inverse}`], text: 'no inverse' });
   } else {
@@ -198,7 +213,7 @@ export const SPECS = {
   },
   adjoint: {
     title: 'Inverse by the adjoint',
-    intro: 'The cofactor of every entry, the cofactor matrix, its transpose adj A, then det A and the inverse.',
+    intro: 'det A (is A non-singular?), the cofactor of every entry, the cofactor matrix, its transpose adj A, then the inverse.',
     fields: [MATRIX],
     example: { a: '[[2,1,3],[0,-1,4],[1,2,5]]' },
     build: adjoint,
