@@ -1,6 +1,7 @@
 // STPM 954 step-by-step wizards (used by the STPM954 menu through stepwiz.js).
 // Every wizard returns a list of explained steps: { title, note?, blocks: [LaTeX], text, tex }.
 // Maths is done by Giac (via norm/texOf); the explanation text is written here.
+import { tidySteps } from './wiz/noones.js';
 import { EXAMPLES } from './wiz/examples.js';
 import { hooks } from './wiz/hooks.js';
 import { radiansUsed } from './wiz/common.js';
@@ -444,10 +445,11 @@ async function partial(v) {
   }
   const facTex = (x, wrapAlways) => (x.deg === 1 && !wrapAlways ? x.T : `${BS}left(${x.T}${BS}right)`);
   const factored = await inFactors(denTyped, facs);          // typed in factors already: nothing to factorise
-  if (!factored) {
+  const inBrackets = `${c0 === '1' ? '' : wrap(await texOf(c0))}${facs.map((x) => `${BS}left(${x.T}${BS}right)${x.m > 1 ? `^{${x.m}}` : ''}`).join('')}`;
+  if (!factored && inBrackets.replace(/\\left|\\right|[\s{}]/g, '') !== DT.replace(/\\left|\\right|[\s{}]/g, '')) {
   steps.push({
     title: 'Factorise the denominator',
-    blocks: [`${DT} = ${c0 === '1' ? '' : wrap(await texOf(c0))}${facs.map((x) => `${BS}left(${x.T}${BS}right)${x.m > 1 ? `^{${x.m}}` : ''}`).join('')}`],
+    blocks: [`${DT} = ${inBrackets}`],
     text: `denominator = ${(await giac(`factor(${D})`)).trim()}`,
   });
 
@@ -1513,6 +1515,8 @@ export const ALL_TESTS = [
 hooks.partial = partial;
 const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C, M_MATDET, M_ROWOPS, M_SEQ, M_MATEXAM, M_OPT, M_RATES];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
-for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;   // the colour key (wiz/paint.js) is looked up by id
+for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;
+// no coefficient 1, power 1 or repeated side in any wizard's working (wiz/noones.js)
+for (const sp of Object.values(STEP_WIZARDS)) { const make = sp.build; if (make) sp.build = async (v) => tidySteps(await make(v)); }   // the colour key (wiz/paint.js) is looked up by id
 // the numbered examples (ten or more each) are kept together in wiz/examples.js
 for (const [id, list] of Object.entries(EXAMPLES)) if (STEP_WIZARDS[id]) { STEP_WIZARDS[id].examples = list; delete STEP_WIZARDS[id].example; }

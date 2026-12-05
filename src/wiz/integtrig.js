@@ -40,7 +40,8 @@ async function termTex(t, first, { m = t.m, n = t.n, after = '', rest = '' } = {
   const neg = /^-/.test(t.k) && !/[+-]/.test(t.k.slice(1));
   const kk = neg ? t.k.slice(1) : t.k;
   const kT = kk === '1' ? '' : wrap(await T(kk));
-  const body = `${kT}${kT && (powTex('sin', m) || powTex('cos', n) || rest) ? '' : ''}${powTex('sin', m)}${rest}${powTex('cos', n)}${after}`;
+  const head = `${kT}${powTex('sin', m)}${rest}${powTex('cos', n)}`;
+  const body = head ? `${head}${after}` : after.replace(/^\cdot\s*/, '');
   return `${first ? (neg ? '-' : '') : (neg ? '- ' : '+ ')}${body || '1'}`;
 }
 
@@ -77,11 +78,16 @@ export async function integTrig(v, integSub) {
 
     // an odd power: keep one for du
     const oddPow = route === 'sin' ? 'n' : 'm';
+    const turns = terms.some((t) => (oddPow === 'n' ? t.n : t.m) > 1);
     const kept = await sumT((t) => (route === 'sin' ? { n: t.n - 1, after: `${BS}cdot ${BS}cos x` } : { m: t.m - 1, after: `${BS}cdot ${BS}sin x` }));
-    steps.push({
+    if (turns) steps.push({
       title: `Look for an odd power of ${spare} x`, link: `A substitution u = ${route === 'sin' ? 'sin x' : 'cos x'} needs du = ${route === 'sin' ? 'cos x dx' : '−sin x dx'}: there must be a ${spare} x to spare. An odd power of ${spare} x always has one: split it off.`,
       note: `${spare === 'cos' ? 'cos³x = cos²x · cos x' : 'sin³x = sin²x · sin x'}: one ${spare} x for du, and an even power left.`,
       blocks: [`${I(plain)} = ${I(kept)}`], text: `split off one ${spare} x`,
+    });
+    else steps.push({
+      title: `There is one ${spare} x for du`, link: `A substitution u = ${route === 'sin' ? 'sin x' : 'cos x'} needs du = ${route === 'sin' ? 'cos x dx' : '−sin x dx'}. The ${spare} x is already there on its own, so no identity is needed.`,
+      blocks: [I(kept)], text: `${spare} x is ready for du`,
     });
 
     // the even power left becomes the other function
@@ -92,22 +98,25 @@ export async function integTrig(v, integSub) {
       const kk = neg ? t.k.slice(1) : t.k;
       const kT = kk === '1' ? '' : wrap(await T(kk));
       const fixed = route === 'sin' ? powTex('sin', t.m) : powTex('cos', t.n);
-      return `${first ? (neg ? '-' : '') : (neg ? '- ' : '+ ')}${kT}${fixed}${factor}${BS}cdot ${BS}${spare} x`;
+      const head = `${kT}${fixed}${factor}`;
+      return `${first ? (neg ? '-' : '') : (neg ? '- ' : '+ ')}${head}${head ? `${BS}cdot ` : ''}${BS}${spare} x`;
     };
-    const turned = (await Promise.all(terms.map((t, i) => form(t, i === 0)))).join(' ');
-    steps.push({
+    const turned = !turns ? '' : (await Promise.all(terms.map((t, i) => form(t, i === 0)))).join(' ');
+    if (turns) steps.push({
       title: `Turn the rest into ${route === 'sin' ? 'sin x' : 'cos x'}`, link: `What is left is an even power of ${spare} x. sin²x + cos²x = 1 turns it into ${route === 'sin' ? 'sin x' : 'cos x'}.`,
       note: spare === 'cos' ? 'cos²x = 1 − sin²x' : 'sin²x = 1 − cos²x',
       blocks: [`${spare === 'cos' ? `${BS}cos^{2} x = 1 - ${BS}sin^{2} x` : `${BS}sin^{2} x = 1 - ${BS}cos^{2} x`}`, `${I(kept)} = ${I(turned)}`], text: `in ${route === 'sin' ? 'sin' : 'cos'} x with one ${spare} x`,
     });
 
     // the substitution (the substitution wizard's own working)
+    const pow = (base, e) => (e === 0 ? '' : e === 1 ? base : `${base}^${e}`);
     const f2 = terms.map((t) => {
       const p = ((oddPow === 'n' ? t.n : t.m) - 1) / 2;
-      const fixed = route === 'sin' ? `sin(x)^${t.m}` : `cos(x)^${t.n}`;
+      const fixed = route === 'sin' ? pow('sin(x)', t.m) : pow('cos(x)', t.n);
       const other = route === 'sin' ? 'sin(x)' : 'cos(x)';
-      return `(${t.k})*${fixed}*(1-${other}^2)^${p}*${spare}(x)`;
-    }).join('+');
+      const body = [fixed, pow(`(1-${other}^2)`, p), `${spare}(x)`].filter(Boolean).join('*');
+      return t.k === '1' ? body : t.k === '-1' ? `-${body}` : `${/^-?\d+$/.test(t.k) ? t.k : `(${t.k})`}*${body}`;
+    }).join('+').replace(/\+-/g, '-');
     const sub = await integSub({ f: f2, u, a: v.a || '', b: v.b || '' });
     steps.push(...sub);
     return steps;

@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed (working shown as on the board)
+- No coefficient 1, power 1 or power 0 in any wizard's working, and no line written twice.
+- Powers of sin and cos: the identity step is skipped when there is nothing to convert.
+
 ### Added (differential equations)
 - Substitutions such as 1/y^2, y^3, ln y, x y^2 or sin y are worked by differentiating the substitution, and you can call the new variable v, u, z or w.
 - Linear equations with a starting condition end with a sketch of the particular solution.
