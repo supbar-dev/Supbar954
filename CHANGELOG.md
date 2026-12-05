@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-05
+
 ### Added (integration, as the exam asks)
 - 1/sqrt(quadratic) by completing the square (inverse sine); sec^3 x by parts and sec x tan^2 x.
 - Integration examples in the exam style.
