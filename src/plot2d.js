@@ -114,7 +114,8 @@ export function createPlot2D(container) {
       if (s.label) text(s.label, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, s.color || acc, 13);
     }
     for (const p of scene.points || []) {
-      if (!p.bare) { ctx.beginPath(); ctx.arc(X(p.p[0]), Y(p.p[1]), 4.5, 0, Math.PI * 2); ctx.fillStyle = p.color || fg; ctx.fill(); }
+      if (p.open) { ctx.beginPath(); ctx.arc(X(p.p[0]), Y(p.p[1]), 5, 0, Math.PI * 2); ctx.fillStyle = css('--bg', '#fff'); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = p.color || fg; ctx.stroke(); }   // not a point of the graph
+      else if (!p.bare) { ctx.beginPath(); ctx.arc(X(p.p[0]), Y(p.p[1]), 4.5, 0, Math.PI * 2); ctx.fillStyle = p.color || fg; ctx.fill(); }
       if (!p.label) continue;
       if (!p.out) { text(p.label, p.p[0], p.p[1], p.color || fg, 13, 8, -8); continue; }
       // 'out': the label goes on the side away from the origin, clear of the line that leads to the point
