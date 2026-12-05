@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-05
+
 ### Added (Topic 2 question types)
 - Sₙ given: find uₙ, then show an AP or GP, whether it is increasing, or find the sum to infinity.
 - Show that an explicit formula satisfies a recurrence relation.
