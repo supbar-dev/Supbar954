@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Rates of change: conical and pyramid tanks, hemispherical bowl, cylinder, sphere, cube, circle, or your own relation; outflow questions and the rate of the surface area.
+
 ## [0.68.0] - 2026-12-05
 
 ### Added (maximum and minimum problems)
