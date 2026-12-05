@@ -26,7 +26,10 @@ export function noOnes(tex) {
   const kept = [];                                     // words are not mathematics: set them aside
   s = s.replace(/\\text\{[^{}]*\}/g, (m) => `\u0001${kept.push(m) - 1}\u0002`);
   s = s.replace(/\\frac\{1\}\{1\}(?=\s*[a-z(])/g, '1');
+  // - ( -a/b )  is  + a/b
+  s = s.replace(/-\s*\\left\(\s*\\frac\{-((?:[^{}]|\{[^{}]*\})+)\}\{(\d+)\}\s*\\right\)\s*(?:\\cdot)?/g, '+ \\frac{$1}{$2}');
   s = s.replace(ONE, '$1$2');
+  s = s.replace(/((?<![a-zA-Z])d[uvx]\}?\s*&?=\s*(?:\\textcolor\{#\w+\}\{)?)1\s*(?:\\,)?\s*(?=d[xtuv])/g, '$1');      // du = 1 dx
   s = s.replace(/(?<![\\a-zA-Z])([xytuz])\s*\\cdot\s*1(?![\d.^!/])/g, '$1');
   s = s.replace(/((?<![\\a-zA-Z])[xytuz]|\\right\)|\))\^(?:\{1\}|1(?![\d./]))/g, '$1');
   if (!/\\begin/.test(s)) {

@@ -369,13 +369,25 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   }
 
   // ---- steps
+  const slimRail = () => { try { return localStorage.getItem('cas-slim') === '1'; } catch { return false; } };
   // the list of steps in the free space above the keys (wide screens): tap one to jump to it
   function drawDock() {
     if (!dock) return;
     dock.innerHTML = '';
     dock.hidden = !docked();
     if (docked()) {
-      dock.append(el('div', 'wtitle', spec.title));
+      const slim = slimRail();
+      const wider = el('button', 'wslim', slim ? '\u25a4 List' : 'Wider \u2922');
+      wider.type = 'button'; wider.title = slim ? 'Show the list of steps again' : 'Hide the step list to give the working more room';
+      wider.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        try { localStorage.setItem('cas-slim', slim ? '0' : '1'); } catch { /* no storage */ }
+        drawSteps();
+      });
+      if (slim) { dock.append(wider); return; }
+      const title = el('div', 'wtitle', spec.title);
+      title.append(wider);
+      dock.append(title);
       const list = el('div', 'wsteps');
       steps.forEach((st, i) => { const b = el('button', 'wsb' + (i === at ? ' on' : ''), `${i + 1}.  ${st.title}`); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); at = i; drawSteps(); }); list.append(b); });
       dock.append(list);
@@ -438,6 +450,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
         if (size <= 13) break;
         d.style.fontSize = `${Math.max(13, size * (d.clientWidth / d.scrollWidth) * 0.97)}px`;
       }
+      if (d.scrollWidth <= d.clientWidth + 1) { d.style.overflowX = 'hidden'; void d.offsetWidth; d.style.overflowX = ''; }   // drop a scrollbar left from before the fit
     }).observe(d);
   };
   const renderBlocks = (st, into) => {
@@ -490,43 +503,87 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   // ---- the board: every step so far on one page, the current one outlined, a connector saying why one leads to the next
   /** wizards whose steps carry lane 'main' / 'side' are drawn as two columns: the equation's lines, and the working beside each */
   const isFlow = () => steps.some((s) => s.lane);
+  let flowView = { at: -1, row: null, open: new Set() };      // what the student has tapped open, until the step changes
   function flowInto(body) {
     const lg = legendEl();
     if (lg) body.append(lg);
-    const head = el('div', 'frow fhead');
-    head.append(el('div', '', 'Main equation'), el('div', '', 'Side working'));
-    body.append(head);
     const rows = [];
     steps.slice(0, at + 1).forEach((st, i) => {
       if (st.lane === 'main' || !rows.length) rows.push({ main: st, sides: [], at: i });
       else rows[rows.length - 1].sides.push(st);
     });
-    rows.forEach((row, n) => {
-      const last = n === rows.length - 1;
-      if (n > 0) { const r = el('div', 'frow'); r.append(el('div', 'farrow', `\u2193  ${row.main.link || ''}`), el('div')); body.append(r); }
-      const r = el('div', 'frow');
-      const shown = row.sides.filter((st) => !st.fold || st === steps[at]);   // in-between pictures drop out once passed
-      const has = shown.length > 0;
-      const left = el('div', 'fmain' + (last && !has ? ' cur' : ''));
-      left.append(el('span', 'fnum', String(n + 1)));
-      const lines = el('div', 'flines'); renderBlocks(row.main, lines); left.append(lines);
-      const right = el('div', 'fcol');
-      shown.forEach((st, k) => {
-        const card = el('div', 'fside' + (!last ? (allShown ? '' : ' old') : k === shown.length - 1 ? ' cur' : ''));
-        card.append(el('h3', '', st.title));
-        if (st.note) card.append(el('div', 'adjnote', st.note));
-        renderBlocks(st, card);
-        if (st.widget) { const w = el('div', 'wwidget'); card.append(w); queueMicrotask(() => st.widget(w)); }
-        right.append(card);
+    const whole = exporting || allShown;                       // the full solution: nothing folded
+    if (flowView.at !== at) flowView = { at, row: null, open: new Set() };
+    const lastRow = rows.length - 1;
+    // in-between pictures drop out once passed
+    const shownOf = (row) => row.sides.filter((st) => !st.fold || st === steps[at]);
+    // the working on show: of the latest line, or, just after a new line appears, the working that led to it
+    const focus = flowView.row ?? (shownOf(rows[lastRow]).length || !lastRow ? lastRow : lastRow - 1);
+    const mainEl = (row, n) => {
+      const line = el('div', 'fmain' + (!whole && n === lastRow && steps[at] === row.main ? ' cur' : '') + (!whole && n === focus && rows.length > 1 ? ' seen' : ''));
+      line.append(el('span', 'fnum', String(n + 1)));
+      const lines = el('div', 'flines'); renderBlocks(row.main, lines); line.append(lines);
+      return line;
+    };
+    const card = (st) => {
+      const c = el('div', 'fside' + (!whole && st === steps[at] ? ' cur' : ''));
+      c.append(el('h3', '', st.title));
+      if (st.note) c.append(el('div', 'adjnote', st.note));
+      renderBlocks(st, c);
+      if (st.widget) { const w = el('div', 'wwidget'); c.append(w); queueMicrotask(() => st.widget(w)); }
+      return c;
+    };
+    const arrow = (row) => el('div', 'farrow', `\u2193  ${row.main.link || ''}`);
+
+    if (whole) {                                               // line, then its working underneath at full width
+      rows.forEach((row, n) => {
+        const r = el('div', 'frow');
+        if (n > 0) r.append(arrow(row));
+        r.append(mainEl(row, n));
+        const shown = shownOf(row);
+        if (shown.length) { const grid = el('div', 'fgrid'); shown.forEach((st) => grid.append(card(st))); r.append(grid); }
+        body.append(r);
       });
-      if (has && !last && !allShown) {                     // tap an earlier line to light its working again
-        const toggle = (e) => { e.stopPropagation(); right.querySelectorAll('.fside').forEach((c) => c.classList.toggle('old')); };
-        left.classList.add('tap'); left.addEventListener('click', toggle); right.addEventListener('click', toggle);
+      return false;
+    }
+
+    // one step at a time: the equation stays at the top, the side working is underneath, finished working folds away
+    body.classList.add('fsplit');
+    const top = el('div', 'fmains');
+    top.append(el('div', 'fhead', 'Main equation'));
+    rows.forEach((row, n) => {
+      if (n > 0 && n === lastRow) top.append(arrow(row));
+      const line = mainEl(row, n);
+      if (shownOf(row).length) {                               // tap a line to see its working again
+        line.classList.add('tap');
+        line.addEventListener('click', (e) => { e.stopPropagation(); flowView.row = n; drawSteps(); });
       }
-      const next = steps[row.at + row.sides.length + 1];
-      if (last && next && next.lane === 'side') { const q = el('div', 'fside ask'); q.append(el('div', 'fask', 'What could we do next?')); right.append(q); }
-      r.append(left, right);
-      body.append(r);
+      top.append(line);
+    });
+    const low = el('div', 'fwork');
+    const mine = shownOf(rows[focus]);
+    const done = [...rows.slice(0, focus).flatMap(shownOf), ...mine.slice(0, -2)];
+    low.append(el('div', 'fhead', 'Side working'));
+    if (done.length) {
+      const chips = el('div', 'fchips');
+      done.forEach((st) => {
+        const chip = el('button', 'fchip' + (flowView.open.has(st) ? ' on' : ''), `${flowView.open.has(st) ? '\u25be' : '\u25b8'} ${st.title}`);
+        chip.type = 'button';
+        chip.addEventListener('click', (e) => { e.stopPropagation(); if (!flowView.open.delete(st)) flowView.open.add(st); drawSteps(); });
+        chips.append(chip);
+      });
+      low.append(chips);
+    }
+    const grid = el('div', 'fgrid');
+    [...done.filter((st) => flowView.open.has(st)), ...mine.slice(-2)].forEach((st) => grid.append(card(st)));
+    const next = steps[at + 1];
+    if (next && next.lane === 'side' && steps[at].lane !== 'side') { const q = el('div', 'fside ask'); q.append(el('div', 'fask', 'What could we do next?')); grid.append(q); }
+    low.append(grid);
+    body.append(top, low);
+    requestAnimationFrame(() => {                              // the newest line and the current working in sight
+      top.scrollTop = top.scrollHeight;
+      const cur = low.querySelector('.fside.cur');
+      if (cur) low.scrollTop = Math.max(0, cur.offsetTop - low.offsetTop - 8);
     });
     return false;
   }

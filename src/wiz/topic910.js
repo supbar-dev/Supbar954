@@ -345,8 +345,20 @@ function negBody(tex) {
 }
 /** a signed piece {s, tex} with the two minus signs of  - (-a)  combined */
 const tidied = (p) => { const b = negBody(p.tex); return b === null ? p : { ...p, s: -p.s, tex: b }; };
-const joinPieces = (list) => list.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${wrap(p.tex)}`).join(' ').trim();
-const signedInt = (q) => `${q.s > 0 ? '+' : '-'} ${BS}int ${q.tex}${BS},dx`;
+/** has the LaTeX a + or - outside every bracket and brace (or a leading minus)?  Then it needs brackets after a sign or an integral */
+function isSum(tex) {
+  const t = String(tex).replace(/\\(left|right)(?![a-z])/g, '').replace(/\\textcolor\{#\w+\}/g, '').trim();
+  if (t.startsWith('-')) return true;
+  let d = 0;
+  for (let i = 0; i < t.length; i++) {
+    if ('{(['.includes(t[i])) d++; else if ('})]'.includes(t[i])) d--;
+    else if (d === 0 && i > 0 && (t[i] === '+' || t[i] === '-') && !/[\^_=(]\s*$/.test(t.slice(0, i))) return true;
+  }
+  return false;
+}
+const grouped = (tex) => (isSum(tex) ? `${BS}left(${tex}${BS}right)` : tex);
+const joinPieces = (list) => list.map((p, i) => `${i === 0 ? (p.s < 0 ? '-' : '') : p.s < 0 ? '-' : '+'} ${grouped(p.tex)}`).join(' ').trim();
+const signedInt = (q) => `${q.s > 0 ? '+' : '-'} ${BS}int ${grouped(q.tex)}${BS},dx`;
 /** the terms of an integrand that is a sum of standard terms a·x^n, a·e^(kx), a·sin(kx), a·cos(kx); null otherwise */
 async function standardTerms(expr) {
   const ex = String(await giac(`expand(${expr})`)).trim();
@@ -399,10 +411,10 @@ async function integParts(v) {
       steps.push({
         goal: round === 1 ? intT : undefined,
         title: `Choose u and dv${head}`, note: round === 1 ? 'Choose u by LIATE: Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential (the first in the list is u). Everything else, with dx, is dv.' : 'The remaining integral is still a product, so use parts again: the polynomial factor is u.',
-        blocks: [lines([intT, `${cu('u')} &= ${cu(uT)} ${BS}qquad ${cdv('dv')} = ${cdv(`${dvT}${BS},dx`)}`]), ...(round === 1 ? [`${text('Colour key:')}${BS}quad ${cu('u')}${BS}quad ${cdv('dv')}${BS}quad ${cdu('du')}${BS}quad ${cv('v')}`] : [])], text: `u=${u}, dv=${dv}`,
+        blocks: [lines([intT, `${cu('u')} &= ${cu(uT)} ${BS}qquad ${cdv('dv')} = ${cdv(dvT === '1' ? 'dx' : `${dvT}${BS},dx`)}`]), ...(round === 1 ? [`${text('Colour key:')}${BS}quad ${cu('u')}${BS}quad ${cdv('dv')}${BS}quad ${cdu('du')}${BS}quad ${cv('v')}`] : [])], text: `u=${u}, dv=${dv}`,
       });
       steps.push({
-        title: `Differentiate u and integrate dv${head}`, blocks: [lines([`${cdu('du')} &= ${cdu(`${duT}${BS},dx`)}`, `${cv('v')} &= ${BS}int ${cdv(wrap(dvT))}${BS},dx = ${cv(vT)}`])], text: `du=${du}, v=${vv}`,
+        title: `Differentiate u and integrate dv${head}`, blocks: [lines([`${cdu('du')} &= ${cdu(duT === '1' ? 'dx' : `${duT}${BS},dx`)}`, `${cv('v')} &= ${BS}int ${cdv(wrap(dvT))}${BS},dx = ${cv(vT)}`])], text: `du=${du}, v=${vv}`,
       });
       const vdu = await norm(`simplify((${vv})*(${du}))`);
       const vduT = tidy(await texOf(vdu));
@@ -413,7 +425,7 @@ async function integParts(v) {
         title: `Apply  ∫u dv = uv − ∫v du${head}`, blocks: [lines([
           `${intT} &= ${cu('u')}${cv('v')} - ${BS}int ${cv('v')}${BS},${cdu('du')}`,
           `&= ${cu(wrap(uT))}${BS}cdot ${cv(wrap(vT))} - ${BS}int ${cv(wrap(vT))}${duT === '1' ? '' : `${BS}cdot ${cdu(wrap(duT))}`}${BS},dx`,
-          `&= ${uvT} - ${BS}int ${vduT}${BS},dx`,
+          `&= ${uvT} - ${BS}int ${grouped(vduT)}${BS},dx`,
         ])], text: 'uv - integral of v du',
       });
       {                                    // the whole line so far, for the main column
@@ -481,7 +493,7 @@ async function integParts(v) {
     const second = await dint(integrand);
     const rows = [];
     if (remainder) for (const g of remainder) { const { row } = await termRow(g, await dint(g)); rows.push(row); }
-    else rows.push(`${BS}int ${tidy(await texOf(integrand))}${BS},dx &= ${tidy(await texOf(second))}`);
+    else rows.push(`${BS}int ${grouped(tidy(await texOf(integrand)))}${BS},dx &= ${tidy(await texOf(second))}`);
     steps.push({ title: 'Integrate the remaining integral', note: 'It is now a standard integral.', blocks: [lines(rows)], text: `second integral ${second}` });
     // assemble:  Σ ± u v   ± second   (the last integral carries the sign opposite to the last piece)
     const parts = [...pieces, { s: -pieces[pieces.length - 1].s, tex: tidy(await texOf(second)), expr: `(${second})` }];
@@ -493,7 +505,7 @@ async function integParts(v) {
     const sameForm = facT.replace(/\s/g, '') === neatT.replace(/\s/g, '');
     steps.push({
       then: { title: 'The answer', blocks: [`${BS}int ${wrap(fT)}${BS},dx = ${color(GREEN, `${facT} + C`)}`], link: 'All the pieces together' },
-      title: 'The answer', note: 'Put the pieces together and add C. Take out the common factor if you wish.',
+      title: 'Put the pieces together', note: 'Put the pieces together and add C. Take out the common factor if you wish.',
       blocks: [lines([`${BS}int ${wrap(fT)}${BS},dx &= ${longT} + C`, ...(neatT === longT ? [] : [`&= ${neatT} + C`]), ...(sameForm ? [] : [`&= ${color(GREEN, `${facT} + C`)}`])])], text: `F(x) = ${total} + C`,
     });
     const ok = await sameFn(`diff(${total},x)`, f);

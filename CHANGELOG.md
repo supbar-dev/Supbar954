@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (more room for two-lane working)
+- The main equation now runs across the top with its side working underneath; finished working folds into labels that open when tapped.
+- A Wider button hides the step list and keeps only the controls.
+
+### Fixed (integration by parts)
+- Missing brackets round the new integral, "du = 1 dx", and two steps both called "The answer".
+
 ## [0.70.0] - 2026-12-05
 
 ### Fixed (working shown as on the board)

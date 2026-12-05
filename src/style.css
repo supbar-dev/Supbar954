@@ -1044,3 +1044,32 @@ body.wiz-dock #wizdock div.wsb{cursor:default;flex:none}
 #rowops .opsbody .rback{width:auto;font-size:15px}
 #rowops .opsbody .rmat.rsolve{font-size:1.1em}
 #update[hidden]{display:none}
+
+/* two-lane working, stacked: the equation across the top, its side working across the width underneath */
+#rowops .frow{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:none}
+#rowops .frow>.fmain{flex:none}
+#rowops .pbody.fsplit{display:flex;flex-direction:column;overflow:hidden;gap:6px}
+#rowops .fsplit>.plegend{flex:none}
+#rowops .fmains{flex:0 1 auto;max-height:48%;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 4px 8px;border-bottom:3px solid var(--line2)}
+#rowops .fmains>*,#rowops .fwork>*{flex:none}
+#rowops .fwork{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:0 4px 4px}
+#rowops .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:10px;align-items:start}
+#rowops .fmain.tap{cursor:pointer}
+#rowops .fmain.seen{border-left-color:#f2b441}
+#rowops .fmain .adjblock{font-size:clamp(21px,1.8vw,32px)}
+#rowops .fside .adjblock{font-size:clamp(18px,1.4vw,25px)}
+#rowops .fchips{display:flex;flex-wrap:wrap;gap:8px}
+#rowops .fchip{min-height:40px;padding:4px 14px;border-radius:999px;border:2px dashed var(--line2);background:transparent;color:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+#rowops .fchip.on{border-style:solid;border-color:#f2b441}
+body.exporting #rowops .fgrid{grid-template-columns:minmax(0,1fr);margin-left:60px}
+
+/* the step list hidden: the controls in one narrow column, the rest of the width for the working */
+#wizdock .wslim{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:2px solid #ffffff66;background:transparent;color:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation}
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+  body.wiz-dock.slim-rail,body.wiz-dock.slim-rail[data-side=right]{--kw:168px}
+  body.wiz-dock.slim-rail #wizdock:not([hidden]){flex:none;min-height:0;padding:8px;color:var(--fg)}
+  body.wiz-dock.slim-rail #wizdock .wslim{width:100%;border-color:var(--line2);font-size:16px;min-height:44px}
+  body.slim-rail #keys{justify-content:flex-start;overflow-y:auto}
+  body.slim-rail #wizpad.steps{grid-template-columns:minmax(0,1fr);padding:8px;gap:7px}
+  body.slim-rail #wizpad.steps .wk{grid-column:auto !important;grid-row:auto !important;height:clamp(40px,6.4vh,70px)}
+}

@@ -71,6 +71,8 @@ function onWizStage(stage) {
   const dockOn = keysOn && LANDSCAPE.matches;      // entry form docked above the keys (landscape only)
   body.classList.toggle('wiz-keys', keysOn);
   body.classList.toggle('wiz-dock', dockOn);
+  let slim = false; try { slim = localStorage.getItem('cas-slim') === '1'; } catch { /* no storage */ }
+  body.classList.toggle('slim-rail', dockOn && stage === 'steps' && slim);
   body.classList.toggle('wiz-full', keysOn && stage === 'entry' && wizFull);
   if (keysOn) {
     buildWizKeys($('wizpad'), press, wizSet, stage);
