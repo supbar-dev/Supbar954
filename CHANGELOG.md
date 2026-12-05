@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed
+- Present mode: the Done button now leaves Present mode.
+
 ### Added (matrices, as the exam asks)
 - System with a constant: row-echelon form, then the values for one, infinitely many or no solution, with the solutions.
 - Deduce the inverse: from AB = kI, or from a matrix equation such as A^2 + mA + nI = 0 (also gives A^3).

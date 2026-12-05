@@ -716,7 +716,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       btn('◂ Back', () => { if (at > 0) { at--; allShown = false; drawSteps(); } }),
       el('span', 'pcount', `Step ${at + 1} of ${steps.length}${hidden ? '  ·  tap the blurred working to reveal it' : ''}`),
       btn('Show all', () => { at = steps.length - 1; revealed = true; allShown = true; drawSteps(); }),
-      btn(hidden ? 'Reveal' : at >= steps.length - 1 ? 'Done ✓' : 'Next step ▸', next, 'wok'),
+      btn(hidden ? 'Reveal' : at >= steps.length - 1 ? 'Done ✓' : 'Next step ▸', () => (!hidden && at >= steps.length - 1 ? present(false) : next()), 'wok'),   // Done leaves Present mode
     );
     box.append(foot);
     body.scrollTop = body.scrollHeight;
