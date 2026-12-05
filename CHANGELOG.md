@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-12-05
+
 ### Fixed (limits)
 - A limit with a square root keeps the expression as typed and shows the working (conjugate, difference of squares, cancel). Before, it was simplified first and the working disappeared.
 - Two square roots at infinity or at a point now have working.
