@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (matrix product)
+- The product is shown in the classroom layout: A and B side by side, one matrix of sums, then the answer. The separate list of entries and the repeated product step are gone.
+
 ## [0.65.1] - 2026-12-05
 
 ### Added

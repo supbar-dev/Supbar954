@@ -41,18 +41,18 @@ async function matOps(v) {
   // product
   if (A[0].length !== B.length) throw new Error(`A is ${A.length} × ${A[0].length} and B is ${B.length} × ${B[0].length}: the number of columns of A must equal the number of rows of B.`);
   steps.push({ title: 'Check the sizes', link: 'Can the two be multiplied?', note: 'A (m × n) times B (n × p) is defined and gives an m × p matrix.', blocks: [`(${dims(A)})(${dims(B)}) ${BS}Rightarrow ${A.length} ${BS}times ${B[0].length}`], text: `result is ${A.length}x${B[0].length}` });
-  const R = [], working = [];
+  // the classroom layout: A B side by side, one matrix of sums, then the answer
+  const R = [], sums = [];
   for (let i = 0; i < A.length; i++) {
     const row = [];
-    for (let j = 0; j < B[0].length; j++) {
-      const val = await norm(A[i].map((x, k) => `(${x})*(${B[k][j]})`).join('+'));
-      row.push(val);
-      working.push(`c_{${i + 1}${j + 1}} &= ${AT[i].map((t, k) => `${wrap(t)}${BS}cdot ${wrap(BT[k][j])}`).join(' + ')} = ${color(GREEN, await texOf(val))}`);
-    }
+    for (let j = 0; j < B[0].length; j++) row.push(await norm(A[i].map((x, k) => `(${x})*(${B[k][j]})`).join('+')));
     R.push(row);
+    sums.push(B[0].map((_, j) => AT[i].map((t, k) => `${wrap(t)}(${BT[k][j]})`).join('+')));
   }
-  steps.push({ title: 'Row of A times column of B', note: 'Entry (i, j) of AB is the sum of (row i of A) × (column j of B), entry by entry.', blocks: [lines(working)], text: 'entries computed' });
-  steps.push({ title: 'The product', blocks: [`AB = ${color(GREEN, pm(await texRows(R)))}`], text: `AB = ${giacMat(R)}` });
+  steps.push({
+    title: 'Row of A times column of B', note: 'Entry (i, j) of AB is the sum of (row i of A) × (column j of B), entry by entry.',
+    blocks: [`AB = ${pm(AT)}${pm(BT)}`, `= ${pm(sums)}`, `= ${color(GREEN, pm(await texRows(R)))}`], text: `AB = ${giacMat(R)}`,
+  });
   const chk = await norm(`normal(${giacMat(A)}*${giacMat(B)}-${giacMat(R)})`);
   steps.push({ title: 'Check', blocks: [isZeroMat(chk) ? `${text('Agrees with the CAS ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: 'check ok' });
   return steps;
