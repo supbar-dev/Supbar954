@@ -719,7 +719,7 @@ W('deriv', 'f',
   ['product with an exponential', 'x^3*exp(2*x)'],
   ['quotient', '(x^2+1)/(x-1)'],
   ['root with sine squared', 'sqrt(4+sin(x)^2)'],
-  ['ln of 1 - sin x', 'ln(1-sin(x))'],
+  ['ln of 2 - cos x', 'ln(2-cos(x))'],
   ['product with ln', 'x^2*ln(x)'],
   ['several terms and a product', '3*x^2*sin(2*x)-4*x+1/x']);
 
