@@ -2,6 +2,13 @@
 
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-04. **Start with the section 'HANDOVER: start here' just below.**
 
+## LATEST (2026-12-05): v0.66.0 published and pushed
+
+- Chapter 3 matched to class notes and Sem 1 papers: `syscases` and `invdeduce` (src/wiz/matexam.js), "hence solve" with equations in any order, det A first in the adjoint, new examples; Present mode Done fixed.
+- Waiting for the user's check: "unique solution" is argued with det A != 0 (not from the last row), free unknown z = t.
+- Not covered: two constants among the coefficients; conditions such as "A^2 upper triangular, det 81".
+- The Windows .exe and installer are still 0.65.0.
+
 ## HANDOVER: start here (2026-12-05: Topic 2 against the class work)
 
 **Done.** Topic 2 examples replaced to match the syllabus and classroom question types (966d69f). Five question types added: `seqsum`, `seqshow`, `binomfind` (in `wiz/sequences.js`), "Hence" in `binomialint`, root estimate (box `est`) in the quotient series. Last runs: `/wizards.html` 491 ok, 0 failed; `/tests.html` all passed; all examples 1001 run, the 2 cube-root failures then fixed and rerun. v0.65.0 released and built (`.exe` not opened after the build; setup installer `release/installer/Supbar954-Setup-0.65.0.exe` rebuilt, not run). Committed and tagged locally, **not pushed**.
