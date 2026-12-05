@@ -2,7 +2,23 @@
 
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-05. **Start with the section 'HANDOVER: start here' just below.**
 
-## HANDOVER: start here (2026-12-05, end of day: v0.72.0 live and pushed)
+## HANDOVER: start here (2026-12-05, v0.73.0 live)
+
+**State.** v0.73.0 is live at https://supbar954.web.app. Firebase Hosting deployment succeeded, and the live homepage and bundle responded with HTTP 200 and the new version. Local `main` contains the STPM practice commit `c1306cb` and release commit `221c9f6`, tagged `v0.73.0`. The remote `main` remains at `45bf4ab` (v0.72.0 handover). The repository is public. Use original example data, keep student data and exam papers out of Git, and ask before pushing. The Windows executable and installer are still v0.65.0. Build them only on request. Use PowerShell for workspace commands.
+
+**Term 2.** Examples across Chapters 7–12 were reviewed against the current MPM syllabus, specimen and trials. Added negative-infinity and continuity-sketch practice, restricted-interval derivative sketches, definite integrals from right-endpoint sums, first-order DE substitution practice, Maclaurin limits with a separate denominator expansion, Newton-Raphson failure cases, and trapezium refinement. Chapter 11 uses Maclaurin about zero in the app. Series collection grids preserve the source factors, simplified products and column totals, with colour coding and cell padding. Parametric differentiation, bisection and fixed-point iteration are under Enrichment.
+
+**Term 3.** Examples across Chapters 13–18 were reviewed against the syllabus, specimen and local 2026 papers. Added inclusive binomial and Poisson ranges, Poisson rate scaling, two-unknown probability tables and linear transformations of a discrete variable, two-piece densities and CDFs, sampling distributions, significance thresholds and regression transformations. Regression can exclude a known erroneous observation, and Spearman with ties uses the Pearson correlation of average ranks. Exact binomial testing is under Enrichment. The numbered normal approximation examples focus on the binomial.
+
+**Verification.** `/wizards.html` passed 515 cases. The real entry-form runner completed all 369 Term 2 and 180 Term 3 examples with no solve or render failures. Term 3 had no readback flags. Term 2 had six readback flags involving infinity notation or `dy/dx` in the DE advisor. Restricted-interval critical points are located numerically. Projector readability and the latest table layout on a real iPad still need classroom verification.
+
+**Resume here.** When the user resumes, review the remaining classroom follow-ups below. Chapter 9's limit-of-a-sum work is complete. The Term 2 teaching priority remains January 2027. Graphify output and unrelated local files were kept outside the release commits.
+
+- Chapter 10: review the substitution layout and solution sketch, including “show that it reduces to” wording.
+- Chapter 9: finding an unknown limit of integration.
+- Check the example runner’s partial-fraction readbacks for examples 4 and 10.
+
+## Earlier handover (2026-12-05, v0.72.0 live and pushed)
 
 **State.** v0.72.0 is live at https://supbar954.web.app (one address, no login; publish only after a yes). Source and tags pushed to GitHub. The repository is PUBLIC: no personal data, student data or exam material (wizard examples use our own numbers); ask before pushing. The Windows `.exe` and installer are still 0.65.0: build only when the user says "build". Last full runs (on 0.71.0): `/wizards.html` 497 ok, 0 failed; `/tests.html` all passed. 0.72.0 changed only the placing of the folded labels; the examples of the seven two-column wizards were rerun.
 
