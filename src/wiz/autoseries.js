@@ -341,7 +341,7 @@ export async function autoSeries(v) {
     steps.push({ title: 'The series', link: 'Collect the result.', blocks: [`f(x) = ${color(GREEN, await seriesTex(res))}`], text: `f(x) = ${polyG(res)} + ...` });
 
     // 4. where it is valid (when every inner expression is a single power of x)
-    const lim = [];
+    const lim = [], radii = [];
     for (const u of used) {
       const uc = await norm(`(${u.uG})`);
       const m = uc.match(/^(-?[\d./*()a-z]*?)\*?x(?:\^(\d+))?$/);
@@ -351,8 +351,13 @@ export async function autoSeries(v) {
       if (mono && Number.isFinite(await numOf(coef))) {
         const r = await norm(`(1/abs(${coef}))^(1/${deg})`);
         lim.push(`|${plainTxt(await T(uc))}| < 1 ${BS}Rightarrow |x| < ${await T(r)}`);
+        radii.push({ g: r, n: await numOf(r) });
       }
       void m;
+    }
+    if (radii.length > 1) {
+      const least = radii.reduce((a, b) => (b.n < a.n ? b : a));
+      lim.push(`${text('All must hold, so the expansion is valid for ')}|x| < ${color(GREEN, await T(least.g))}`);
     }
     if (lim.length) {
       steps.push({
@@ -377,7 +382,7 @@ export async function autoSeries(v) {
     const poly = res.map((c, k) => `(${c})*x^${k}`).join('+');
     if (use === 'value' && (v.c || '').trim()) {
       const c = await norm(E(v.c)), cT = await T(c);
-      const approx = await norm(`evalf(subst(${poly},x=${c}))`), exact = await norm(`evalf(subst(${f},x=${c}))`);
+      const approx = await norm(`evalf(subst(${poly},x=${c}))`), exact = await norm(`evalf(subst(${f},x=${await numOf(c)}))`);
       steps.push({
         title: `Use the series to estimate f(${plainTxt(cT)})`, link: `The series is a polynomial: put x = ${plainTxt(cT)} into it. A small x makes the omitted terms very small, so the estimate is good.`,
         blocks: [`f(${cT}) ${BS}approx ${await seriesTex(res, false).then((s) => s.replace(/x/g, `(${cT})`))}`, `${BS}approx ${color(GREEN, fmt(await numOf(approx), 7))}`, text(`Calculator value: ${fmt(await numOf(exact), 7)}`)], text: `estimate ${fmt(await numOf(approx), 7)}`,

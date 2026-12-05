@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (Topic 2 examples)
+- The numbered examples of the sequence, progression, induction and binomial wizards now follow the syllabus and classroom question types: no limits of sequences, no divisibility proofs, no Maclaurin-type functions under binomial series.
+
+### Fixed (series)
+- Estimating a value from a series with fractional powers no longer fails.
+- A product of two expansions states the combined range of validity.
+
 ### Changed (notation)
 - Arithmetic and geometric progressions write terms as uₙ, like the sequence wizards. Sums stay Sₙ.
 
