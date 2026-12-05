@@ -70,8 +70,8 @@ async function matSolve(v) {
   const names = n <= 3 ? ['x', 'y', 'z'] : Array.from({ length: n }, (_, i) => `x_{${i + 1}}`);
   const steps = [];
   steps.push({ title: 'Write the system as AX = b', blocks: [`${pm(AT)}${pm(names.map((q) => [q]))} = ${pm(bT)}`], text: `A=${giacMat(A)}, b=${giacMat(b)}` });
-  const { det, detTex: detT, block: detBlock } = await detWorking(A, `${BS}det A`);
-  steps.push({ title: 'The determinant of A', note: 'If det A = 0 there is no inverse, and the system has either no solution or infinitely many.', blocks: [detBlock], text: `det A = ${det}` });
+  const { det, detTex: detT, blocks: detBlocks } = await detWorking(A, `${BS}det A`);
+  steps.push({ title: n === 3 ? "The determinant of A (Sarrus' rule)" : 'The determinant of A', note: 'If det A = 0 there is no inverse, and the system has either no solution or infinitely many.', blocks: detBlocks, text: `det A = ${det}` });
   if (isZ(det)) throw new Error('det A = 0, so A has no inverse. Use row operations to see whether the system has no solution or infinitely many.');
   const { C, adj, CT, adjT, block: cofBlock } = await cofactorWorking(A);
   steps.push({ title: 'The cofactors of A', note: 'Each cofactor is the minor (delete that row and column) with the sign + or − from the chessboard pattern (+ at the top left).', blocks: [cofBlock], text: `C = ${giacMat(C)}` });

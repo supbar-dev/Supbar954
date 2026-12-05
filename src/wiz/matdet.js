@@ -28,9 +28,17 @@ async function squareMatrix(src) {
 /** the three diagonals of Sarrus' rule in each direction, as [row, column] in the matrix with c1, c2 written again */
 const DOWN = [0, 1, 2].map((s) => [[0, s], [1, s + 1], [2, s + 2]]);
 const UP = [0, 1, 2].map((s) => [[2, s], [1, s + 1], [0, s + 2]]);
+const DCOL = [BLUE, '#7b3fc4', '#0b8f8c'];                // one colour for each diagonal
+/** the matrix with c1 and c2 written again; cell(i, k, tex) colours an entry */
+const sarrusArray = (ext, cell) => `${BS}begin{array}{|ccc|cc}${ext.map((r, i) => r.map((t, k) => cell(i, k, t)).join(' & ')).join(` ${BS}${BS} `)}${BS}end{array}`;
+const paintDiagonals = (diags) => {
+  const colourOf = new Map();
+  diags.forEach((d, n) => d.forEach(([r, c]) => colourOf.set(`${r},${c}`, DCOL[n])));
+  return (i, k, t) => color(colourOf.get(`${i},${k}`) || GRAY, t);
+};
 
 // ---- compact working, for use inside other wizards ----------------------------------------------------------------
-/** one aligned block showing how det M is worked out. name: LaTeX on the left; shown: entries to display (may be coloured) */
+/** the blocks showing how det M is worked out. name: LaTeX on the left; shown: entries to display (may be coloured) */
 export async function detWorking(M, name, shown) {
   const n = M.length;
   const T = await texRows(M);
@@ -40,16 +48,18 @@ export async function detWorking(M, name, shown) {
   const head = `${name} &= ${vm(shown || T)}`;
   if (n === 1) out.push(`${head} = ${color(GREEN, detTex)}`);
   else if (n === 2) out.push(head, `&= ${cross(T)}`, `&= ${color(GREEN, detTex)}`);
-  else {
-    // Sarrus' rule: (products down the diagonals) - (products up the diagonals)
-    const shownProducts = [], sums = [];
-    for (const diags of [DOWN, UP]) {
-      shownProducts.push(diags.map((d) => d.map(([r, c]) => wrap(T[r][c % 3])).join(`${BS}cdot `)).join(' + '));
-      sums.push(await texOf(await norm(diags.map((d) => d.map(([r, c]) => `(${M[r][c % 3]})`).join('*')).join('+'))));
-    }
-    out.push(head, `&= \\left(${shownProducts[0]}\\right)`, `&${BS}quad - \\left(${shownProducts[1]}\\right)`, `&= ${wrap(sums[0])} - ${wrap(sums[1])}`, `&= ${color(GREEN, detTex)}`);
+  if (n !== 3) return { det, detTex, blocks: [lines(out)] };
+
+  // Sarrus' rule: write c1, c2 again; sum1 down the diagonals, sum2 up the diagonals; det = sum1 - sum2
+  const ext = (shown || T).map((r) => [...r, r[0], r[1]]);
+  const blocks = [`${name} = ${vm(shown || T)}`], sums = [];
+  for (const [k, diags] of [DOWN, UP].entries()) {
+    const products = diags.map((d) => d.map(([r, c]) => color(DCOL[diags.indexOf(d)], `(${T[r][c % 3]})`)).join(''));
+    sums.push(await texOf(await norm(diags.map((d) => d.map(([r, c]) => `(${M[r][c % 3]})`).join('*')).join('+'))));
+    blocks.push(sarrusArray(ext, paintDiagonals(diags)), `${BS}text{sum}_${k + 1} = ${products.join(' + ')} = ${sums[k]}`);
   }
-  return { det, detTex, block: lines(out) };
+  blocks.push(`${name} = ${BS}text{sum}_1 - ${BS}text{sum}_2 = ${wrap(sums[0])} - ${wrap(sums[1])} = ${color(GREEN, detTex)}`);
+  return { det, detTex, blocks };
 }
 
 /** the cofactors of every entry (one block), the cofactor matrix C and its transpose */
@@ -81,8 +91,7 @@ export async function cofactorWorking(A) {
 async function sarrusSteps(A, T, detA, detTex, steps) {
   const ext = T.map((r) => [...r, r[0], r[1]]);          // tex, 3 x 5
   const extA = A.map((r) => [...r, r[0], r[1]]);         // Giac text, 3 x 5
-  const arr = (cell) => `${BS}begin{array}{ccc|cc}${ext.map((r, i) => r.map((t, k) => cell(i, k, t)).join(' & ')).join(` ${BS}${BS} `)}${BS}end{array}`;
-  const DCOL = [BLUE, '#7b3fc4', '#0b8f8c'];
+  const arr = (cell) => sarrusArray(ext, cell);
 
   steps.push({
     title: 'Write columns c₁ and c₂ again after c₃',
@@ -93,8 +102,6 @@ async function sarrusSteps(A, T, detA, detTex, steps) {
 
   async function pass(diags, name, title, note) {
     const prods = [], working = [];
-    const colourOf = new Map();
-    diags.forEach((d, n) => d.forEach(([r, c]) => colourOf.set(`${r},${c}`, DCOL[n])));
     for (let n = 0; n < 3; n++) {
       const p = await norm(diags[n].map(([r, c]) => `(${extA[r][c]})`).join('*'));
       prods.push(p);
@@ -104,7 +111,7 @@ async function sarrusSteps(A, T, detA, detTex, steps) {
     const sumT = await texOf(sum);
     const pTs = await Promise.all(prods.map(texOf));
     working.push(`${BS}text{sum}_{${name}} &= p_1 + p_2 + p_3 = ${pTs.map((t, k) => (k === 0 ? wrap(t) : `+ ${wrap(t)}`)).join(' ')} = ${color(GREEN, sumT)}`);
-    steps.push({ title, note, blocks: [arr((i, k, t) => (colourOf.has(`${i},${k}`) ? color(colourOf.get(`${i},${k}`), t) : color(GRAY, t))), lines(working)], text: sum });
+    steps.push({ title, note, blocks: [arr(paintDiagonals(diags)), lines(working)], text: sum });
     return sumT;
   }
   const s1 = await pass(DOWN, '1', 'Multiply down the diagonals and add: sum₁', 'Each diagonal runs from the top-left towards the bottom-right and takes three numbers.');
@@ -167,8 +174,8 @@ async function adjoint(v) {
   const adjT = CT[0].map((_, j) => CT.map((row) => row[j]));
   steps.push({ title: 'Adjoint of A  (transpose of C)', blocks: [`${BS}operatorname{adj}A = C^{T} = ${color(GREEN, pm(adjT))}`], text: giacMat(adj) });
 
-  const { det: detA, detTex, block } = await detWorking(A, `${BS}det A`);
-  steps.push({ title: n === 3 ? "Determinant (Sarrus' rule)" : 'Determinant: ad − bc', blocks: [block], text: detA });
+  const { det: detA, detTex, blocks } = await detWorking(A, `${BS}det A`);
+  steps.push({ title: n === 3 ? "Determinant (Sarrus' rule)" : 'Determinant: ad − bc', blocks, text: detA });
   if (isZ(detA)) {
     steps.push({ title: 'Inverse', blocks: [`${BS}det A = 0 ${BS}Rightarrow ${BS}text{ A is singular: it has no inverse}`], text: 'no inverse' });
   } else {

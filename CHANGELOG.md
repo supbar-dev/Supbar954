@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed (determinant)
+- Solve using the inverse and Inverse by the adjoint show Sarrus' rule as taught: columns 1 and 2 written again, the diagonals coloured, sum1 - sum2.
+
 ### Changed (matrix product)
 - The product is shown in the classroom layout: A and B side by side, one matrix of sums, then the answer. The separate list of entries and the repeated product step are gone.
 
