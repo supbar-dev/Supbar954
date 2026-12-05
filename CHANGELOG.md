@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-05
+
 ### Fixed (working shown as on the board)
 - No coefficient 1, power 1 or power 0 in any wizard's working, and no line written twice.
 - Powers of sin and cos: the identity step is skipped when there is nothing to convert.
