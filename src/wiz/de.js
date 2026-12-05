@@ -3,6 +3,8 @@
 //   linear     dy/dx + f(x) y = g(x)        -> f and g, integrating factor, product rule, integrate, divide by mu, use the condition, check
 // The same symbol keeps the same colour on every step (see DE_PAINT); the connector sentence (`link`) says why one step follows the other.
 import { BS, GREEN, color, text, wrap, isZ, E, giac, norm, texOf, listItems, lines, inRadians, numOf } from './common.js';
+import { createPlot2D } from '../plot2d.js';
+import { toFunction } from '../tofn.js';
 
 const CF = '#1769c9', CG = '#d9731a', CC = '#7b3fc4', CM = '#0e8f8f';
 export const DE_PAINT = {
@@ -98,6 +100,54 @@ const realRoots = async (g) => {
   return out;
 };
 
+/** y = (I + C) / mu written term by term, as in class: 1/2 - 1/(4x) + C/(x e^(2x)); C0 puts a value for the constant */
+async function linearTex(I, mu, C0 = null) {
+  const join = (list) => list.filter((t) => t && t !== '0').reduce((acc, t) => (!acc ? t : t.startsWith('-') ? `${acc} - ${t.slice(1).trim()}` : `${acc} + ${t}`), '');
+  const sign = (t) => t.replace(/^\\frac\{-/, '-\\frac{');
+  const out = [];
+  for (const t of addTerms(String(await giac(`expand(${I})`)).trim())) out.push(sign(await T(await norm(`simplify((${t.sign < 0 ? '-' : ''}(${t.s}))/(${mu}))`))));
+  if (C0 != null) {
+    const m = mu.match(/^exp\((.+)\)$/);       // C/e^(-2x) is written C e^(2x)
+    const k = m ? `(${C0})*exp(${await norm(`-(${m[1]})`)})` : await norm(`simplify((${C0})/(${mu}))`);
+    if (!isZ(await norm(String(C0)))) out.push(sign(await T(k)));
+  } else {
+    const m = mu.match(/^exp\((.+)\)$/);
+    const r = await norm(`simplify(1/(${mu}))`);
+    out.push(m ? `C${BS},${await T(`exp(${await norm(`-(${m[1]})`)})`)}` : r === '1' ? 'C' : r.startsWith('1/') || r.includes('/') ? `${BS}frac{C}{${await T(mu)}}` : `C${BS},${wrap(await T(r))}`);
+  }
+  return join(out) || '0';
+}
+
+/** the graph of the particular solution on the side of any break where the given point lies */
+function solutionSketch(F, x0, y0) {
+  let fn;
+  try { fn = toFunction(F, 'x'); } catch { return null; }
+  if (![x0, y0].every(Number.isFinite)) return null;
+  const broken = (x) => !Number.isFinite(fn(x)) || Math.abs(fn(x)) > 1e4;
+  const atZero = broken(0) || broken(1e-6);
+  const xmin = atZero && x0 > 0 ? 0 : x0 - 2, xmax = Math.max(x0, 0) + 5;
+  const ys = [];
+  for (let i = 1; i <= 200; i++) { const y = fn(xmin + ((xmax - xmin) * i) / 200); if (Number.isFinite(y)) ys.push(y); }
+  if (ys.length < 100) return null;
+  ys.sort((a, b) => a - b);
+  let ymin = Math.min(ys[Math.floor(0.05 * (ys.length - 1))], y0, 0), ymax = Math.max(ys[Math.floor(0.95 * (ys.length - 1))], y0, 0);
+  const pad = Math.max((ymax - ymin) * 0.2, 0.5);
+  ymin -= pad; ymax += pad;
+  const far = [fn(30), fn(60)];
+  const level = far.every(Number.isFinite) && Math.abs(far[0] - far[1]) < 0.02 && Math.abs(far[1]) < 1e3 ? Math.round(far[1] * 10) / 10 : null;
+  const scene = {
+    curves: [{ f: (x) => (atZero && x0 > 0 && x <= 0 ? NaN : fn(x)), color: '#1769c9' }],
+    segments: level != null && level !== 0 ? [{ a: [xmin - 50, level], b: [xmax + 50, level], color: '#888', dash: true }] : [],
+    points: [{ p: [x0, y0], label: 'given point', color: '#e8590c' }],
+    view: { xmin: xmin - 0.3, xmax, ymin, ymax },
+  };
+  return {
+    title: 'Sketch of the particular solution', link: 'Draw the curve through the given point.',
+    note: level != null ? `As x increases, y approaches ${level}.` : 'Mark the given point and show how y behaves as x increases.',
+    blocks: [], widget: (box) => { createPlot2D(box).setScene(scene); }, text: 'graph',
+  };
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 export async function deSep(v) {
   return inRadians(async () => {
@@ -132,7 +182,7 @@ export async function deSep(v) {
       blocks: sepBlocks, text: `1/(${g}) dy = ${f} dx`,
     });
 
-    const L = await dint(`1/(${g})`, 'y'), R = await dint(f, 'x');
+    const L = (await dint(`1/(${g})`, 'y')).replace(/ln\(ln\((?:abs\()?y\)?\)\)/g, 'ln(abs(ln(y)))'), R = await dint(f, 'x');
     if (NONEL.test(L) || NONEL.test(R)) throw new Error('One of the two integrals has no elementary answer, so the solution cannot be written in closed form.');
     const [LT, RT] = [await T(L), await T(R)];
     steps.push({
@@ -173,6 +223,7 @@ export async function deSep(v) {
         const all = [];
         for (const s of sols.slice(0, 2)) all.push(await norm(s));
         YA = all[0];
+        steps.branches = all;
         steps.push({ title: 'Solve for y', link: 'Make y the subject.', note: sols.length > 1 ? 'Both signs are possible; a given point decides which one.' : undefined, blocks: [lines(await Promise.all(all.map(async (q) => `y &= ${color(GREEN, await T(q))}`)))], text: all.map((q) => `y=${q}`).join(' or ') });
       }
     }
@@ -219,7 +270,8 @@ export async function deLin(v) {
     const [PT, QT] = [await T(E(v.p)), await T(E(v.q))];     // as typed
     const hasPt = (v.x0 || '').trim() && (v.y0 || '').trim();
     const steps = [];
-    const eq = `${BS}frac{dy}{dx} + ${isZ(P) ? '0' : wrap(PT)}${isZ(P) ? '' : `${BS},`}y = ${QT}`;
+    const [ru, rw] = v.pr || ['u', 'v'];
+    const eq = `${BS}frac{dy}{dx} ${/^-[^+-]*$/.test(PT) ? `- ${PT.slice(1)}` : `+ ${isZ(P) ? '0' : wrap(PT)}`}${isZ(P) ? '' : `${BS},`}y = ${QT}`;
     steps.push({ title: 'The first-order linear equation', goal: eq, note: 'It must have dy/dx on its own with coefficient 1. If it does not, divide every term by the coefficient of dy/dx first.', blocks: [eq], text: `y' + (${P}) y = ${Q}` });
     steps.push({ title: 'Read off f(x) and g(x)', link: 'Compare with the standard form  dy/dx + f(x) y = g(x).', blocks: [`${BS}frac{dy}{dx} + f(x)${BS},y = g(x)`, `f(x) = ${color(CF, PT)}${BS}qquad g(x) = ${color(CG, QT)}`], text: `f=${P}, g=${Q}` });
 
@@ -256,11 +308,11 @@ export async function deLin(v) {
 
     steps.push({
       title: 'The left side is a product rule',
-      link: "Look at the left side: it has the shape of the product rule (uv)' = u v' + u' v.",
-      note: "The coefficient of y is exactly u'. That is what the choice of I(x) guarantees.",
+      link: `Look at the left side: it has the shape of the product rule (${ru}${rw})' = ${ru} ${rw}' + ${ru}' ${rw}.`,
+      note: `The coefficient of y is exactly ${ru}'. That is what the choice of I(x) guarantees.`,
       blocks: [
-        `(uv)' = u${BS},v' + u'${BS},v`,
-        `u = ${Imu},${BS}quad v = y ${BS}qquad ${BS}Rightarrow ${BS}qquad u' = ${dmuT},${BS}quad v' = ${BS}frac{dy}{dx}`,
+        `(${ru}${rw})' = ${ru}${BS},${rw}' + ${ru}'${BS},${rw}`,
+        `${ru} = ${Imu},${BS}quad ${rw} = y ${BS}qquad ${BS}Rightarrow ${BS}qquad ${ru}' = ${dmuT},${BS}quad ${rw}' = ${BS}frac{dy}{dx}`,
         `${BS}frac{d}{dx}${BS}left(${Imu}${BS},y${BS}right) = ${Imu}${BS}frac{dy}{dx} + ${wrap(dmuT)}${BS},y`,
         text('This is exactly the left side above, so the equation says:'),
         `${BS}frac{d}{dx}${BS}left(${Imu}${BS},y${BS}right) = ${muQT}`,
@@ -281,13 +333,14 @@ export async function deLin(v) {
     });
 
     const Y = await norm(`simplify(((${I})+C)/(${mu}))`);
+    const generalT = await linearTex(I, mu);
     steps.push({
       title: 'Divide by I(x) to get y',
       link: 'Divide both sides by I(x) so that y is on its own.',
-      blocks: [`y = ${BS}frac{${IT} + C}{${wrap(muT)}}`, `y = ${hasPt ? '' : color(GREEN, '')}${await T(Y)}`],
+      blocks: [`y = ${BS}frac{${IT} + C}{${wrap(muT)}}`, `y = ${generalT}`],
       text: `y = ${Y}`,
     });
-    let F = Y;
+    let F = Y, answerT = generalT;
     if (hasPt) {
       const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
       const cs = listItems((await giac(`solve(subst(${Y},x=${x0})=${y0},C)`)).trim()).map((q) => q.replace(/^C=/, '')).filter((q) => q && !bad(q));
@@ -295,14 +348,19 @@ export async function deLin(v) {
       const C0 = await norm(cs[0]);
       steps.push({ title: `Use the condition  y = ${await T(y0)}  when x = ${await T(x0)}`, link: 'A given point picks one curve out of the family: put the point in to find C.', blocks: [`${await T(y0)} = ${await T(await norm(`subst(${Y},x=${x0})`))}`, `C = ${color(CC, await T(C0))}`], text: `C=${C0}` });
       F = await norm(`simplify(subst(${Y},C=${C0}))`);
-      steps.push({ title: 'The particular solution', link: 'Put the value of C back into the general solution.', blocks: [`y = ${color(GREEN, await T(F))}`], text: `y = ${F}` });
+      answerT = await linearTex(I, mu, C0);
+      steps.push({ title: 'The particular solution', link: 'Put the value of C back into the general solution.', blocks: [`y = ${color(GREEN, answerT)}`], text: `y = ${F}` });
+      const sketch = solutionSketch(F, await numOf(x0), await numOf(y0));
+      if (sketch) { sketch.blocks = [`y = ${answerT}`]; steps.push(sketch); }
     } else {
-      steps[steps.length - 1].blocks[1] = `y = ${color(GREEN, await T(Y))}`;
+      steps[steps.length - 1].blocks[1] = `y = ${color(GREEN, generalT)}`;
       steps[steps.length - 1].title = 'Divide by I(x): the general solution';
     }
     const ok = await holds(`diff(${F},x)+(${P})*(${F})-(${Q})`);
     steps.push({ title: 'Check in the differential equation', link: 'Finally, test the answer: put y and dy/dx into the left side; it must give g(x).', blocks: [`${BS}frac{dy}{dx} = ${await T(await norm(`diff(${F},x)`))}`, okLine(ok, "dy/dx + f(x) y equals g(x) ")], text: ok ? 'check ok' : 'check failed' });
     steps.answer = F;
+    steps.answerT = answerT;
+    steps.withC = (C0) => linearTex(I, mu, C0);
     return steps;
   });
 }
@@ -313,6 +371,14 @@ const rv = (s) => (typeof s === 'string' ? s.replace(/(?<![A-Za-z\\])dy(?![A-Za-
 const toV = (st) => ({ ...st, title: rv(st.title), link: rv(st.link), note: rv(st.note), goal: rv(st.goal), blocks: (st.blocks || []).map(rv) });
 
 export async function deSub(v) {
+  const steps = await substitute(v);
+  const name = v.name || 'v';
+  if (name === 'v') return steps;
+  const re = (s) => (typeof s === 'string' ? s.replace(/(?<![A-Za-z\\])(d?)v(?![A-Za-z])/g, `$1${name}`) : s);
+  return steps.map((st) => ({ ...st, title: re(st.title), link: re(st.link), note: re(st.note), goal: re(st.goal), text: re(st.text), blocks: (st.blocks || []).map(re) }));
+}
+
+async function substitute(v) {
   return inRadians(async () => {
     const F = await norm(E(v.rhs)), S = await norm(E(v.sub));
     if (!hasV(S, 'y')) throw new Error('The substitution must contain y, for example y/x or x + y.');
@@ -330,10 +396,27 @@ export async function deSub(v) {
     const steps = [];
 
     steps.push({ title: 'The equation and the substitution', goal: `${BS}frac{dy}{dx} = ${FT}`, note: 'The substitution turns the equation into one we can already solve: separable or linear.', blocks: [`${BS}frac{dy}{dx} = ${FT}`, `v = ${ST}`], text: `dy/dx = ${F}, v = ${S}` });
+    const Sx = await norm(`diff(${S},x)`), Sy = await norm(`diff(${S},y)`);
+    const dvdx = `${BS}frac{dv}{dx}`;
+    const throughS = hasV(Sy, 'y');            // 1/y^2, y^3, ln y, x y^2: differentiate the substitution, as in class
+    if (throughS) {
+      const coefY = Sy === '1' ? '' : `${wrap(await T(Sy))}${BS},`;
+      const front = isZ(Sx) ? '' : `${await T(Sx)} + `;
+      steps.push({
+        title: 'Differentiate the substitution', link: 'The equation contains dy/dx, so differentiate v with respect to x. Remember that y is a function of x.',
+        note: 'Use the chain rule (and the product rule where x and y are multiplied).',
+        blocks: [`v = ${ST}`, `${dvdx} = ${front}${coefY}${BS}frac{dy}{dx}`], text: `dv/dx = ${Sx} + (${Sy}) dy/dx`,
+      });
+      const mid = await norm(`simplify((${Sx})+(${Sy})*(${F}))`);
+      steps.push({
+        title: 'Put dy/dx from the equation into it', link: 'Replace dy/dx by the right-hand side of the equation, simplify, then write every y in terms of v.',
+        note: 'Only x and v should be left. If a y were still there, the substitution would not have helped.',
+        blocks: [`${dvdx} = ${front}${coefY}${BS}left(${FT}${BS}right)`, ...(mid === G ? [] : [`${dvdx} = ${await T(mid)}`]), `${dvdx} = ${color(GREEN, GT)}`], text: `dv/dx = ${G}`,
+      });
+    } else {
     steps.push({ title: 'Write y in terms of v', link: 'Every y in the equation has to be replaced, so first make y the subject of the substitution.', blocks: [`v = ${ST}${BS}quad ${BS}Rightarrow ${BS}quad y = ${YT}`], text: `y = ${Y}` });
 
     const YvT = await T(Yv), YxT = await T(Yx);
-    const dvdx = `${BS}frac{dv}{dx}`;
     const coef = Yv === '1' ? '' : Yv === '-1' ? '-' : `${wrap(YvT)}${BS},`;
     const dydx = `${isZ(Yx) ? '' : `${YxT} + `}${coef}${dvdx}`;
     steps.push({
@@ -357,12 +440,14 @@ export async function deSub(v) {
       blocks: rows, text: `dv/dx = ${G}`,
     });
 
+    }
+
     const Gy = await norm(`subst(${G},v=y)`);
     let inner = null, kind = '';
     if (await splitSep(Gy)) { inner = await deSep({ rhs: Gy, x0: '', y0: '' }); kind = 'separable'; }
     else {
       const a = await norm(`diff(${Gy},y)`), b = await norm(`subst(${Gy},y=0)`);
-      if (!bad(a) && !hasV(a, 'y') && isZ(await norm(`simplify((${Gy})-((${a})*y+(${b})))`))) { inner = await deLin({ p: `-(${a})`, q: b, x0: '', y0: '' }); kind = 'linear'; }
+      if (!bad(a) && !hasV(a, 'y') && isZ(await norm(`simplify((${Gy})-((${a})*y+(${b})))`))) { inner = await deLin({ p: `-(${a})`, q: b, x0: '', y0: '', pr: ['p', 'q'] }); kind = 'linear'; }
     }
     if (!inner) throw new Error('After the substitution the equation in v is neither separable nor first-order linear, so these wizards cannot finish it.');
     // the working for v: the general solution only (the point is used at the end, in x and y), without its own check
@@ -377,31 +462,63 @@ export async function deSub(v) {
       return steps;
     }
     const V = inner.answer;                                   // v as a function of x (and a constant A or C)
-    const VT = await T(V);
-    const sols = listItems((await giac(`solve((${S})=(${V}),y)`)).trim()).map((q) => q.replace(/^y=/, '')).filter((q) => q && !bad(q));
-    if (!sols.length) {
+    const VT = inner.answerT || (await T(V));
+    const solveY = async (rhs) => listItems((await giac(`solve((${S})=(${rhs}),y)`)).trim()).map((q) => q.replace(/^y=/, '')).filter((q) => q && !bad(q));
+    const is = async (form) => isZ(await norm(`simplify((${S})-(${form}))`));
+    /** the answer in y: the substitution relation, then y (or y^2) as the subject */
+    const inY = async (rhsT, ys) => {
+      const rel = `${ST} = ${rhsT}`;
+      if (!throughS) return ys.length ? [rel, `y = ${color(GREEN, await T(await norm(ys)))}`] : [color(GREEN, rel)];
+      const made = (await is('1/y')) ? `y = ${BS}frac{1}{${rhsT}}`
+        : (await is('1/y^2')) ? `y^{2} = ${BS}frac{1}{${rhsT}}`
+        : (await is('y^2')) ? `y = ${BS}pm${BS}sqrt{${rhsT}}`
+        : (await is('y^3')) ? `y = ${BS}sqrt[3]{${rhsT}}`
+        : (await is('x*y^2')) ? `y^{2} = ${BS}frac{${rhsT}}{x}`
+        : (await is('ln(y)')) ? `y = e^{${rhsT}}`
+        : (await is('sin(y)')) ? `y = ${BS}sin^{-1}${BS}left(${rhsT}${BS}right)` : '';
+      return made ? [rel, color(GREEN, made)] : [color(GREEN, rel)];
+    };
+    const sols = await solveY(V);
+    if (!sols.length && !throughS) {
       steps.push({ title: 'Put y back', link: 'Replace v by the substitution.', blocks: [color(GREEN, `${ST} = ${VT}`)], text: `${S} = ${V}` });
       return steps;
     }
-    const Yf = await norm(sols[0]);
+    let Yend = sols.length ? await norm(sols[0]) : '';
     steps.push({
-      title: 'Put y back: the general solution', link: `The working is in v, but the question is in y: replace v by ${plainText(S)} and make y the subject.`,
-      blocks: [`${ST} = ${VT}`, `y = ${color(GREEN, await T(Yf))}`], text: `y = ${Yf}`,
+      title: 'Put y back: the general solution', link: `The working is in v, but the question is in y: replace v by ${plainText(S)}.`,
+      blocks: await inY(VT, Yend), text: Yend ? `y = ${Yend}` : `${S} = ${V}`,
     });
-    let Yend = Yf;
     if (hasPt) {
       const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
-      const cn = /(^|[^A-Za-z])A([^A-Za-z]|$)/.test(V) ? 'A' : 'C';
-      const cs = listItems((await giac(`solve(subst(${Yf},x=${x0})=${y0},${cn})`)).trim()).map((q) => q.replace(new RegExp(`^${cn}=`), '')).filter((q) => q && !bad(q));
-      if (!cs.length) throw new Error('The condition does not fix the constant (check the point).');
-      const C0 = await norm(cs[0]);
+      const S0 = await norm(`subst(${S},[x,y]=[${x0},${y0}])`);
+      let C0 = '', Vc = '', cn = 'C';
+      for (const cand of inner.branches || [V]) {
+        const name = /(^|[^A-Za-z])A([^A-Za-z]|$)/.test(cand) ? 'A' : 'C';
+        const cs = listItems((await giac(`solve(subst(${cand},x=${x0})=${S0},${name})`)).trim()).map((q) => q.replace(new RegExp(`^${name}=`), '')).filter((q) => q && !bad(q));
+        if (cs.length) { C0 = await norm(cs[0]); Vc = cand; cn = name; break; }
+      }
+      if (!Vc) throw new Error('The condition does not fix the constant (check the point).');
       steps.push({
-        title: `Use the condition  y = ${await T(y0)}  when x = ${await T(x0)}`, link: 'The question gives a point: put it into the general solution to find the constant.',
-        blocks: [`${await T(y0)} = ${await T(await norm(`subst(${Yf},x=${x0})`))}`, `${cn} = ${color(CC, await T(C0))}`], text: `${cn}=${C0}`,
+        title: `Use the condition  y = ${await T(y0)}  when x = ${await T(x0)}`, link: 'The question gives a point: find v there, then put it into the general solution to find the constant.',
+        blocks: [`v = ${await T(S0)}${BS}quad${text('when ')}x = ${await T(x0)}`, `${await T(S0)} = ${await T(await norm(`subst(${Vc},x=${x0})`))}`, `${cn} = ${color(CC, await T(C0))}`], text: `${cn}=${C0}`,
       });
-      Yend = await norm(`simplify(subst(${Yf},${cn}=${C0}))`);
-      steps.push({ title: 'The particular solution', link: 'Put the value of the constant back into the general solution.', blocks: [`y = ${color(GREEN, await T(Yend))}`], text: `y = ${Yend}` });
+      const Vp = await norm(`simplify(subst(${Vc},${cn}=${C0}))`);
+      const VpT = inner.withC ? await inner.withC(C0) : await T(Vp);
+      const ys = [];
+      for (const q of await solveY(Vp)) ys.push(await norm(q));
+      const at = await numOf(y0);
+      let pick = '';
+      for (const q of ys) if (Math.abs((await numOf(`subst(${q},x=${x0})`)) - at) < 1e-6) { pick = q; break; }
+      Yend = pick;
+      const blocks = await inY(VpT, pick);
+      const root = (await is('1/y^2')) ? `${BS}frac{1}{${BS}sqrt{${VpT}}}` : (await is('y^2')) ? `${BS}sqrt{${VpT}}` : (await is('x*y^2')) ? `${BS}sqrt{${BS}frac{${VpT}}{x}}` : '';
+      if (throughS && pick && root) {
+        if ((await is('y^2'))) blocks.pop();          // the ± line is replaced by the chosen root
+        blocks.push(`${text(at < 0 ? 'y is negative at the point, so take the negative root: ' : 'y is positive at the point, so take the positive root: ')}`, `y = ${color(GREEN, `${at < 0 ? '-' : ''}${root}`)}`);
+      }
+      steps.push({ title: 'The particular solution', link: 'Put the value of the constant back into the general solution.', blocks, text: pick ? `y = ${pick}` : `${S} = ${Vp}` });
     }
+    if (!Yend) return steps;
     const ok = await holds(`diff(${Yend},x)-subst(${F},y=${Yend})`);
     steps.push({ title: 'Check in the original equation', link: 'Finally, test the answer in the equation we started with.', blocks: [`${BS}frac{dy}{dx} = ${await T(await norm(`diff(${Yend},x)`))}`, okLine(ok, 'Both sides of the original equation are equal ')], text: ok ? 'check ok' : 'check failed' });
     return steps;

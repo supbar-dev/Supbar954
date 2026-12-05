@@ -1203,7 +1203,7 @@ export const SPECS = {
   desub: {
     title: 'Differential equation  (by a substitution)',
     intro: 'Rewrites dy/dx = F(x, y) with a given substitution such as v = y/x or v = x + y, solves the new equation in v (separable or linear), then puts y back.',
-    fields: [expr('rhs', 'dy/dx =', '(x+y)/x', 'the right-hand side, in x and y'), expr('sub', 'Substitution  v =', 'y/x', 'a function of x and y, for example y/x, x + y, 1/y or y²'), opt(expr('x0', 'x of a condition (optional)', '1')), opt(expr('y0', 'y of the condition (optional)', '2'))],
+    fields: [expr('rhs', 'dy/dx =', '(x+y)/x', 'the right-hand side, in x and y'), expr('sub', 'Substitution: the new variable =', 'y/x', 'a function of x and y, for example y/x, x + y, 1/y², ln y or x y²'), sel('name', 'Letter for the new variable', [['v', 'v'], ['u', 'u'], ['z', 'z'], ['w', 'w']], 'v'), opt(expr('x0', 'x of a condition (optional)', '1')), opt(expr('y0', 'y of the condition (optional)', '2'))],
     examples: [
       { rhs: '(x+y)/x', sub: 'y/x', x0: '1', y0: '2' }, { rhs: '(x+y)^2', sub: 'x+y', x0: '0', y0: '0' }, { rhs: 'x*y^2-y', sub: '1/y', x0: '', y0: '' },
       { rhs: '(x^2+y^2)/(x*y)', sub: 'y/x', x0: '', y0: '' }, { rhs: '(y^2-2*x*y)/(x^2)', sub: 'y/x', x0: '', y0: '' }, { rhs: '(x+y+1)^2', sub: 'x+y+1', x0: '0', y0: '0' },

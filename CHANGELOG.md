@@ -8,6 +8,14 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (differential equations)
+- Substitutions such as 1/y^2, y^3, ln y, x y^2 or sin y are worked by differentiating the substitution, and you can call the new variable v, u, z or w.
+- Linear equations with a starting condition end with a sketch of the particular solution.
+
+### Fixed
+- ln y equations gave a wrong answer; a condition with two square-root branches was refused.
+- Linear answers are written term by term instead of as one large fraction.
+
 ### Changed
 - Examples now use our own numbers throughout chapters 7 to 12.
 
