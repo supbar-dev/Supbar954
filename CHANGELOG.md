@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-05
+
 ### Fixed
 - Present mode: the Done button now leaves Present mode.
 
