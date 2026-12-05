@@ -4,12 +4,11 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 
 ## HANDOVER: start here (2026-12-05: Topic 2 against the class work)
 
-**Done.** Topic 2 examples replaced to match the syllabus and classroom question types (966d69f). Five question types added: `seqsum`, `seqshow`, `binomfind` (in `wiz/sequences.js`), "Hence" in `binomialint`, root estimate (box `est`) in `autoseries`. Last runs: `/wizards.html` 491 ok, 0 failed; `/tests.html` all passed; all examples 1001 run, the 2 cube-root failures then fixed and rerun. Committed locally, **not pushed**.
+**Done.** Topic 2 examples replaced to match the syllabus and classroom question types (966d69f). Five question types added: `seqsum`, `seqshow`, `binomfind` (in `wiz/sequences.js`), "Hence" in `binomialint`, root estimate (box `est`) in the quotient series. Last runs: `/wizards.html` 491 ok, 0 failed; `/tests.html` all passed; all examples 1001 run, the 2 cube-root failures then fixed and rerun. Committed locally, **not pushed**.
 
 **Open (waiting for the user).**
-- No AP/GP word question was found in the notes or papers: ask for samples.
-- The limit-of-a-sequence tasks remain in `seqexp` / `seqrec` although plan 2.1 does not list them (no examples use them).
-- `autoseries` still offers the integral and limit boxes (Term 2 work) and its first two steps are worded for Maclaurin series.
+- Decided 2026-12-05: no limits of sequences (removed); no Maclaurin or integrals in Term 1. The Term 1 quotient series is `binomquot`; Term 2 keeps `autoseries` (same working in wiz/autoseries.js, flag `binomial`). Check where a wizard id is used in menutree.js before changing it: one id can serve two terms. `/wizards.html` 489 ok.
+- The user will send more information on how AP and GP are asked.
 - The six example boxes the runner reports as read differently (partial #4/#10, limit #6, deadvice #2-4) are in other topics, not investigated here.
 
 ## Earlier handover (2026-12-04, late: equations by type and sequences)

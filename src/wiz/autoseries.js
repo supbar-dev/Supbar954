@@ -190,12 +190,20 @@ export async function autoSeries(v) {
     };
 
     const result = await ser(ast);
+    if (v.binomial && used.some((u) => u.key !== 'bin')) throw new Error('This wizard uses the binomial series only. Type powers and quotients, for example (1+2x)^(1/2)*(1-x)^(-1).');
     const fT = cdotOff(await texOf(rawF));
     const steps = [];
 
     // 1. what is being expanded, and which standard series it is made of
     const uniq = [];
     for (const u of used) if (!uniq.includes(u.key)) uniq.push(u.key);
+    if (v.binomial) {
+      steps.push({
+        title: 'The binomial series', goal: `f(x) = ${fT}`,
+        note: 'Expand each bracket separately, then multiply.',
+        blocks: [`f(x) = ${fT}`, ...(uniq.length ? [STD.bin.tex] : []), text(`Expand up to the term in x${sup(N)}.`)], text: 'binomial series',
+      });
+    } else {
     steps.push({
       title: 'Which standard series?', goal: `f(x) = ${fT}`,
       note: 'Almost every function in this topic is built from the five standard series. Spot them, then replace u by the expression in x.',
@@ -206,6 +214,7 @@ export async function autoSeries(v) {
       note: 'Where u = x³ (for example), a few terms of the standard series already reach x⁹: write out only the terms you need.',
       blocks: [`${text(`keep every term up to x${sup(N)}`)}`], text: `up to x^${N}`,
     });
+    }
 
     // put u into the standard series: first with the brackets, then with each power of u worked out
     const substWork = async (ev, uT, lhs = ev.lhsT) => {
@@ -361,7 +370,7 @@ export async function autoSeries(v) {
     }
     if (lim.length) {
       steps.push({
-        title: 'Where is the series valid?', link: 'A standard series for ln(1 + u) or (1 + u)ⁿ works only for |u| < 1.',
+        title: 'Where is the series valid?', link: v.binomial ? 'The binomial series (1 + u)ⁿ is valid only for |u| < 1.' : 'A standard series for ln(1 + u) or (1 + u)ⁿ works only for |u| < 1.',
         note: used.some((u) => ['exp', 'sin', 'cos'].includes(u.key)) ? 'e^u, sin u and cos u work for every u.' : undefined, blocks: lim, text: 'validity',
       });
     }
@@ -448,13 +457,13 @@ const fmt = (n, d) => (Number.isFinite(n) ? String(Math.round(n * 10 ** d) / 10 
 const plainTxt = (t) => String(t).replace(/\^\{(\d)\}/g, (m, d) => SUP[d]).replace(/\^(\d)/g, (m, d) => SUP[d]).replace(/\\left|\\right/g, '').replace(/\\cdot/g, '').replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '$1/$2').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)').replace(/\^\{([^{}]*)\}/g, '^$1').replace(/[{}\\]/g, '');
 
 export const AUTOSERIES_SPEC = {
-  title: 'Series of a quotient or product  (binomial)',
-  intro: 'Type the function as it is written. The wizard expands each bracket with the binomial series, multiplies them, states where the expansion is valid, and can then use it to estimate a number.',
+  title: 'Series from the standard series  (type the function)',
+  intro: 'Type the function as it is written. The wizard finds the standard series it is made of (e^u, sin u, cos u, ln(1 + u), (1 + u)ⁿ), puts the expressions in, expands each part only as far as needed, multiplies, and can then use the series for a value, an integral or a limit.',
   fields: [
-    expr('f', 'f(x) =', '(1+2x)^(1/2)*(1-x)^(-1/2)', 'write a quotient as a product: the bottom has a negative power'),
+    expr('f', 'f(x) =', 'sin(x^3)/(1 + x^3)', 'e.g. e^x sin x,  ln((1 + x)/(1 - x)),  sin(2x)cos(2x),  sqrt(1 + 2x)'),
     sel('n', 'Expand up to the term in x^', Array.from({ length: 12 }, (_, i) => [String(i + 1), `x^${i + 1}`]), '5'),
     sel('use', 'Then use the series to', [['none', 'nothing more'], ['value', 'estimate a value  f(c)'], ['integral', 'estimate an integral'], ['limit', 'find a limit  f(x) / x^k as x → 0']], 'none'),
-    opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('est', 'Number to estimate, e.g. sqrt(7)', 'sqrt(7)')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), opt(expr('k', 'k  (limit of f(x) / x^k)', '1')),
+    opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), opt(expr('k', 'k  (limit of f(x) / x^k)', '1')),
   ],
   examples: [
     { f: 'sin(x^3)/(1+x^3)', n: '9', use: 'integral', c: '', a: '0', b: '0.4', k: '' },
@@ -469,6 +478,19 @@ export const AUTOSERIES_SPEC = {
   ],
   build: autoSeries,
 };
+// Term 1: the same working with the binomial series only (no other standard series, integrals or limits)
+export const BINOMQUOT_SPEC = {
+  title: 'Series of a quotient or product  (binomial)',
+  intro: 'Type the function as it is written. The wizard expands each bracket with the binomial series, multiplies them, states where the expansion is valid, and can then use it to estimate a number.',
+  fields: [
+    expr('f', 'f(x) =', '(1+2x)^(1/2)*(1-x)^(-1/2)', 'write a quotient as a product: the bottom has a negative power'),
+    sel('n', 'Expand up to the term in x^', Array.from({ length: 6 }, (_, i) => [String(i + 1), `x^${i + 1}`]), '3'),
+    sel('use', 'Then use the series to', [['none', 'nothing more'], ['value', 'estimate a number']], 'none'),
+    opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('est', 'Number to estimate, e.g. sqrt(7)', 'sqrt(7)')),
+  ],
+  examples: [{ f: '(1+2*x)^(1/2)*(1-x)^(-1/2)', n: '2', use: 'none', c: '', est: '' }],
+  build: (v) => autoSeries({ ...v, binomial: true }),
+};
 export const AUTOSERIES_TESTS = [
   ['autoseries', { f: 'sin(x)^2', n: '5', use: 'none' }], ['autoseries', { f: '(exp(x)-1)^3', n: '5', use: 'none' }], ['autoseries', { f: 'exp(x)/(2-x)', n: '4', use: 'none' }], ['autoseries', { f: 'sqrt(4+x)', n: '3', use: 'none' }], ['autoseries', { f: '1/(2+3*x)', n: '3', use: 'none' }],
   ['autoseries', { f: 'sin(x^3)/(1+x^3)', n: '9', use: 'integral', a: '0', b: '0.4' }], ['autoseries', { f: 'ln((1+x)/(1-x))', n: '5', use: 'value', c: '1/10' }],
@@ -477,5 +499,7 @@ export const AUTOSERIES_TESTS = [
   ['autoseries', { f: 'exp(x)/(1+x)', n: '4', use: 'none' }], ['autoseries', { f: 'ln(1+x+x^2)', n: '5', use: 'none' }], ['autoseries', { f: 'cos(x)/(1-x)', n: '5', use: 'none' }],
 ];
 void lines;
-export const SPECS = { autoseries: AUTOSERIES_SPEC };
-export const TESTS = AUTOSERIES_TESTS;
+export const SPECS = { autoseries: AUTOSERIES_SPEC, binomquot: BINOMQUOT_SPEC };
+export const TESTS = [...AUTOSERIES_TESTS,
+  ['binomquot', { f: '(1+2*x)^(1/2)*(1-x)^(-1/2)', n: '2', use: 'value', c: '1/10', est: 'sqrt(3)' }], ['binomquot', { f: '3/((1-x)*(2+x))', n: '3', use: 'none' }],
+];

@@ -29,10 +29,12 @@ first release that is hosted for users (login, feedback link, privacy notice).
 - Arithmetic and geometric progressions write terms as uₙ, like the sequence wizards. Sums stay Sₙ.
 
 ### Added (sequences)
-- Explicit formula, Recursive formula, and Explicit-from-recursive (find the constants, prove by induction) wizards, each answering the question asked: terms, uₙ₊₁, or the limit.
+- Explicit formula, Recursive formula, and Explicit-from-recursive (find the constants, prove by induction) wizards, each answering the question asked: terms or uₙ₊₁.
 
 ### Removed
 - Sigma notation wizard.
+- Limits of sequences (not in the syllabus).
+- Term 1 quotient series: integrals, limits and the other standard series. It is now its own binomial-only wizard; Term 2 keeps the standard-series wizard.
 
 ### Changed (modulus)
 - "Split into two cases" works out each condition line by line before giving the range of x.

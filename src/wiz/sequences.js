@@ -1,5 +1,5 @@
-// Topic 2.1 Sequences: use an explicit formula and a recursive formula; find the limit of a convergent sequence.
-// Each wizard answers the question asked: terms, u_(n+1), a limit, or showing that a formula fits a recursive rule.
+// Topic 2.1 Sequences: use an explicit formula and a recursive formula (limits of sequences are not in the syllabus).
+// Each wizard answers the question asked: terms, u_(n+1), or showing that a formula fits a recursive rule.
 import { BS, GREEN, color, text, E, giac, norm, texOf, numOf, expr, opt, sel, lines, joinTerms, wrap, isZ, inRadians, sf4, approx4, splitTop } from './common.js';
 import { giacToLatex, parseGiac, printGiac } from '../giactex.js';
 
@@ -47,99 +47,6 @@ function geometricBases(node, out = []) {
   return out;
 }
 
-/** coefficients of a polynomial in n, highest power first; null when it is not one */
-async function polynomial(p) {
-  const deg = Number(await giac(`degree(${p},n)`));
-  if (!Number.isInteger(deg) || deg > 8) return null;
-  const co = [];
-  for (let k = deg; k >= 0; k--) co.push(await norm(`coeff(${p},n,${k})`));
-  if (co.some((c) => uses(c, 'n'))) return null;
-  const check = await norm(`normal((${p})-(${co.map((c, i) => `(${c})*n^${deg - i}`).join('+')}))`);
-  return check === '0' ? co : null;
-}
-
-/** one side after dividing by n^m:  3 + 1/n^2 */
-async function divided(co, m) {
-  const parts = [];
-  for (let i = 0; i < co.length; i++) {
-    const c = co[i], p = co.length - 1 - i - m;
-    if (isZ(c)) continue;
-    const ct = await texOf(c);
-    const n = (k) => (k === 1 ? 'n' : `n^{${k}}`);
-    if (p === 0) parts.push(ct);
-    else if (p > 0) parts.push(`${c === '1' ? '' : c === '-1' ? '-' : ct}${n(p)}`);
-    else parts.push(`${c.startsWith('-') ? '-' : ''}${BS}frac{${ct.replace(/^-/, '')}}{${n(-p)}}`);
-  }
-  return joinTerms(parts) || '0';
-}
-
-async function limitSteps(f, fT, steps) {
-  const bases = geometricBases(parseGiac(f));
-  const oscillates = (await Promise.all(bases.map(numOf))).some((b) => b < 0);
-  const lim = async () => norm(`limit(${f},n,+infinity)`);
-  const conclude = async (L) => {
-    if (/infinity/.test(L)) {
-      const down = L.startsWith('-');
-      steps.push({ title: 'The sequence diverges', blocks: [`u_n ${ARROW} ${color(GREEN, `${down ? '-' : ''}${INF}`)} ${BS}quad ${text('as')} ${BS}quad n ${ARROW} ${INF}`], text: 'divergent' });
-    } else {
-      steps.push({ title: 'The sequence converges', blocks: [`${BS}lim_{n ${ARROW} ${INF}} u_n = ${color(GREEN, await texOf(L))}${await approx4(L)}`], text: `limit=${L}` });
-    }
-  };
-
-  if (oscillates) {
-    const bs = await Promise.all(bases.map(numOf));
-    if (bs.every((b) => Math.abs(b) < 1)) {
-      steps.push({ title: 'What happens to the powers', note: 'The sign alternates but the size gets smaller.', blocks: await Promise.all(bases.map(async (b) => `${BS}left(${await baseTex(b)}${BS}right)^{n} ${ARROW} 0`)), text: 'r^n tends to 0' });
-      const L = await lim();
-      if (!/infinity|undef|limit|\.\./.test(L)) { await conclude(L); return; }
-    }
-    const even = await norm(`limit(${put(f, 'n', '2*n')},n,+infinity)`), odd = await norm(`limit(${put(f, 'n', '2*n+1')},n,+infinity)`);
-    const [e, o] = await Promise.all([even, odd].map(async (x) => (/infinity|undef/.test(x) ? INF : texOf(x))));
-    if (even === odd && !/infinity|undef|\[|\.\./.test(even)) { await conclude(even); return; }
-    steps.push({ title: 'The sequence diverges', note: 'The even terms and the odd terms do not approach the same number.', blocks: [`${text('even n: ')} u_n ${ARROW} ${e}`, `${text('odd n: ')} u_n ${ARROW} ${o}`, text('No single limit: the sequence is divergent.')], text: 'divergent' });
-    return;
-  }
-
-  if (bases.length) {
-    const bs = await Promise.all(bases.map(numOf));
-    if (bs.every((b) => b > 0 && b < 1)) {
-      steps.push({ title: 'What happens to the powers', note: 'If |r| < 1 then rⁿ → 0 as n → ∞.', blocks: await Promise.all([...new Set(bases)].map(async (b) => `${BS}left(${await baseTex(b)}${BS}right)^{n} ${ARROW} 0`)), text: 'r^n tends to 0' });
-    } else if (bs.some((b) => b > 1)) {
-      steps.push({ title: 'What happens to the powers', note: 'If r > 1 then rⁿ grows without bound. In a fraction, divide top and bottom by the largest power first.', blocks: await Promise.all([...new Set(bases)].map(async (b, i) => `${BS}left(${await baseTex(b)}${BS}right)^{n} ${ARROW} ${bs[i] > 1 ? INF : '0'}`)), text: 'powers' });
-    }
-    await conclude(await lim());
-    return;
-  }
-
-  const g = await norm(`normal(${f})`);
-  const [num, den] = [await norm(`numer(${g})`), await norm(`denom(${g})`)];
-  const [p, q] = [await polynomial(num), await polynomial(den)];
-  if (p && q) {
-    const dp = p.length - 1, dq = q.length - 1;
-    if (dq === 0) {
-      if (dp === 0) { await conclude(g); return; }
-      steps.push({ title: 'The terms grow without bound', note: 'The formula is a polynomial in n.', blocks: [`u_n = ${await texOf(g)}`], text: 'polynomial' });
-      await conclude((await numOf(`(${p[0]})/(${q[0]})`)) > 0 ? '+infinity' : '-infinity');
-      return;
-    }
-    const m = dq;
-    steps.push({
-      title: `Divide the top and the bottom by ${m === 1 ? 'n' : m === 2 ? 'n²' : m === 3 ? 'n³' : `n to the power ${m}`}`, note: 'Use the highest power of n in the denominator.',
-      blocks: [`u_n = ${BS}frac{${await divided(p, m)}}{${await divided(q, m)}}`], text: 'divided by the highest power',
-    });
-    steps.push({ title: 'Let n → ∞', blocks: [`${BS}frac{1}{n} ${ARROW} 0 ${BS}quad ${text('as')} ${BS}quad n ${ARROW} ${INF}`], text: '1/n tends to 0' });
-    await conclude(dp > dq ? ((await numOf(`(${p[0]})/(${q[0]})`)) > 0 ? '+infinity' : '-infinity') : dp === dq ? await norm(`(${p[0]})/(${q[0]})`) : '0');
-    return;
-  }
-  const L = await lim();
-  if (/limit|undef|\.\./.test(L)) {
-    steps.push({ title: 'No single limit', blocks: [text('The terms do not approach one number, so the sequence is divergent.')], text: 'divergent' });
-    return;
-  }
-  steps.push({ title: 'Let n → ∞', blocks: [`${BS}lim_{n ${ARROW} ${INF}} ${BS}left(${fT}${BS}right)`], text: 'limit' });
-  await conclude(L);
-}
-
 async function explicit(v) {
   const f = E(v.f).replace(/\s/g, '').replace(/^u(_?\{?\(?n\)?\}?)?=/, '');
   if (!f) throw new Error('Type the formula for u_n, for example (2n+1)/(n+3).');
@@ -157,15 +64,11 @@ async function explicit(v) {
     }
     return steps;
   }
-  if (task === 'next') {
-    const next = put(f, 'n', 'n+1');
-    const simple = await norm(next);
-    steps.push({ title: 'Replace every n by n + 1', note: 'Put brackets round n + 1.', blocks: [`u_{n+1} = ${giacToLatex(next)}`, `u_{n+1} = ${color(GREEN, await texOf(simple))}`], text: `u_(n+1)=${simple}` });
-    const diff = await norm(`simplify((${next})-(${f}))`);
-    steps.push({ title: 'The difference between consecutive terms', blocks: [`u_{n+1} - u_n = ${BS}left(${await texOf(simple)}${BS}right) - ${BS}left(${fT}${BS}right)`, `u_{n+1} - u_n = ${color(GREEN, await texOf(diff))}`], text: `difference=${diff}` });
-    return steps;
-  }
-  await limitSteps(f, fT, steps);
+  const next = put(f, 'n', 'n+1');
+  const simple = await norm(next);
+  steps.push({ title: 'Replace every n by n + 1', note: 'Put brackets round n + 1.', blocks: [`u_{n+1} = ${giacToLatex(next)}`, `u_{n+1} = ${color(GREEN, await texOf(simple))}`], text: `u_(n+1)=${simple}` });
+  const diff = await norm(`simplify((${next})-(${f}))`);
+  steps.push({ title: 'The difference between consecutive terms', blocks: [`u_{n+1} - u_n = ${BS}left(${await texOf(simple)}${BS}right) - ${BS}left(${fT}${BS}right)`, `u_{n+1} - u_n = ${color(GREEN, await texOf(diff))}`], text: `difference=${diff}` });
   return steps;
 }
 
@@ -186,8 +89,7 @@ async function recursive(v) {
   const f = readRule(v);
   const second = uses(f, 'v');
   if (!second && !uses(f, 'u') && !uses(f, 'n')) throw new Error('The rule should use u (the term before).');
-  const task = v.task || 'terms';
-  const count = task === 'limit' ? 10 : wholeNumber(v.k, 'The number of terms', 3, 12, 5);
+  const count = wholeNumber(v.k, 'The number of terms', 3, 12, 5);
   const terms = [await given(v.u1, 'u1')];
   if (second) terms.push(await given(v.u2, 'u2 (the rule uses v, so two starting terms are needed)'));
   const parts = second ? [['u', 'UONE', 'u_{n+1}'], ['v', 'UZERO', 'u_{n}']] : [['u', 'UONE', 'u_{n}']];
@@ -207,21 +109,14 @@ async function recursive(v) {
     const t = await term(rounded ? String(await numOf(exact)) : await norm(exact), rounded);
     const symbols = withSub(uses(f, 'n') ? put(f, 'n', String(n)) : f, second
       ? [['u', 'UONE', `u_{${k}}`], ['v', 'UZERO', `u_{${k - 1}}`]] : [['u', 'UONE', `u_{${k}}`]]);
-    if (task !== 'limit') {
-      steps.push({
-        title: `Put n = ${n}`,
-        blocks: [`u_{${second ? `${n}+2` : `${n}+1`}} = ${symbols}`, `u_{${k + 1}} ${rounded ? `${BS}approx` : '='} ${giacToLatex(shown) || t.tex} = ${color(GREEN, t.tex)}${t.approx}`], text: `u_${k + 1}=${t.g}`,
-      });
-    }
+    steps.push({
+      title: `Put n = ${n}`,
+      blocks: [`u_{${second ? `${n}+2` : `${n}+1`}} = ${symbols}`, `u_{${k + 1}} ${rounded ? `${BS}approx` : '='} ${giacToLatex(shown) || t.tex} = ${color(GREEN, t.tex)}${t.approx}`], text: `u_${k + 1}=${t.g}`,
+    });
     terms.push(t);
     if (Math.abs(t.n) > 1e12) break;
   }
-  if (task !== 'limit') {
-    steps.push({ title: 'The sequence', blocks: [`${terms.map((t) => t.tex).join(`,${BS}; `)},${BS}; ${BS}ldots`], text: terms.map((t) => t.g).join(', ') });
-    return steps;
-  }
-  if (second || uses(f, 'n')) throw new Error('The limit method L = f(L) needs a rule that uses only the term before.');
-  await recursiveLimit(f, terms, steps);
+  steps.push({ title: 'The sequence', blocks: [`${terms.map((t) => t.tex).join(`,${BS}; `)},${BS}; ${BS}ldots`], text: terms.map((t) => t.g).join(', ') });
   return steps;
 }
 
@@ -292,70 +187,6 @@ async function proof(v) {
   });
   steps.push({ title: 'Conclusion', blocks: [text('P(1) is true, and if P(k) is true then P(k + 1) is true.'), text('By mathematical induction, for all integers n ≥ 1:'), `u_n = ${color(GREEN, gT)}`], text: 'proved by induction' });
   return steps;
-}
-
-async function recursiveLimit(f, terms, steps) {
-  const step = async (x) => numOf(put(f, 'u', String(x)));
-  let x = terms[terms.length - 1].n, settled = null;
-  const seen = [x];
-  for (let i = 0; i < 80 && real(x) && Math.abs(x) < 1e12; i++) {
-    const y = await step(x);
-    seen.push(y);
-    if (Math.abs(y - x) < 1e-10 * Math.max(1, Math.abs(y))) { settled = y; break; }
-    x = y;
-  }
-  // a repeating cycle:  u, v, u, v, ...
-  const ns = terms.map((t) => t.n);
-  for (let p = 2; p <= 4 && p * 2 <= ns.length; p++) {
-    if (ns.every((t, i) => i < p || same(t, ns[i - p]))) {
-      steps.push({ title: `A periodic sequence`, note: `The terms repeat every ${p} terms, so they approach no single number.`, blocks: [`u_{n+${p}} = u_n`, text('The sequence is divergent.')], text: `periodic ${p}` });
-      return;
-    }
-  }
-  const fL = giacToLatex(put(f, 'u', 'L')).replace(/\\left\(L\\right\)/g, 'L');
-  const g = await norm(`normal((${f})-u)`);
-  const top = put(await norm(`numer(${g})`), 'u', 'L');
-  const roots = [];
-  for (const r of String(await giac(`solve((${top})=0,L)`)).replace(/^list/, '').replace(/^\[|\]$/g, '').split(',').filter(Boolean)) {
-    const value = await norm(r.replace(/^L=/, ''));
-    const n = await numOf(value);
-    if (real(n) && !/i/.test(value.replace(/pi/g, ''))) roots.push({ g: value, n });
-  }
-  const root = f.match(/^sqrt\((.*)\)$/);
-  if (settled !== null && root) {
-    const inner = root[1];
-    const sq = await norm(`expand(L^2-(${put(inner, 'u', 'L')}))`);
-    const found = [];
-    for (const r of String(await giac(`solve((${sq})=0,L)`)).replace(/^list/, '').replace(/^\[|\]$/g, '').split(',').filter(Boolean)) {
-      const g = await norm(r.replace(/^L=/, ''));
-      const n = await numOf(g);
-      if (real(n)) found.push({ g, n });
-    }
-    const good = found.filter((r) => r.n >= 0).find((r) => Math.abs(r.n - settled) < 1e-4 * Math.max(1, settled));
-    if (!good) return;
-    const rootTex = giacToLatex(put(inner, 'u', 'L')).replace(/\\left\(L\\right\)/g, 'L');
-    const all = (await Promise.all(found.map(async (r) => `L = ${await texOf(r.g)}${await approx4(r.g)}`))).join(`${BS}quad ${text('or')}${BS}quad `);
-    steps.push({ title: 'If the sequence converges to L', note: 'As n → ∞ both uₙ and uₙ₊₁ approach the same limit L, so replace both by L.', blocks: [`L = ${BS}sqrt{${rootTex}}`], text: 'L=f(L)' });
-    steps.push({ title: 'Square both sides and solve', blocks: [`L^{2} = ${rootTex}`, `${(await texOf(sq))} = 0`, all], text: found.map((r) => `L=${r.g}`).join(' or ') });
-    steps.push({ title: 'The limit', note: 'A square root is never negative, and the terms found are getting closer to this value.', blocks: [`u_n ${ARROW} ${color(GREEN, await texOf(good.g))}${await approx4(good.g)}`], text: `limit=${good.g}` });
-    return;
-  }
-  if (settled === null) {
-    steps.push({ title: 'Does it converge?', note: 'The terms do not settle down to one number.', blocks: [text('The sequence is divergent: it has no limit.')], text: 'divergent' });
-    return;
-  }
-  if (!roots.length) return;
-  const L = roots.reduce((a, b) => (Math.abs(b.n - settled) < Math.abs(a.n - settled) ? b : a));
-  if (Math.abs(L.n - settled) > 1e-4 * Math.max(1, Math.abs(settled))) return;
-  steps.push({ title: 'Let the limit be L', note: 'As n → ∞, uₙ → L and uₙ₊₁ → L.', blocks: [`L = ${fL}`], text: 'L=f(L)' });
-  const expanded = await norm(`expand(${top})`);
-  const factored = String(await giac(`factor(${expanded})`)).trim();
-  const list = (await Promise.all(roots.map(async (r) => `L = ${await texOf(r.g)}${await approx4(r.g)}`))).join(`${BS}quad ${text('or')}${BS}quad `);
-  steps.push({ title: 'Solve for L', blocks: [`${await texOf(expanded)} = 0`, ...(factored.includes('(') && Number(await giac(`degree(${expanded},L)`)) > 1 ? [`${giacToLatex(factored)} = 0`] : []), list], text: roots.map((r) => `L=${r.g}`).join(' or ') });
-  steps.push({
-    title: 'The limit', note: roots.length > 1 ? 'Only one value agrees with the terms found: compare them.' : 'The terms found are getting closer to this value.',
-    blocks: [`u_n ${ARROW} ${color(GREEN, await texOf(L.g))}${await approx4(L.g)}`], text: `limit=${L.g}`,
-  });
 }
 
 // ---- the sum S_n is given: find u_n, then show what was asked ------------------------------------------
@@ -501,16 +332,16 @@ const run = (fn) => (v) => inRadians(() => fn(v));
 export const SPECS = {
   seqexp: {
     title: 'Explicit formula  uₙ = f(n)',
-    intro: 'Use an explicit formula: find terms, write uₙ₊₁, or find the limit.',
-    fields: [expr('f', 'uₙ =', '(2n+1)/(n+3)', 'a formula in n'), sel('task', 'Find', [['terms', 'terms of the sequence'], ['next', 'uₙ₊₁ and uₙ₊₁ − uₙ'], ['limit', 'the limit as n → ∞']], 'terms'), opt(expr('r', 'Which terms (for "terms")', '1,2,3,4,5', 'one number, or several with commas'))],
+    intro: 'Use an explicit formula: find terms, or write uₙ₊₁.',
+    fields: [expr('f', 'uₙ =', '2^n+5n-3', 'a formula in n'), sel('task', 'Find', [['terms', 'terms of the sequence'], ['next', 'uₙ₊₁ and uₙ₊₁ − uₙ']], 'terms'), opt(expr('r', 'Which terms (for "terms")', '1,2,3,4,5', 'one number, or several with commas'))],
     example: { task: 'terms', f: '4^n+3*n-2', r: '5' },
     build: run(explicit),
   },
   seqrec: {
     title: 'Recursive formula  uₙ₊₁ = f(uₙ)',
-    intro: 'Use a recursive formula: find successive terms, or find the limit of a convergent sequence.',
-    fields: [expr('f', 'uₙ₊₁ =', '2u+3', 'u = uₙ; n may be used (v = the term before u)'), expr('u1', 'u₁ =', '1'), sel('task', 'Find', [['terms', 'successive terms'], ['limit', 'the limit (convergent sequence)']], 'terms'), opt(expr('u2', 'u₂ (only if v is used)', '1')), opt(expr('k', 'How many terms', '5'))],
-    example: { task: 'terms', f: '3*u+1', u1: '2', u2: '', k: '5' },
+    intro: 'Use a recursive formula to find successive terms.',
+    fields: [expr('f', 'uₙ₊₁ =', '2u+3', 'u = uₙ; n may be used (v = the term before u)'), expr('u1', 'u₁ =', '1'), opt(expr('u2', 'u₂ (only if v is used)', '1')), opt(expr('k', 'How many terms', '5'))],
+    example: { f: '3*u+1', u1: '2', u2: '', k: '5' },
     build: run(recursive),
   },
   seqproof: {
@@ -544,8 +375,8 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['seqexp', { task: 'terms', f: '4^n+3*n-2', r: '5' }], ['seqexp', { task: 'next', f: 'n^2+4*n', r: '' }], ['seqexp', { task: 'limit', f: '(2*n+1)/(n+3)', r: '' }], ['seqexp', { task: 'limit', f: '5-(1/3)^n', r: '' }],
-  ['seqrec', { task: 'terms', f: '3*u+1', u1: '2', u2: '', k: '5' }], ['seqrec', { task: 'terms', f: 'u+v', u1: '1', u2: '1', k: '8' }], ['seqrec', { task: 'limit', f: '(u+3)/2', u1: '1', u2: '', k: '' }], ['seqrec', { task: 'limit', f: 'sqrt(u+6)', u1: '1', u2: '', k: '' }],
+  ['seqexp', { task: 'terms', f: '4^n+3*n-2', r: '5' }], ['seqexp', { task: 'next', f: 'n^2+4*n', r: '' }],
+  ['seqrec', { f: '3*u+1', u1: '2', u2: '', k: '5' }], ['seqrec', { f: 'u+v', u1: '1', u2: '1', k: '8' }],
   ['seqproof', { f: '3*u+4', u1: '1', g: 'a+b*3^(n-1)' }], ['seqproof', { f: '3*u+2', u1: '2', g: '3^n-1' }], ['seqproof', { f: 'u+4*n', u1: '3', g: 'a*n^2+b*n+c' }],
   ['seqsum', { s: '3*n^2+2*n', task: 'ap' }], ['seqsum', { s: '1-5^(-n)', task: 'inf' }], ['seqsum', { s: 'n^2+4*n', task: 'inc' }], ['seqsum', { s: '2*(3^n-1)', task: 'gp' }], ['seqsum', { s: 'n^2+1', task: 'ap' }],
   ['seqshow', { g: '3^n-1', f: '3*u+2' }], ['seqshow', { g: 'n^2+n', f: 'u+2*n+2' }], ['binomfind', { b: '2', c: '-2' }], ['binomfind', { b: '-3', c: '27/2' }],
