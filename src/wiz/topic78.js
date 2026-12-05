@@ -564,6 +564,14 @@ async function deriv(v) {
     const steps = [{ title: 'The function', blocks: [`y = ${fT}`], text: `y=${f}` }];
     const w = await derivWorking(rawF);
     steps.push(...w.steps);
+    // inverse tangent and logarithms of a fraction leave fractions inside fractions: finish them off
+    if (/atan|ln[(]sqrt|ln[(][(]/.test(rawF)) {
+      let neat = String(await giac(`factor(normal(diff(${f},x)))`)).trim();
+      if (!/error|undef/i.test(neat)) {
+        const neatT = cdotOff(await texOf(neat));
+        steps.push({ title: 'Simplify', link: 'Clear the fractions inside the fraction and collect terms.', blocks: [`${BS}frac{dy}{dx} = ${color(GREEN, neatT)}`], text: `dy/dx = ${neat}` });
+      }
+    }
     // check: the rule-based expression and the CAS derivative must have the same values
     const dg = await norm(`diff(${f},x)`);
     let ok = true;
@@ -684,6 +692,24 @@ async function parametricDiff(v) {
         title: 'The second derivative', note: 'd²y/dx² is the derivative of dy/dx with respect to x, so differentiate it with respect to t and divide by dx/dt again.',
         blocks: [`${BS}frac{d^{2}y}{dx^{2}} = ${BS}frac{${BS}frac{d}{dt}${BS}left(${BS}frac{dy}{dx}${BS}right)}{${BS}frac{dx}{dt}} = ${BS}frac{${wd.sumT}}{${wx.sumT}}`, `${BS}frac{d^{2}y}{dx^{2}} = ${color(GREEN, cdotOff(await texOf(d2)))}`], text: `d2y/dx2 = ${d2}`,
       });
+    }
+    // no point asked for, second derivative wanted: the stationary points and their nature, as the papers go on to ask
+    if (d2 && !(v.t0 || '').trim() && !/sin|cos|tan/.test(`${xr} ${yr}`)) {
+      const inX = (g) => g.replace(/(?<![A-Za-z_])t(?![A-Za-z_(])/g, 'x');
+      let roots = [];
+      try { roots = await realRoots(await norm(`numer(normal(${inX(dydx)}))`)); } catch { roots = []; }
+      const found = [];
+      for (const r of roots) {
+        const at = async (g) => norm(`subst(${g},t=${r.s})`);
+        const x0 = await at(xN), y0 = await at(yN), k = await at(d2);
+        const nums = await Promise.all([x0, y0, k, await at(wx.sumG)].map(numOf));
+        if (nums.every(Number.isFinite) && Math.abs(nums[3]) > 1e-9) found.push({ t: r.s, x0, y0, k, kn: nums[2] });
+      }
+      const rows = await Promise.all(found.map(async (p) => {
+        const kind = p.kn > 1e-9 ? 'minimum' : p.kn < -1e-9 ? 'maximum' : 'test fails';
+        return `t = ${await texOf(p.t)}:${BS}quad &(${await texOf(p.x0)}, ${await texOf(p.y0)}),${BS}quad ${BS}frac{d^{2}y}{dx^{2}} = ${await texOf(p.k)}${p.kn > 1e-9 ? ' > 0' : p.kn < -1e-9 ? ' < 0' : ''}${BS}quad ${color(GREEN, text(kind))}`;
+      }));
+      steps.push({ title: 'Stationary points and their nature', link: 'At a stationary point dy/dx = 0, so dy/dt = 0 while dx/dt is not 0.', note: 'd²y/dx² > 0: minimum.  d²y/dx² < 0: maximum.', blocks: found.length ? [`${BS}frac{dy}{dx} = 0 ${BS}quad ${BS}Rightarrow ${BS}quad t = ${(await Promise.all(found.map((p) => texOf(p.t)))).join(`,${BS};`)}`, lines(rows)] : [text('dy/dx is never 0, so there are no stationary points.')], text: found.map((p) => `(${p.x0}, ${p.y0}) ${p.kn > 0 ? 'minimum' : 'maximum'}`).join('; ') || 'none' });
     }
     // a point on the curve: gradient, tangent and normal
     if ((v.t0 || '').trim()) {
@@ -956,7 +982,7 @@ export const SPECS = {
   },
   parametricdiff: {
     title: 'Parametric differentiation',
-    intro: 'dy/dx = (dy/dt) ÷ (dx/dt), with dx/dt and dy/dt worked out term by term; optionally d²y/dx² and the tangent and normal at a value of t.',
+    intro: 'dy/dx = (dy/dt) ÷ (dx/dt), with dx/dt and dy/dt worked out term by term; optionally d²y/dx² (with the stationary points when no value of t is given) and the tangent and normal at a value of t.',
     fields: [expr('x', 'x =', 't^2', 'in terms of t'), expr('y', 'y =', 't^3 - 3t', 'in terms of t'), opt(expr('t0', 'Value of t for a point (optional)', '2')), sel('second', 'Also find d²y/dx²?', [['no', 'No'], ['yes', 'Yes']], 'no')],
     examples: [
       { x: 't^2', y: 't^3-3*t', t0: '2' }, { x: '3*t', y: 't^2', t0: '1' }, { x: 'cos(t)', y: 'sin(t)', t0: 'pi/4' }, { x: 't+1/t', y: 't-1/t', t0: '2' },

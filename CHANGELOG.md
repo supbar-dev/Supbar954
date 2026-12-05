@@ -10,6 +10,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ### Changed (curve sketching, as the exam asks)
 - Asymptotes, cuts with the axes, concavity, values of y with no graph, number of roots of f(x) = k, and a sketch with the asymptotes drawn.
+- Parametric differentiation finds the stationary points and their nature. New differentiation examples with inverse trigonometric functions.
 
 ### Added
 - An Update button appears in the top bar when a new version is ready (installed copies on iPad and phone).
