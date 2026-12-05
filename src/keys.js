@@ -19,6 +19,7 @@ export const WIZ_EXTRA = {
   num: [[W('k'), W('√', 'sqrt(|)'), W('π'), W('e'), W('n')]],
   calc: [[W('x'), W('y'), W('√', 'sqrt(|)'), W('π'), W('e')], [W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('tan', 'tan(|)'), W('ln', 'ln(|)'), W('eˣ', 'exp(|)')], POWERS, INVERSE, COMPARE],
   de: [[W('x'), W('y'), W('′', "'"), W('='), W('dy/dx', 'DYDX')], [W('v'), W('eˣ', 'exp(|)'), W('ln', 'ln(|)'), W('sin', 'sin(|)'), W('cos', 'cos(|)')], POWERS],
+  opt: [[W('r'), W('h'), W('x'), W('y'), W('R')], [W('H'), W('a'), W('A'), W('V'), W('π')], [W('='), W('√', 'sqrt(|)'), W('S'), W('P'), W('D')], POWERS],
   vec: [[W('x'), W('y'), W('z'), W('='), W('√', 'sqrt(|)')], [W('i'), W('j'), W('k'), W('π'), W('e')]],
   mat: [[W('x'), W('y'), W('z'), W('='), W('k')], [W('m'), W('n'), W('p'), W('q'), W('r')]],
   cx: [[W('i'), W('π'), W('e'), W('√', 'sqrt(|)'), W('θ')], [W('sin', 'sin(|)'), W('cos', 'cos(|)'), W('tan', 'tan(|)'), W('ln', 'ln(|)'), W('x')], POWERS],

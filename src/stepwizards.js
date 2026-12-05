@@ -34,6 +34,7 @@ import * as M_T1C from './wiz/topic1c.js';
 import * as M_MATDET from './wiz/matdet.js';
 import * as M_ROWOPS from './wiz/rowopswiz.js';
 import * as M_MATEXAM from './wiz/matexam.js';
+import * as M_OPT from './wiz/optimise.js';
 // more wizard modules are listed in MODULES at the bottom of this file
 const num = numOf;
 
@@ -1509,7 +1510,7 @@ export const ALL_TESTS = [
 
 // ---- wizard modules (src/wiz/*.js): each exports SPECS and TESTS --------------------------------------------
 hooks.partial = partial;
-const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C, M_MATDET, M_ROWOPS, M_SEQ, M_MATEXAM];
+const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C, M_MATDET, M_ROWOPS, M_SEQ, M_MATEXAM, M_OPT];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
 for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;   // the colour key (wiz/paint.js) is looked up by id
 // the numbered examples (ten or more each) are kept together in wiz/examples.js

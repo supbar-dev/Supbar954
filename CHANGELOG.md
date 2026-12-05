@@ -8,6 +8,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added (maximum and minimum problems)
+- Solids and shapes: cylinder, cone, pyramid, cuboid or rectangle inside a cone, sphere, hemisphere, pyramid or semicircle, with the cross-section and the relation written out.
+- My own problem: type the quantity and the relation.
+
 ### Changed (curve sketching, as the exam asks)
 - Asymptotes, cuts with the axes, concavity, values of y with no graph, number of roots of f(x) = k, and a sketch with the asymptotes drawn.
 - Parametric differentiation finds the stationary points and their nature. New differentiation examples with inverse trigonometric functions.
