@@ -103,6 +103,16 @@ async function rates(v) {
       if (found.length !== 1) throw new Error('The right-hand side needs exactly one letter.');
       x = found[0];
       steps.push({ title: 'The relation', goal: false, blocks: [`${Q} = ${await T(f)}`], text: `${Q} = ${f}` });
+      // a second quantity of the same length (for example the area of the water surface), when the question asks for its rate too
+      if (v.also === 'yes' && String(v.rel2 || '').trim()) {
+        const p2 = E(String(v.rel2)).split('=');
+        const h2 = String(v.rel2).split('=')[0].trim();
+        if (p2.length !== 2 || !/^[A-Za-z]$/.test(h2) || h2 === Q) throw new Error(`Write the second relation as another letter = an expression in ${x}, for example  A = pi*(2*x - x^2).`);
+        const f2 = [...new Set(p2[1].replace(/sqrt|sin|cos|tan|ln|exp|pi/g, ' ').match(/[A-Za-z]/g) || [])].filter((ch) => ch !== 'e');
+        if (f2.some((ch) => ch !== x)) throw new Error(`The second relation must use the same letter ${x} as the first.`);
+        area = [h2, 'second quantity', p2[1], ''];
+        steps.push({ title: 'The second quantity', goal: false, blocks: [`${h2} = ${await T(p2[1])}`], text: `${h2} = ${p2[1]}` });
+      }
     } else {
       const shape = SHAPES[v.shape];
       x = shape.x; Q = shape.Q;
@@ -164,7 +174,7 @@ async function rates(v) {
       const gs = await norm(`normal(${g})`);
       const d = await norm(`diff(${gs},${x})`), dAt = await norm(`normal(subst(${d},${x}=${at}))`);
       const result = await norm(`normal((${dAt})*(${dxdt}))`);
-      steps.push({ title: `The rate of the ${what}`, link: 'The same chain rule, with the second quantity.', blocks: [`${name} = ${formula} = ${await hand(gs)}`, `${BS}frac{d${name}}{dt} = ${BS}frac{d${name}}{d${x}} ${BS}times ${dx} = ${par(await hand(dAt))} ${BS}times ${par(await hand(dxdt))}`, color(GREEN, `${BS}frac{d${name}}{dt} = ${await hand(result)}${await decimal(result)}`)], text: `d${name}/dt = ${result}` });
+      steps.push({ title: `The rate of the ${what}`, link: 'The same chain rule, with the second quantity.', blocks: [`${name} = ${formula ? `${formula} = ` : ''}${await hand(gs)}`, `${BS}frac{d${name}}{dt} = ${BS}frac{d${name}}{d${x}} ${BS}times ${dx} = ${par(await hand(dAt))} ${BS}times ${par(await hand(dxdt))}`, color(GREEN, `${BS}frac{d${name}}{dt} = ${await hand(result)}${await decimal(result)}`)], text: `d${name}/dt = ${result}` });
     }
     steps.push({ title: 'Conclusion', note: 'A positive rate means increasing, a negative rate decreasing. Write the units used in the question.', blocks: [color(GREEN, closing)], text: 'conclusion' });
     return steps;
@@ -257,6 +267,7 @@ export const SPECS = {
       expr('at', 'At the instant when', '4', 'the value of the length, or of the volume'),
       sel('atkind', 'That value is', [['x', 'the length (depth, radius, side)'], ['Q', 'the volume (area)']], 'x'),
       sel('also', 'Also the rate of the surface area (circumference)?', [['no', 'no'], ['yes', 'yes']], 'no'),
+      opt(expr('rel2', 'The second relation  (only for "my own")', 'A = pi*(2*x - x^2)', 'same letter as the first relation')),
     ],
     examples: [{ shape: 'cone', R: '3', H: '9', rel: '', find: 'length', rate: '2', inflow: '', at: '3', atkind: 'x', also: 'no' }],
     build: rates,
@@ -283,4 +294,5 @@ export const TESTS = [
   ['relrates', { shape: 'own', L: '', rel: 'x*y = 24', given: 'x', rate: '2', atvar: 'x', at: '3' }],
   ['rates', { shape: 'cone', R: '3', H: '9', rel: '', find: 'length', rate: '2', inflow: '', at: '3', atkind: 'x', also: 'yes' }],
   ['rates', { shape: 'own', R: '', H: '', rel: 'y = x^2+3x', find: 'volume', rate: '2', inflow: '', at: '1', atkind: 'x', also: 'no' }],
+  ['rates', { shape: 'own', R: '', H: '', rel: 'V = pi*(x^2*(9-x))/3', find: 'length', rate: '-2', inflow: '', at: '2', atkind: 'x', also: 'yes', rel2: 'A = pi*(6*x-x^2)' }],
 ];

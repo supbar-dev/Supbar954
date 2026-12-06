@@ -863,7 +863,7 @@ W('macode', 'rel y0 y1 y2 n',
   ["(2 + x)y' = 3y", "(2+x)*y' = 3*y", '1', '', '', '4'],
   ["y' = cos x - y", "y' = cos(x)-y", '1', '', '', '5']);
 
-W('rates', 'shape R H rel find rate inflow at atkind also',
+W('rates', 'shape R H rel find rate inflow at atkind also rel2',
   ['conical tank: depth rising', 'cone', '3', '9', '', 'length', '2', '', '3', 'x', 'no'],
   ['conical tank: depth and surface area', 'cone', '4', '8', '', 'length', '3', '', '2', 'x', 'yes'],
   ['conical tank leaking: find the outflow', 'cone', '5', '10', '', 'out', '1/5', '4', '4', 'x', 'no'],
@@ -874,7 +874,8 @@ W('rates', 'shape R H rel find rate inflow at atkind also',
   ['hemispherical bowl', 'hemisphere', '10', '', '', 'length', '20', '', '4', 'x', 'no'],
   ['cylindrical tank draining', 'cylinder', '2', '', '', 'length', '-1/2', '', '3', 'x', 'no'],
   ['sphere: volume rate from the radius', 'sphere', '', '', '', 'volume', '1/10', '', '6', 'x', 'no'],
-  ['my own relation', 'own', '', '', 'y = x^2+3*x', 'volume', '2', '', '1', 'x', 'no']);
+  ['my own relation', 'own', '', '', 'y = x^2+3*x', 'volume', '2', '', '1', 'x', 'no'],
+  ['my own tank: volume and surface area of the water', 'own', '', '', 'V = pi*(x^2*(9-x))/3', 'length', '-2', '', '2', 'x', 'yes', 'A = pi*(6*x - x^2)']);
 W('stationary', 'f roots lo hi',
   ['Restricted trig sketch: use the signs of both derivatives', '2*sin(x)+sin(2*x)', 'no', '0', 'pi'],
   ['Differentiate a radius function, interpret its rate, then sketch', '(1+3*x^2)/(4+x^2)', 'no', '0', '4'],

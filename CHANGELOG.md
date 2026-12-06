@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Chapter 8, rates of change, "My own relation": the question "Also the rate of the surface area?" now works there too. Type the second relation (for example A = π(6x − x²) beside V = πx²(9 − x)/3) and the wizard gives dA/dt from the same dx/dt.
+
 ## [0.75.15] - 2026-12-06
 
 ### Fixed

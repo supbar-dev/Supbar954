@@ -64,7 +64,8 @@ function ratesTex(L, lab) {
   const given = has(L.rate) ? `${text('Given rate: ')}${L.rate}` : '';
   const inflow = L.find === 'out' && has(L.inflow) ? `${text('Water flows in at ')}${L.inflow}` : '';
   const at = has(L.at) ? `${text(`At the instant when the ${L.atkind === 'Q' ? 'volume (area)' : 'length'} is `)}${L.at}` : '';
-  return lines([shape, text(lab('find')), given, inflow, at]);
+  const second = L.shape === 'own' && L.also === 'yes' && has(L.rel2) ? L.rel2 : '';
+  return lines([shape, second, text(lab('find')), given, inflow, at]);
 }
 
 const curves = (L, axis, yfx) => {
@@ -116,7 +117,7 @@ export const LAYOUT = {
       rel: { showIf: (v) => v.shape === 'own' },
       find: { group: 'What is given and wanted' }, rate: { row: 'gv' }, inflow: { row: 'gv', showIf: (v) => v.find === 'out' },
       at: { group: 'At what moment', row: 'at' }, atkind: { row: 'at' },
-      also: { showIf: (v) => v.shape !== 'own' },
+      also: {}, rel2: { showIf: (v) => v.shape === 'own' && v.also === 'yes' },
     },
   },
   relrates: {
