@@ -44,6 +44,7 @@ export const LINKS = [
   [/^Make y the subject/, 'Solve the equation for y'],
   [/^The inverse function/, 'Rename y as f⁻¹(x)'],
   [/^Swap x and y/, 'An inverse undoes f: exchange the roles of x and y'],
+  [/^Let f⁻¹\(x\) = y/, 'The inverse undoes f: f turns y back into x'],
   [/^Factorise the numerator/, 'The critical values come from the factors'],
   [/^Choose the intervals/, 'Take the intervals with the sign we want'],
   [/^Combine the two cases/, 'Join the answers of the two cases'],

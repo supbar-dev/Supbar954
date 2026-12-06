@@ -85,7 +85,11 @@ async function inverse2(v) {
     });
   }
   const fy = await norm(`subst(${f},x=y)`), fyT = await texOf(fy);
-  steps.push({ title: 'Swap x and y', link: 'The inverse exchanges input and output', note: 'The inverse undoes f, so exchange the roles of x and y.', blocks: [`x = ${fyT}`], text: `x=${fy}` });
+  steps.push({
+    title: 'Let f⁻¹(x) = y, so f(y) = x', link: 'The inverse undoes f: it turns the output back into the input',
+    note: 'Call the inverse y = f⁻¹(x). The inverse undoes f, so f turns y back into x: f(y) = x. In effect, x and y have changed roles.',
+    blocks: [`${text('Let ')}f^{-1}(x) = y`, `${text('then ')}f(y) = x`, `${fyT} = x`], text: `f(y)=x: ${fy} = x`,
+  });
   const sol = listItems(await giac(`solve(x=${fy},y)`));
   if (!sol.length || /error/i.test(sol[0])) throw new Error('Could not solve for y. Check the function.');
   const invs = await Promise.all(sol.map((s) => norm(s)));
@@ -370,7 +374,7 @@ async function vecRatio(v) {
 const num1 = (key, label, ph, hint) => expr(key, label, ph, hint);
 export const SPECS = {
   inverse: {
-    title: 'Inverse function  f⁻¹', intro: 'Swap x and y and make y the subject. With a domain, it also checks f is one-to-one, finds the range, gives the domain and range of f⁻¹, and sketches f and f⁻¹ as mirror images in y = x.',
+    title: 'Inverse function  f⁻¹', intro: 'Let f⁻¹(x) = y, so f(y) = x, and make y the subject. With a domain, it also checks f is one-to-one, finds the range, gives the domain and range of f⁻¹, and sketches f and f⁻¹ as mirror images in y = x.',
     fields: [num1('f', 'f(x) =', 'ln(3x - 1) + 2'), opt(num1('dom', 'Domain of f', 'x > 1/3', 'for example x > 1/3, x ≥ 0, −2 < x < 5. Leave empty to use all real x'))],
     examples: [{ f: 'ln(3*x-1)+2', dom: 'x>1/3' }, { f: '(2*x+1)/(x-3)', dom: '' }, { f: 'x^2-4*x+1', dom: 'x>=2' }, { f: 'sqrt(x-1)+3', dom: 'x>=1' }, { f: 'exp(2*x)-1', dom: '' }],
     board: true, build: inverse2,
