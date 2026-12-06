@@ -990,7 +990,11 @@ W('volume', 'axis f g a b',
   ['y = x^2 about the y-axis, limits in y', 'yfx', 'x^2', '', '0', '4'],
   ['y = 4 - x^2 about the y-axis, limits in y', 'yfx', '4-x^2', '', '0', '4'],
   ['between y = x^2 and y = x about the y-axis', 'yfx', 'x^2', 'x', '', ''],
-  ['y = e^x about the y-axis', 'yfx', 'exp(x)', '', '1', '3']);
+  ['y = e^x about the y-axis', 'yfx', 'exp(x)', '', '1', '3'],
+  ['both sides of the axis: two constants', 'x', '2', '-1', '0', '3'],
+  ['both sides of the axis: one curve is always larger', 'x', 'x+2', '-x', '0', '2'],
+  ['both sides of the axis: the larger radius changes', 'x', '4-x', '-2*x', '0', '3'],
+  ['both sides of the y-axis: x = f(y)', 'y', 'y+3', '-y', '0', '2']);
 
 // ---- Term 2: differential equations ---------------------------------------------------------------------------------
 W('desep', 'rhs x0 y0 ask askval',

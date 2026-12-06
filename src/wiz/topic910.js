@@ -806,7 +806,70 @@ async function volume(v) {
     const [lon, hin] = [await numOf(lo), await numOf(hi)];
     const [loT, hiT] = [await texOf(lo), await texOf(hi)];
     const mid = (lon + hin) / 2;
-    if (hasInner && ff(mid) * gg(mid) < 0) throw new Error('The two curves are on opposite sides of the axis: split the region into two parts.');
+    if (hasInner && ff(mid) * gg(mid) < 0) {
+      // the region lies on both sides of the axis: the two solids overlap, the larger radius at each value is the solid
+      const [rawFT0, rawGT0] = [tidy(await texOf(rawF)), tidy(await texOf(rawG))];
+      const crossPts = [];
+      for (const q of listItems((await giac(`solve((${fX})^2-(${gX})^2=0,x)`)).trim())) {
+        const sv = q.replace(/^x=/, '').replace(/=.*$/, '');
+        if (!sv || /undef|error|[^a-z]i([^a-z]|$)/.test(sv)) continue;
+        const nv = await numOf(sv);
+        if (Number.isFinite(nv) && nv > lon + 1e-9 && nv < hin - 1e-9) crossPts.push({ s: await norm(sv), n: nv });
+      }
+      crossPts.sort((p0, q0) => p0.n - q0.n);
+      const cuts = [{ s: lo, n: lon }, ...crossPts.filter((q0, i) => !i || Math.abs(q0.n - crossPts[i - 1].n) > 1e-9), { s: hi, n: hin }];
+      const pieces = [];
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        const mm = (cuts[i].n + cuts[i + 1].n) / 2;
+        const useF = Math.abs(ff(mm)) >= Math.abs(gg(mm));
+        pieces.push({ a: cuts[i].s, b: cuts[i + 1].s, useF, expr: useF ? fX : gX, raw: useF ? rawFT0 : rawGT0 });
+      }
+      const w2 = Math.abs(hin - lon), vals2 = [];
+      for (let i = 0; i <= 60; i++) for (const q of [ff, gg]) { const y = q(lon + (w2 * i) / 60); if (Number.isFinite(y) && Math.abs(y) < 1e4) vals2.push(y); }
+      const m2 = Math.max(...vals2.map(Math.abs), 1);
+      const sc = axis === 'x'
+        ? { curves: [{ f: ff, color: '#1769c9', label: 'f' }, { f: gg, color: '#d6342b', label: 'g' }, { f: (x) => -ff(x), color: '#9db4d4', dash: [5, 4] }, { f: (x) => -gg(x), color: '#9db4d4', dash: [5, 4] }], fills: [{ f1: ff, f2: gg, x0: lon, x1: hin, color: '#1769c9' }], view: { xmin: lon - w2 * 0.4 - 0.5, xmax: hin + w2 * 0.4 + 0.5, ymin: -m2 * 1.4, ymax: m2 * 1.4 } }
+        : { param: [{ x: (t) => ff(t), y: (t) => t, t0: lon, t1: hin, color: '#1769c9' }, { x: (t) => gg(t), y: (t) => t, t0: lon, t1: hin, color: '#d6342b' }, { x: (t) => -ff(t), y: (t) => t, t0: lon, t1: hin, color: '#9db4d4', dash: [5, 4] }, { x: (t) => -gg(t), y: (t) => t, t0: lon, t1: hin, color: '#9db4d4', dash: [5, 4] }], view: { xmin: -m2 * 1.4, xmax: m2 * 1.4, ymin: lon - w2 * 0.3, ymax: hin + w2 * 0.3 } };
+      const st2 = [];
+      st2.push({
+        title: 'The region and the axis', goal: text(`spin about the ${axis}-axis`),
+        note: `The region lies on both sides of the ${axis}-axis. The dashed curves are the reflections in the axis.`,
+        blocks: [axis === 'x' ? `y = ${rawFT0},${BS}quad y = ${rawGT0}` : `x = ${rawFT0},${BS}quad x = ${rawGT0}`, `${loT} ${BS}le ${d} ${BS}le ${hiT}`], widget: plot(sc), text: `${axis}-axis, ${f}, ${g}, ${lo} to ${hi}`,
+      });
+      st2.push({
+        title: 'Split the region at the axis', link: `Spin the part above the ${axis}-axis and the part below it separately.`,
+        note: `Each part gives a solid. The mirror image of the lower part lies on the upper side, so the two solids overlap. The whole solid is the larger of the two at every ${d}: its radius is the larger of |f| and |g|.`,
+        blocks: [`${text('radius of the slice: ')} R = ${BS}max${BS}left(|f|,${BS},|g|${BS}right)`, `V = ${BS}pi ${BS}int_{${loT}}^{${hiT}} R^{2}${BS},d${d}`], text: 'R = larger of |f| and |g|',
+      });
+      const rowsT = [];
+      for (const pc of pieces) {
+        const [aT, bT] = [await texOf(pc.a), await texOf(pc.b)];
+        rowsT.push(`${aT} ${BS}le ${d} ${BS}le ${bT}:${BS}quad R = |${pc.raw}|`);
+      }
+      const where = crossPts.length ? `They have the same size where f = −g, that is at ${d} = ${(await Promise.all(crossPts.map((q0) => texOf(q0.s)))).join(', ')}.` : 'One curve is further from the axis over the whole range.';
+      st2.push({
+        title: 'Which curve gives the larger radius?', link: 'Compare |f| and |g| at a value of the variable in each part.',
+        note: where, blocks: [lines(rowsT.map((rw) => rw.replace(':' + BS + 'quad', `${BS}colon${BS}quad`)))], text: pieces.map((pc) => `${pc.a}..${pc.b}: ${pc.expr}`).join('; '),
+      });
+      let sum = '0';
+      const partTex = [];
+      for (const pc of pieces) {
+        const Fp = await norm(`integrate(expand((${pc.expr})^2),x)`);
+        const part = await norm(`simplify(subst(${Fp},x=${pc.b})-subst(${Fp},x=${pc.a}))`);
+        sum = `(${sum})+(${part})`;
+        const [aT, bT] = [await texOf(pc.a), await texOf(pc.b)];
+        const sq = await norm(`expand((${pc.expr})^2)`);
+        partTex.push(`${BS}int_{${aT}}^{${bT}} ${wrap(await T(await toYIfNeeded(sq, axis)))}${BS},d${d} = ${BS}left[${await T(await toYIfNeeded(Fp, axis))}${BS}right]_{${aT}}^{${bT}} = ${color(GREEN, await T(part))}`);
+      }
+      st2.push({ title: 'Integrate each part', link: 'Square the radius, integrate, and put in the limits of the part.', blocks: partTex, text: 'integrals of R^2 on each part' });
+      const total = await norm(`simplify(${sum})`);
+      const totT = tidy(await texOf(total)), vnum = Math.PI * (await numOf(total));
+      st2.push({
+        title: 'The volume', link: 'Add the parts and multiply by π.',
+        blocks: [`V = ${BS}pi ${BS}left(${(await Promise.all(partTex.map(async (_, i) => T(await norm(`simplify(subst(integrate(expand((${pieces[i].expr})^2),x),x=${pieces[i].b})-subst(integrate(expand((${pieces[i].expr})^2),x),x=${pieces[i].a}))`))))).join(' + ')}${BS}right) = ${color(GREEN, `${totT === '1' ? '' : wrap(totT)}${BS}pi`)} ${BS}approx ${fx(vnum, 5)}${BS}text{ cubic units}`], text: `V = ${total} pi`,
+      });
+      return st2;
+    }
     const outerIsF = !hasInner || Math.abs(ff(mid)) >= Math.abs(gg(mid));
     const Rg = outerIsF ? f : g, rg = outerIsF ? g : f;
     const RX = outerIsF ? fX : gX, rX = outerIsF ? gX : fX;
@@ -1308,7 +1371,7 @@ export const TESTS = [
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
   ['defint', { f: 'x^2+1', a: '0', b: '3' }], ['defint', { f: '3*x^2 - 4*x + 5 + 2/x', a: '1', b: '2' }], ['defint', { f: 'exp(2*x) + cos(x)', a: '0', b: 'pi/2' }], ['defint', { f: '(x+1)^2', a: '-1', b: '2' }], ['defint', { f: '1/x^2 + sqrt(x)', a: '1', b: '4' }], ['defint', { f: 'sin(x)', a: '0', b: 'pi' }],
   ['area', { f: 'x+2', g: 'x^2', a: '', b: '' }], ['area', { f: 'x^3', g: 'x', a: '', b: '' }], ['area', { f: '4-x^2', g: '', a: '-2', b: '2' }], ['area', { f: 'exp(x)', g: 'x', a: '0', b: '1' }], ['area', { f: 'sqrt(x)', g: 'x^2', a: '', b: '' }], ['area', { f: 'sin(x)', g: '', a: '0', b: 'pi' }],
-  ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }], ['volume', { axis: 'x', f: '2', g: '4/sqrt(8-x^2)', a: '', b: '' }], ['volume', { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' }], ['volume', { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }],
+  ['volume', { axis: 'x', f: '4-x', g: '-2*x', a: '0', b: '3' }], ['volume', { axis: 'x', f: 'sqrt(x)', a: '0', b: '4' }], ['volume', { axis: 'y', f: 'y^2', a: '0', b: '2' }], ['volume', { axis: 'x', f: '2', g: '4/sqrt(8-x^2)', a: '', b: '' }], ['volume', { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' }], ['volume', { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }],
   ['desep', { rhs: 'x*y', x0: '0', y0: '2' }], ['desep', { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }],
   ['delin', { p: '2/x', q: 'x', x0: '1', y0: '2' }], ['delin', { p: '1', q: 'exp(-x)', x0: '', y0: '' }], ['delin', { p: '2', q: '4*x', x0: '0', y0: '1' }], ['delin', { p: '1/x', q: '3*x', x0: '', y0: '' }], ['delin', { p: '-2*x', q: 'x', x0: '0', y0: '1' }],
   ['desep', { rhs: 'y*(1-y)', x0: '0', y0: '1/2' }], ['desep', { rhs: 'y/x', x0: '1', y0: '3' }], ['desep', { rhs: 'cos(x)*y', x0: '', y0: '' }], ['desep', { rhs: '2*x*(1+y^2)', x0: '', y0: '' }], ['desep', { rhs: 'x/y', x0: '1', y0: '2' }], ['desep', { rhs: '3*y', x0: '', y0: '' }],

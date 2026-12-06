@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Chapter 9, volume of revolution: a region that lies on both sides of the axis (for example between y = 4 − x and y = −2x) no longer stops with "split the region into two parts". The wizard finds where |f| = |g|, takes the larger radius on each part, integrates each part and adds them.
+
 ## [0.75.14] - 2026-12-06
 
 ### Added
