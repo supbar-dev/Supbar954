@@ -2,7 +2,13 @@
 
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-05. **Start with the section 'HANDOVER: start here' just below.**
 
-## HANDOVER: start here (2026-12-06, committed, not released)
+## HANDOVER: start here (2026-12-06, v0.74.0 live and pushed)
+
+**State.** v0.74.0 is live at https://supbar954.web.app and pushed with its tag. The `.exe` is still 0.65.0. Use original example data, keep student data and exam material out of Git, ask before pushing and publishing.
+
+**Focus.** Term 2 before schools open in January 2027. Started: a coverage table of 954/2 question types for Chapters 7 to 12, kept in `Term 2 Coverage.md` in the project folder (local only, not committed).
+
+## Earlier on 2026-12-06 (written before the 0.74.0 release)
 
 **State.** Today's changes are committed locally, **not pushed, not deployed**; the version is still 0.73.0 (the live site) and the changes are under `## [Unreleased]` in CHANGELOG.md. The repository is public: ask before pushing. The `.exe` is still 0.65.0. `graphify-out/` and the untracked files in the project folder are left out of commits.
 
