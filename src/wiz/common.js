@@ -162,3 +162,54 @@ export const twoColumns = (first, steps) => undot([first, ...steps.flatMap((st) 
 /** 2·x is written 2x */
 const DOT_X = new RegExp('([0-9]) *' + String.fromCharCode(92, 92) + 'cdot *x(?![A-Za-z])', 'g');
 const undot = (steps) => steps.map((st) => ({ ...st, blocks: st.blocks.map((b) => b.replace(DOT_X, '$1x')) }));
+
+/** An exact answer with several logarithms of numbers is written with ONE logarithm, as the mark schemes do:
+ *  ln 2 + ln 3 - ln 4 + 2  ->  2 + ln(3/2).  Only logarithms of whole numbers or fractions are combined, and only when
+ *  the answer has no letters; anything else is returned unchanged. s is Giac text. */
+export async function combineLogs(s) {
+  try {
+    const src = String(s);
+    if ((src.match(/ln\(/g) || []).length < 2 || /[a-zA-Z]/.test(src.replace(/ln|sqrt|pi|exp|e\^/g, ''))) return src;
+    const bare = (r) => { const t = String(r).trim(), m = t.match(/^([^=]+)=(.*[0-9][.][0-9].*)$/); return m ? m[1].trim() : t; };       // Giac prints exact=decimal
+    const primeExp = (n) => { const m = new Map(); for (let p = 2; n > 1 && p * p <= n; p++) while (n % p === 0) { m.set(p, (m.get(p) || 0) + 1); n /= p; } if (n > 1) m.set(n, (m.get(n) || 0) + 1); return m; };
+    const used = new Set();
+    // ln(a) or ln(a/b)  ->  sum of (exponent) * Lprime
+    const swapped = src.replace(/ln\((\d+)(?:\/(\d+))?\)/g, (_, a, b) => {
+      const parts = [];
+      for (const [p, e] of primeExp(Number(a))) { used.add(p); parts.push(`${e}*L${p}`); }
+      if (b) for (const [p, e] of primeExp(Number(b))) { used.add(p); parts.push(`-${e}*L${p}`); }
+      return `(${parts.join('+') || '0'})`;
+    });
+    if (!used.size || /ln\(/.test(swapped)) return src;
+    const ps = [...used].sort((x, y) => x - y);
+    const coef = [];
+    for (const p of ps) {
+      const c = bare(await giac(`normal(diff(${swapped},L${p}))`));
+      if (!/^-?\d+(\/\d+)?$/.test(c)) return src;
+      const [n, d = 1] = c.split('/').map(Number);
+      coef.push([p, n, d]);
+    }
+    const rest = bare(await giac(`normal(subst(${swapped},[${ps.map((p) => `L${p}`).join(',')}],[${ps.map(() => '0').join(',')}]))`));
+    if (/L\d|undef|error/i.test(rest)) return src;
+    const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+    let den = 1; for (const [, , d] of coef) den = (den * d) / gcd(den, d);
+    const ints = coef.map(([p, n, d]) => [p, (n * den) / d]).filter(([, k]) => k !== 0);        // coefficients times a common denominator
+    if (!ints.length) return rest;
+    let g = ints.reduce((acc, [, k]) => gcd(acc, k), 0);
+    if (ints.every(([, k]) => k < 0)) g = -g;
+    let num = 1, dn = 1;
+    for (const [p, k] of ints) { const e = k / g; if (e > 0) num *= p ** e; else dn *= p ** -e; }
+    if (!Number.isSafeInteger(num) || !Number.isSafeInteger(dn) || num > 1000 || dn > 1000) {
+      // too big for one logarithm: at least collect the logarithms of the primes (3 ln 3 - 1/3 ln 2)
+      const per = coef.filter(([, n]) => n !== 0);
+      if (per.length >= (src.match(/ln\(/g) || []).length) return src;
+      const body = per.map(([p, n, d], i) => { const c = d === 1 ? `${Math.abs(n)}` : `(${Math.abs(n)}/${d})`; const t = Math.abs(n) === d ? `ln(${p})` : `${c}*ln(${p})`; return `${n < 0 ? '-' : i ? '+' : ''}${t}`; }).join('');
+      return rest === '0' ? body : `${rest}${body.startsWith('-') ? '' : '+'}${body}`;
+    }
+        const arg = dn === 1 ? `${num}` : `${num}/${dn}`;
+    const lnTerm = `ln(${arg})`;
+    const ratio = bare(await giac(`normal(${g}/${den})`));                                   // the number in front of the single ln
+    const termS = ratio === '1' ? lnTerm : ratio === '-1' ? `-${lnTerm}` : /\//.test(ratio) ? `(${ratio})*${lnTerm}` : `${ratio}*${lnTerm}`;
+    return rest === '0' ? termS : termS.startsWith('-') ? `${rest}${termS}` : `${rest}+${termS}`;
+  } catch { return String(s); }
+}

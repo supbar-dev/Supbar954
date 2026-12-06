@@ -1072,7 +1072,7 @@ W('autoseries', 'f n use c a b k subtract den',
   ['Expand both parts of (cos(3x) − 1)/(1 − cos(2x)) before finding the limit', 'cos(3*x)', '4', 'limit', '', '', '', '', '1', '1-cos(2*x)'],
   ['then find a limit after cancelling the constant and quadratic terms', 'cos(3*x)', '4', 'limit', '', '', '', '4', '1-9*x^2/2']);
 
-W('newton', 'f x0 n dp a b',
+W('newton', 'f x0 n dp a b g h',
   ['cubic', 'x^3-2*x-5', '2', '5', '4', '', ''],
   ['cubic to 5 decimal places', 'x^3+x-1', '1', '5', '5', '', ''],
   ['exponential, show the root first', '3*exp(x)+x-2', '-0.5', '4', '4', '-1', '0'],
@@ -1080,9 +1080,10 @@ W('newton', 'f x0 n dp a b',
   ['A repeating cycle: explain why the starting value fails', 'x^3-2*x+2', '0', '6', '4', '-2', '-1'],
   ['cos x = x', 'cos(x)-x', '1', '5', '4', '0', '1'],
   ['estimate a square root', 'x^2-2', '1.5', '4', '6', '1', '2'],
-  ['logarithm', 'ln(x)+x-2', '1.5', '5', '4', '1', '2'],
+  ['logarithm, sketch two graphs to show exactly one root', 'ln(x)+x-2', '1.5', '5', '4', '1', '2', 'ln(x)', '2-x'],
   ['cube root of 10', 'x^3-10', '2', '5', '4', '2', '3'],
-  ['e^x = 3x', 'exp(x)-3*x', '0.5', '5', '4', '0', '1'],
+  ['e^x = 3x, sketch two graphs', 'exp(x)-3*x', '0.5', '5', '4', '0', '1', 'exp(x)', '3*x'],
+  ['cubic and a line, sketch two graphs to show one root', 'x^3-2*x-5', '2', '5', '4', '', '', 'x^3', '2*x+5'],
   ['sine and a line', 'sin(x)-x/2', '2', '5', '4', '1', '3'],
   ['quartic', 'x^4-x-10', '2', '5', '4', '1', '2']);
 

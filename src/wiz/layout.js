@@ -150,7 +150,7 @@ export const LAYOUT = {
   binomquot: { fields: { use: { group: 'What to do with the series' }, c: { showIf: (v) => v.use === 'value' }, est: { showIf: (v) => v.use === 'value' } } },
   binomialseries: { fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
   binomialmac: { fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
-  newton: { preview: newtonTex, fields: { x0: { row: 'x' }, n: { row: 'x' }, dp: { row: 'x' }, a: { more: 'Show that a root lies in an interval (optional)', row: 'iv' }, b: { more: 'Show that a root lies in an interval (optional)', row: 'iv' } } },
+  newton: { preview: newtonTex, fields: { x0: { row: 'x' }, n: { row: 'x' }, dp: { row: 'x' }, a: { more: 'Show that a root lies in an interval (optional)', row: 'iv' }, b: { more: 'Show that a root lies in an interval (optional)', row: 'iv' }, g: { more: 'Sketch two graphs to show there is exactly one root (optional)', row: 'gh' }, h: { more: 'Sketch two graphs to show there is exactly one root (optional)', row: 'gh' } } },
   trapsimp: { preview: trapTex, fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
   bisection: { fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
 

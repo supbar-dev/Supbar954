@@ -1,5 +1,5 @@
 // Topic 12: numerical methods - Newton-Raphson, bisection, fixed-point iteration, trapezium rule, Simpson's rule.
-import { BS, GREEN, color, text, wrap, lines, E, norm, texOf, expr, sel, opt, inRadians, numOf } from './common.js';
+import { BS, GREEN, BLUE, ORANGE, color, text, wrap, lines, E, norm, texOf, expr, sel, opt, inRadians, numOf } from './common.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
 
@@ -40,6 +40,42 @@ async function newton(v) {
         break;
       }
       seen.push(x);
+    }
+
+    // 0. "sketch two graphs to show there is exactly one root": the equation is written as g(x) = h(x)
+    if ((v.g || '').trim() && (v.h || '').trim()) {
+      const gS = await norm(E(v.g)), hS = await norm(E(v.h));
+      const gf = toFunction(gS, 'x'), hf = toFunction(hS, 'x');
+      const same = (s) => [-1.3, -0.4, 0.3, 0.9, 1.7, 2.6].every((t) => { const a = ff(t), b = gf(t) - hf(t); return !Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - s * b) < 1e-7 * (1 + Math.abs(a)); });
+      if (!same(1) && !same(-1)) throw new Error('g(x) − h(x) must equal f(x), so that f(x) = 0 is the same equation as g(x) = h(x).');
+      const [gT, hT] = [await texOf(gS), await texOf(hS)];
+      // how many times do the curves meet? count sign changes of g - h over a wide range
+      const meets = [];
+      let pv = null;
+      for (let i = 0; i <= 8000; i++) {
+        const t = -40 + (i * 80) / 8000, dv = gf(t) - hf(t);
+        if (Number.isFinite(dv) && pv && Number.isFinite(pv.d) && pv.d * dv < 0 && Math.abs(pv.d - dv) < 50) meets.push(t);
+        pv = { t, d: dv };
+      }
+      const w = 4, cx = Math.round(x);
+      const ys = [];
+      for (let i = 0; i <= 160; i++) { const t = cx - w + (i * 2 * w) / 160; for (const q of [gf(t), hf(t)]) if (Number.isFinite(q) && Math.abs(q) < 30) ys.push(q); }
+      const ylo = ys.length ? Math.min(...ys, 0) - 1 : -5, yhi = ys.length ? Math.max(...ys, 0) + 1 : 5;
+      const one = meets.length === 1;
+      steps.push({
+        title: 'Sketch both sides on the same axes', goal: `f(x) = ${fT} = 0`,
+        link: 'A root of f(x) = 0 is where f(x) crosses zero. Write the equation as two simpler curves that are easy to sketch; their intersections are the roots.',
+        note: 'Sketch each side on its own, using its known shape, then see how many times they meet.',
+        blocks: [
+          `${fT} = 0 ${BS}quad ${BS}Longleftrightarrow ${BS}quad ${color(BLUE, gT)} = ${color(ORANGE, hT)}`,
+          `y = ${color(BLUE, gT)}${BS}qquad ${text('and')}${BS}qquad y = ${color(ORANGE, hT)}`,
+          text('The x-coordinate of each point where the two curves meet is a root of the equation.'),
+          one ? text(`The curves meet at exactly one point, so the equation has exactly one real root (near x = ${r(x, 2)}).`)
+            : text(meets.length ? `In this sketch the curves meet ${meets.length} times, so there are ${meets.length} roots.` : 'The curves do not meet, so there is no real root.'),
+        ],
+        widget: plot({ curves: [{ f: gf, color: '#1769c9', label: `y = ${gS}` }, { f: hf, color: '#e8590c', label: `y = ${hS}` }], points: meets.slice(0, 4).map((t) => ({ p: [t, gf(t)], label: `x ≈ ${r(t, 2)}`, color: '#1e8e3e' })), view: { xmin: cx - w, xmax: cx + w, ymin: ylo, ymax: yhi } }),
+        text: one ? 'two curves meet exactly once: exactly one root' : `curves meet ${meets.length} time(s)`,
+      });
     }
 
     // 1. is there a root?  the Intermediate Value Theorem
@@ -286,7 +322,7 @@ export const SPECS = {
   newton: {
     title: 'Newton-Raphson',
     intro: 'Shows that a root exists (Intermediate Value Theorem), why the formula comes from the tangent line, the first step with the numbers in, the iterations and when to stop.',
-    fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '5'), opt(expr('dp', 'Decimal places needed (default 4)', '4')), opt(expr('a', 'Interval for the root: from (optional)', '2')), opt(expr('b', 'to (optional)', '3'))],
+    fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '5'), opt(expr('dp', 'Decimal places needed (default 4)', '4')), opt(expr('a', 'Interval for the root: from (optional)', '2')), opt(expr('b', 'to (optional)', '3')), opt(expr('g', 'Left side g(x) =', 'ln x', 'with f(x) = g(x) − h(x)')), opt(expr('h', 'Right side h(x) =', '2 − x'))],
     examples: [
       { f: 'x^3-2*x-5', x0: '2', n: '5', dp: '4', a: '', b: '' }, { f: '3*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }, { f: 'x^3+x-1', x0: '1', n: '5', dp: '5', a: '', b: '' },
       { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }, { f: 'x^2-2', x0: '1.5', n: '4', dp: '6', a: '1', b: '2' }, { f: 'ln(x)+x-2', x0: '1.5', n: '5', dp: '4', a: '1', b: '2' },

@@ -1,7 +1,7 @@
 // Topics 9 and 10: integration (standard integrals, substitution, by parts, definite integrals, area, volume of revolution)
 // and the separable, linear and substitution differential equations (the first-order ones in the syllabus; see de.js).
 import {
-  BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms, mainLine, twoColumns,
+  BS, GREEN, ORANGE, BLUE, PURPLE, color, text, wrap, isZ, E, giac, norm, combineLogs, texOf, listItems, expr, sel, opt, lines, inRadians, numOf, joinTerms, mainLine, twoColumns,
 } from './common.js';
 import { parseGiac, printGiac } from '../giactex.js';
 import { createPlot2D } from '../plot2d.js';
@@ -524,7 +524,7 @@ async function limitSteps({ FT, Fraw, f, fT, a, b, aT, bT }) {
   const F = await norm(Fraw);
   const Fb = await norm(`subst(${F},x=${b})`), Fa = await norm(`subst(${F},x=${a})`);
   const [FbT, FaT] = [tidy(await texOf(Fb)), tidy(await texOf(Fa))];
-  const val = await norm(`(${Fb})-(${Fa})`);
+  const val = await combineLogs(await norm(`(${Fb})-(${Fa})`));          // ln 2 + ln 3 - ln 4 + 2 is given as 2 + ln(3/2)
   const valT = tidy(await texOf(val));
   const vn = await numOf(val);
   steps.push({
