@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.4] - 2026-12-06
+
 ### Fixed
 - Separable equations with an exponential in x (such as 2xy²√(y²−1)/eˣ²) no longer carry a stray factor e in f(x) and g(y); the numbers now go with f(x).
 - A solution of the form k√(a − y) = … is left as a − (…)²/k², not expanded into powers of C.
