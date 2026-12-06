@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.13] - 2026-12-06
+
 ### Restored
 - Chapter 9, definite integral: the "Limit of a sum" method is back. It is listed in the Semester 2 yearly plan (9.1 d), so removing it in 0.75.12 was a mistake.
 
