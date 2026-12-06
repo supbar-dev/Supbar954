@@ -1271,7 +1271,8 @@ export const SPECS = {
   desep: {
     title: 'Differential equation  (separable)',
     intro: 'Separates the variables in dy/dx = f(x)g(y), integrates both sides, and uses a given point to find the constant.',
-    fields: [expr('rhs', 'dy/dx =', 'x y', 'a product of a function of x and a function of y'), opt(expr('x0', 'x of a condition (optional)', '0')), opt(expr('y0', 'y of the condition (optional)', '2'))],
+    fields: [expr('rhs', 'dy/dx =', 'x y', 'a product of a function of x and a function of y'), opt(expr('x0', 'x of a condition (optional)', '0')), opt(expr('y0', 'y of the condition (optional)', '2')),
+      opt(sel('ask', 'Then find', [['none', 'nothing more'], ['x', 'x when y has a value (for example, the time to reach half)'], ['y', 'y when x has a value']], 'none')), opt(expr('askval', 'The value', '50'))],
     examples: [
       { rhs: 'x*y', x0: '0', y0: '2' }, { rhs: '(1+y^2)/(1+x^2)', x0: '', y0: '' }, { rhs: 'x/y', x0: '1', y0: '2' }, { rhs: 'y*(1-y)', x0: '0', y0: '1/2' },
       { rhs: 'exp(x-y)', x0: '0', y0: '0' }, { rhs: 'cos(x)*y^2', x0: '0', y0: '1' }, { rhs: '(y+1)/(x^2)', x0: '1', y0: '1' }, { rhs: 'y*sin(x)', x0: '', y0: '' },

@@ -8,7 +8,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Chapter 10, separable differential equations: a new optional question after the particular solution, "Then find x when y has a value" (for example the time for half of the population in a logistic equation: dy/dx = y(100 − y)/1000 with y(0) = 10 gives x = 10 ln 9 ≈ 21.97) or "y when x has a value".
+
 ### Fixed
+- The question preview on the differential equation forms now shows the spaces in "y = 3 when x = 0".
 - Chapter 9, volume of revolution: with "y-axis (curve given as x = f(y))" chosen, the examples above the boxes now show √y and y² instead of √x and x².
 
 ## [0.75.13] - 2026-12-06

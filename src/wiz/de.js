@@ -275,6 +275,27 @@ export async function deSep(v) {
     }
     const ok = await holds(`diff(${Y},x)-subst(${h},y=${Y})`);
     steps.push({ title: 'Check in the differential equation', link: 'Finally, test the answer: differentiate it and put y and dy/dx into the original equation.', blocks: [`${BS}frac{dy}{dx} = ${await T(await norm(`diff(${Y},x)`))}`, okLine(ok, 'Both sides of dy/dx = f(x) g(y) are equal ')], text: ok ? 'check ok' : 'check failed' });
+    // optional: a further question about the particular solution ("when is y = N/2?", "what is y when x = 2?")
+    if (v.ask === 'x' || v.ask === 'y') {
+      if (!hasPt) throw new Error('Give the condition (x and y) first: the question is about the particular solution.');
+      if (!(v.askval || '').trim()) throw new Error('Give the value to use in the last question.');
+      const val = await norm(E(v.askval));
+      const approx = async (g) => { const n = await numOf(g); return /pi|sqrt|ln|exp|\//.test(g) && Number.isFinite(n) ? `${BS}approx ${Math.round(n * 10000) / 10000}` : ''; };
+      if (v.ask === 'y') {
+        const out = await norm(`subst(${Y},x=${val})`);
+        steps.push({ title: `Find y when x = ${await T(val)}`, link: 'Put the value into the particular solution.', blocks: [`y = ${await T(await norm(`subst(${Y},x=${val})`).then(() => Y.replace(/(?<![A-Za-z_])x(?![A-Za-z_(])/g, `(${val})`)))}`, color(GREEN, `y = ${await T(out)} ${await approx(out)}`)], text: `y(${val}) = ${out}` });
+      } else {
+        const sols = listItems(String(await giac(`solve((${Y})=(${val}),x)`)).trim()).map((q) => q.replace(/^x\s*=\s*/, '').replace(/=.*$/, '')).filter((q) => q && !bad(q));
+        const real = [];
+        for (const q of sols) { const n = await numOf(q); if (Number.isFinite(n)) real.push({ s: await norm(q), n }); }
+        if (!real.length) throw new Error(`y never reaches ${v.askval} on this solution.`);
+        steps.push({
+          title: `Find x when y = ${await T(val)}`, link: 'Put the value of y into the particular solution and solve for x.',
+          note: real.length > 1 ? 'There is more than one value; use the one that makes sense for the question (a time is positive).' : undefined,
+          blocks: [`${await T(Y)} = ${await T(val)}`, ...(await Promise.all(real.map(async (q) => color(GREEN, `x = ${await T(q.s)} ${await approx(q.s)}`))))], text: real.map((q) => `x = ${q.s}`).join(' or '),
+        });
+      }
+    }
     steps.answer = Y;
     return steps;
   });

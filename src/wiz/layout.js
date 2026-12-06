@@ -80,8 +80,8 @@ function relRatesTex(L) {
   const given = L.given === 'y' ? '\\dfrac{dy}{dt}' : '\\dfrac{dx}{dt}';
   return lines([rel, has(L.rate) ? `${given} = ${L.rate}` : '', has(L.at) ? `${text('At the instant when ')}${L.atvar === 'y' ? 'y' : 'x'} = ${L.at}` : '']);
 }
-const dyTex = (L) => lines([`\\dfrac{dy}{dx} = ${g(L.rhs, 'f(x,\\,y)')}`, has(L.sub) ? `${text('Substitution: ')}${g(L.name, 'u')} = ${L.sub}` : '', has(L.x0) && has(L.y0) ? `y = ${L.y0} ${text('when')} x = ${L.x0}` : '']);
-const delinTex = (L) => lines([`\\dfrac{dy}{dx} + \\left(${g(L.p, 'f(x)')}\\right)y = ${g(L.q, 'g(x)')}`, has(L.x0) && has(L.y0) ? `y = ${L.y0} ${text('when')} x = ${L.x0}` : '']);
+const dyTex = (L) => lines([`\\dfrac{dy}{dx} = ${g(L.rhs, 'f(x,\\,y)')}`, has(L.sub) ? `${text('Substitution: ')}${g(L.name, 'u')} = ${L.sub}` : '', has(L.x0) && has(L.y0) ? `y = ${L.y0} ${text(' when ')} x = ${L.x0}` : '']);
+const delinTex = (L) => lines([`\\dfrac{dy}{dx} + \\left(${g(L.p, 'f(x)')}\\right)y = ${g(L.q, 'g(x)')}`, has(L.x0) && has(L.y0) ? `y = ${L.y0} ${text(' when ')} x = ${L.x0}` : '']);
 const limitTex = (L, lab) => `\\lim_{x \\to ${g(L.a, 'a')}${L.side === 'left' ? '^-' : L.side === 'right' ? '^+' : ''}} \\left(${g(L.f, 'f(x)')}\\right)`;
 const newtonTex = (L) => lines([`${g(L.f, 'f(x)')} = 0`, has(L.x0) ? `x_0 = ${L.x0}` : '']);
 const trapTex = (L) => lines([`\\int_{${g(L.a, 'a')}}^{${g(L.b, 'b')}} ${g(L.f, 'f(x)')}\\, dx`, has(L.n) ? text(`${L.n} strips`) : '']);
@@ -154,7 +154,7 @@ export const LAYOUT = {
     },
   },
   delin: { preview: delinTex, fields: { p: { row: 'pq' }, q: { row: 'pq' }, x0: { group: 'A condition (optional)', row: 'c' }, y0: { row: 'c' } } },
-  desep: { preview: dyTex, fields: { x0: { group: 'A condition (optional)', row: 'c' }, y0: { row: 'c' } } },
+  desep: { preview: dyTex, fields: { x0: { group: 'A condition (optional)', row: 'c' }, y0: { row: 'c' }, ask: { group: 'A further question (optional)' }, askval: { showIf: (v) => v.ask === 'x' || v.ask === 'y', labelFn: (v) => (v.ask === 'x' ? 'The value of y' : 'The value of x') } } },
   desub: { preview: dyTex, fields: { sub: { row: 's', wide: true }, name: { row: 's' }, x0: { group: 'A condition (optional)', row: 'c' }, y0: { row: 'c' } } },
   maclaurin: { fields: { use: { group: 'What to do with the series' }, k: { row: 'lim', showIf: (v) => v.use === 'limit' }, subtract: { showIf: (v) => v.use === 'limit' }, den: { showIf: (v) => v.use === 'limit' } } },
   autoseries: {

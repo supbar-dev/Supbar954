@@ -993,7 +993,7 @@ W('volume', 'axis f g a b',
   ['y = e^x about the y-axis', 'yfx', 'exp(x)', '', '1', '3']);
 
 // ---- Term 2: differential equations ---------------------------------------------------------------------------------
-W('desep', 'rhs x0 y0',
+W('desep', 'rhs x0 y0 ask askval',
   ['partial fractions, then the limit', 'y*(4-y)/2', '0', '1'],
   ['ln y appears twice', '(2*x+1)*y*ln(y)/x', '1', 'exp(2)'],
   ['product x y', 'x*y', '0', '2'],
@@ -1003,7 +1003,10 @@ W('desep', 'rhs x0 y0',
   ['exponential: split the index', 'exp(x-y)', '0', '0'],
   ['cos x times y squared', 'cos(x)*y^2', '0', '1'],
   ['y + 1 over x squared', '(y+1)/x^2', '1', '1'],
-  ['general solution only', 'y*sin(x)', '', '']);
+  ['general solution only', 'y*sin(x)', '', ''],
+  ['limited growth: time to reach half', 'y*(100-y)/1000', '0', '10', 'x', '50'],
+  ['growth: the value at a time', 'y/2', '0', '3', 'y', '2'],
+  ['when does y reach a value?', 'x*y', '0', '2', 'x', '4']);
 
 W('delin', 'p q x0 y0',
   ['Find the general solution, apply y(1) = 0, and sketch the particular solution', '(2*x+1)/x', '1', '1', '0'],
