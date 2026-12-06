@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Chapter 7, continuity of a function in pieces: a new choice "f discontinuous: which values of the constant?". After finding the value that makes f continuous it states that f is discontinuous for every other value (for example r ≠ 12), the way "if f is discontinuous at x = 6, find r" is worded.
+
 ## [0.75.10] - 2026-12-06
 
 ### Added

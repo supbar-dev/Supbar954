@@ -726,7 +726,8 @@ W('continuity', 'f1 a f2 ina va b f3 inb vb lo smooth',
   ['the gap is filled', '(x^2-4)/(x-2)', '2', 'x+2', 'val', '4', '', '', 'f3', '', ''],
   ['f′ continuous: find a and b', 'x^2+a*x', '1', '2*x+b', 'f2', '', '', '', 'f3', '', '', 'yes'],
   ['f′ continuous: one constant', 'exp(x)', '0', 'x^2+a*x+1', 'f2', '', '', '', 'f3', '', '', 'yes'],
-  ['f′ continuous: sin x joined to a line', 'sin(x)', '0', 'a*x+b', 'f2', '', '', '', 'f3', '', '', 'yes']);
+  ['f′ continuous: sin x joined to a line', 'sin(x)', '0', 'a*x+b', 'f2', '', '', '', 'f3', '', '', 'yes'],
+  ['f is discontinuous at x = 6: find r', '(x^2-36)/(x-6)', '6', '2*x', 'val', 'r', '', '', 'f3', '', '', 'disc']);
 
 W('unklimit', 'f a b val',
   ['a log appears in the answer', '2*x+1/x', '1', 'p', '8+ln(3)'],

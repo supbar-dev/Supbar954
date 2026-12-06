@@ -133,6 +133,13 @@ async function continuity(v, limit) {
           title: `Continuity at x = ${A}: find ${unknown.join(' and ')}`, link: 'For a continuous function all three values are equal.',
           blocks: [`${BS}begin{alignedat}{2}${shown.join(` ${BS}${BS} `)}${BS}end{alignedat}`, color(GREEN, sols)], text: unknown.map((u) => `${u}=${found[u]}`).join(', '),
         });
+        if (v.smooth === 'disc') {
+          steps.push({
+            title: `When is f discontinuous at x = ${A}?`, link: 'f is continuous only for the value found above, so for every other value it is not.',
+            blocks: [color(ORANGE, `${(await Promise.all(unknown.map(async (u) => `${u} ${BS}ne ${await T(found[u])}`))).join(`,${BS}quad `)}`), text(`f is discontinuous at x = ${A} for every value of ${unknown.join(' and ')} except the one that makes it continuous.`)],
+            text: unknown.map((u) => `${u} != ${found[u]}`).join(', '),
+          });
+        }
         const left = !isZ(await norm(`(${L})-(${R})`));
         if (left || !isZ(await norm(`(${R})-(${val})`))) broken.push({ j, kind: left ? 'jump' : 'removable' });
       } else {
@@ -215,7 +222,7 @@ export const continuitySpec = (limit) => ({
     opt(expr('b', 'Second join at x = b  (optional)', '3')), opt(expr('f3', 'Third piece  f(x) =  (optional)', 'x + 4')),
     sel('inb', 'At x = b, f is', [['f3', 'given by the third piece (x ≥ b)'], ['f2', 'given by the second piece (x ≤ b)'], ['val', 'a separate value (below)']], 'f3'),
     opt(expr('vb', 'Value f(b)  (only if separate)', '2')), opt(expr('lo', 'The first piece starts at x =  (optional)', '0')),
-    opt(sel('smooth', 'Also require', [['no', 'continuity only'], ['yes', "f′ continuous at each join (slopes equal)"]], 'no')),
+    opt(sel('smooth', 'Also require', [['no', 'continuity only'], ['yes', "f′ continuous at each join (slopes equal)"], ['disc', 'f discontinuous: which values of the constant?']], 'no')),
   ],
   examples: [
     { f1: 'x+5', a: '-2', f2: 'x^2-1', ina: 'val', va: '1', b: '', f3: '', inb: 'f3' },
