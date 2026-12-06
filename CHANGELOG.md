@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.8] - 2026-12-06
+
 ### Added
 - Chapter 12, trapezium and Simpson's rule: the comparison with the exact value now also gives the percentage error, |estimate − exact| / |exact| × 100, with the working.
 
