@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.15] - 2026-12-06
+
 ### Fixed
 - Choosing a sample from the "Start from an example" list loaded nothing: the list reset itself before the sample was filled in. It now loads (found by picking from the list with the keyboard; this affected every form with a list).
 
