@@ -970,10 +970,21 @@ body[data-view=home] .tnone{font-size:20px}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(123, 63, 196)"],[style*="color:#7b3fc4"]){color:#c9a2f8!important}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(214, 52, 43)"],[style*="color:#d6342b"]){color:#ff8078!important}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(232, 89, 12)"],[style*="color:#e8590c"]){color:#ff9a4d!important}
+:root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(0, 128, 128)"],[style*="color:#008080"]){color:#45d6ce!important}
+:root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(196, 51, 112)"],[style*="color:#c43370"]){color:#ff85b6!important}
+:root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(117, 121, 0)"],[style*="color:#757900"]){color:#d4dc64!important}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(217, 115, 26)"],[style*="color:#d9731a"]){color:#ffb057!important}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(14, 143, 143)"],[style*="color:#0e8f8f"]){color:#3fd0d0!important}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(107, 114, 128)"],[style*="color:#6b7280"]){color:#aab2bf!important}
 :root:not([data-theme=light]) :is(#rowops,#wizdock) .katex :is([style*="color: rgb(194, 24, 91)"],[style*="color:#c2185b"]){color:#ff7eb0!important}
+/* Light theme: bright, well separated colours, slightly thickened so that each one shows on the white cards. */
+:root[data-theme=light] :is(#rowops,#wizdock) .adjblock .katex :is([style*="color: rgb(23, 105, 201)"],[style*="color:#1769c9"]){color:#005ce6!important;-webkit-text-stroke:.035em currentColor}
+:root[data-theme=light] :is(#rowops,#wizdock) .adjblock .katex :is([style*="color: rgb(232, 89, 12)"],[style*="color:#e8590c"]){color:#e65100!important;-webkit-text-stroke:.035em currentColor}
+:root[data-theme=light] :is(#rowops,#wizdock) .adjblock .katex :is([style*="color: rgb(123, 63, 196)"],[style*="color:#7b3fc4"]){color:#9c1ad6!important;-webkit-text-stroke:.035em currentColor}
+:root[data-theme=light] :is(#rowops,#wizdock) .adjblock .katex :is([style*="color: rgb(0, 128, 128)"],[style*="color:#008080"]){color:#00897b!important;-webkit-text-stroke:.035em currentColor}
+:root[data-theme=light] :is(#rowops,#wizdock) .adjblock .katex :is([style*="color: rgb(196, 51, 112)"],[style*="color:#c43370"]){color:#e0006a!important;-webkit-text-stroke:.035em currentColor}
+:root[data-theme=light] :is(#rowops,#wizdock) .adjblock .katex :is([style*="color: rgb(117, 121, 0)"],[style*="color:#757900"]){color:#5c8a00!important;-webkit-text-stroke:.035em currentColor}
+:root[data-theme=light] :is(#rowops,#wizdock) .adjblock .katex :is([style*="color: rgb(30, 142, 62)"],[style*="color:#1e8e3e"]){color:#146532!important}
 
 /* a message that is not progress is a warning, not a success */
 #rowops .rmsg.err:not(:empty){background:#d9731a26;border-color:#d9731a;color:var(--fg)}

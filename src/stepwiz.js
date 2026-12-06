@@ -49,6 +49,19 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   let allShown = false;             // 'Show all' pressed: every step on one page until Restart / Back / Next
   const useBoard = () => !!(spec && (allShown || (spec.board !== false && boardOn)));
   const showAll = () => { at = steps.length - 1; allShown = true; drawSteps(); };
+  // a step with `stages` is uncovered one press at a time, then is complete (`blocks`)
+  let phase = 0, phaseAt = -1;
+  const stagesLeft = () => {
+    const st = steps[at];
+    if (!st?.stages?.length || allShown) return 0;
+    if (phaseAt !== at) { phase = at < phaseAt ? st.stages.length : 0; phaseAt = at; }     // coming back: already complete
+    return st.stages.length - phase;
+  };
+  const back = () => {
+    stagesLeft();                                    // brings `phase` up to date for this step
+    if (!allShown && steps[at]?.stages?.length && phase > 0) { phase--; drawSteps(); return; }
+    if (at > 0) { at--; allShown = false; drawSteps(); }
+  };
   let preset = {};                 // values a calling wizard asks to start with (the advisor), ascii-math / Giac text
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = /^(adjnote|pconn|farrow)/.test(cls || '') ? String(text).replace(/\u2212/g, '\u2013') : text; return e; };
@@ -336,6 +349,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       given = givenNow();
       allShown = false;
       at = 0;
+      phaseAt = -1;
       drawSteps();
     } catch (e) { note(String(e.message || e).slice(0, 140)); }
     finally { working = false; }
@@ -389,15 +403,15 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       title.append(wider);
       dock.append(title);
       const list = el('div', 'wsteps');
-      steps.forEach((st, i) => { const b = el('button', 'wsb' + (i === at ? ' on' : ''), `${i + 1}.  ${st.title}`); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); at = i; drawSteps(); }); list.append(b); });
+      steps.forEach((st, i) => { const b = el('button', 'wsb' + (i === at ? ' on' : ''), `${i + 1}.  ${st.title}`); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); at = i; phaseAt = -1; drawSteps(); }); list.append(b); });
       dock.append(list);
     }
   }
   const stepFoot = () => {
     const foot = el('div', 'wfoot rfoot');
     foot.append(
-      btn('◂ Back', () => { if (at > 0) { at--; drawSteps(); } }),
-      btn('Next ▸', next, at === steps.length - 1 ? 'xb off' : 'xb'),
+      btn('◂ Back', back),
+      btn('Next ▸', next, at === steps.length - 1 && !stagesLeft() ? 'xb off' : 'xb'),
       btn('Show all', showAll),
       btn('Try first', () => { tryFirst = true; at = 0; allShown = false; present(true); }),
       btn('Restart', restart),
@@ -454,7 +468,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     }).observe(d);
   };
   const renderBlocks = (st, into) => {
-    for (const b of st.blocks) {
+    const partly = !exporting && st === steps[at] && stagesLeft() > 0;
+    for (const b of partly ? st.stages[phase] : st.blocks) {
       const d = el('div', 'rmat adjblock');
       try { katex.render(shownTex(b), d, { throwOnError: true, displayMode: true }); } catch { d.textContent = b; }
       into.append(d);
@@ -494,7 +509,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     if (cs.rest) form.append(el('div', 'adjnote', cs.rest));
     renderBlocks(s, form);
     if (s.widget) { const w = el('div', 'wwidget'); form.append(w); queueMicrotask(() => s.widget(w)); }   // custom content, e.g. a 3D graph
-    if (at === steps.length - 1) form.append(finishedEl());
+    if (at === steps.length - 1 && !stagesLeft()) form.append(finishedEl());
     box.append(form);
     box.append(stepFoot());
     onStage('steps', spec);
@@ -594,7 +609,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   const finishedEl = () => el('div', 'pdone', '✓  Finished');
   function cardsInto(body, gate) {
     const hidden = isFlow() ? flowInto(body) : stackInto(body, gate);
-    if (!hidden && !exporting && at === steps.length - 1) body.append(finishedEl());
+    if (!hidden && !exporting && at === steps.length - 1 && !stagesLeft()) body.append(finishedEl());
     return hidden;
   }
   function stackInto(body, gate) {
@@ -653,12 +668,17 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   }
   const next = () => {
     if (presenting && tryFirst && !revealed) { revealed = true; return drawPresent(); }   // first show the hidden working
+    if (stagesLeft() > 0) {
+      phase++; drawSteps();
+      requestAnimationFrame(() => { const all = box.querySelectorAll('.wform .adjblock'); all[all.length - 1]?.scrollIntoView({ block: 'nearest' }); });   // the newest line in sight
+      return;
+    }
     if (at < steps.length - 1) { at++; drawSteps(); }
   };
 
   // ---- export: the finished solution as a white sheet, saved as PDF through the browser's own print dialog
   let exporting = null;                                 // what to put back when the preview is closed
-  const finished = () => stage === 'steps' && steps.length > 0 && at === steps.length - 1;
+  const finished = () => stage === 'steps' && steps.length > 0 && at === steps.length - 1 && !stagesLeft();
   // the big keys are rebuilt after each drawing, so they are marked just afterwards
   const markPdfKey = () => queueMicrotask(() => {
     document.querySelector('.sk-pdf')?.classList.toggle('off', !finished());
@@ -751,7 +771,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     const go = (fn) => { e.preventDefault(); e.stopPropagation(); fn(); };
     if (e.key === 'Escape') go(() => present(false));
     else if ([' ', 'ArrowRight', 'ArrowDown', 'PageDown', 'Enter'].includes(e.key)) go(next);
-    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(() => { if (at > 0) { at--; allShown = false; drawSteps(); } });
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(back);
   }
   function drawPresent() {
     stage = 'steps'; host = box;
@@ -774,10 +794,10 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     box.append(body);
     const foot = el('div', 'wfoot rfoot pfoot');
     foot.append(
-      btn('◂ Back', () => { if (at > 0) { at--; allShown = false; drawSteps(); } }),
+      btn('◂ Back', back),
       el('span', 'pcount', `Step ${at + 1} of ${steps.length}${hidden ? '  ·  tap the blurred working to reveal it' : ''}`),
       btn('Show all', () => { at = steps.length - 1; revealed = true; allShown = true; drawSteps(); }),
-      btn(hidden ? 'Reveal' : at >= steps.length - 1 ? 'Done ✓' : 'Next step ▸', () => (!hidden && at >= steps.length - 1 ? present(false) : next()), 'wok'),   // Done leaves Present mode
+      btn(hidden ? 'Reveal' : at >= steps.length - 1 && !stagesLeft() ? 'Done ✓' : 'Next step ▸', () => (!hidden && at >= steps.length - 1 && !stagesLeft() ? present(false) : next()), 'wok'),   // Done leaves Present mode
     );
     box.append(foot);
     body.scrollTop = body.scrollHeight;
@@ -826,7 +846,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       if (a === 'try') { if (stage === 'steps') { tryFirst = true; at = 0; allShown = false; present(true); } else if (stage === 'entry') note('Press Start first, then Try first.'); return true; }
       if (a === 'present') { if (!presenting) tryFirst = false; }
       if (a === 'present') { if (stage === 'steps') present(!presenting); else if (stage === 'entry') note('Press Start first, then Present.'); return true; }
-      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') { if (at > 0) { at--; allShown = false; drawSteps(); } } else if (a === 'all') showAll(); else if (a === 'restart') restart(); else if (a === 'edit') drawEntry(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
+      if (stage === 'steps') { if (a === 'next') next(); else if (a === 'back') back(); else if (a === 'all') showAll(); else if (a === 'restart') restart(); else if (a === 'edit') drawEntry(); else if (a === 'pdf') exportSheet(); else if (a === 'close') close(); }
       return true;
     }
     if (tok === 'ESC' || tok === 'MENU' || tok === 'VCALC' || tok === 'VGRAPH') { close(); return true; }
@@ -845,7 +865,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
         f[Math.min(f.length - 1, Math.max(0, f.indexOf(document.activeElement) + (tok === 'DOWN' ? 1 : -1)))]?.focus();
         return true;
       }
-      if (stage === 'steps') { if (tok === 'DOWN') next(); else if (at > 0) { at--; drawSteps(); } return true; }
+      if (stage === 'steps') { if (tok === 'DOWN') next(); else back(); return true; }
       const cur = document.activeElement;
       if (cur?.dataset?.cell) {
         // inside a matrix: up / down move along the column; past the edge (and in a vector row) jump to the previous / next input group

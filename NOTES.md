@@ -2,7 +2,21 @@
 
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-05. **Start with the section 'HANDOVER: start here' just below.**
 
-## HANDOVER: start here (2026-12-05, v0.73.0 live)
+## HANDOVER: start here (2026-12-06, committed, not released)
+
+**State.** Today's changes are committed locally, **not pushed, not deployed**; the version is still 0.73.0 (the live site) and the changes are under `## [Unreleased]` in CHANGELOG.md. The repository is public: ask before pushing. The `.exe` is still 0.65.0. `graphify-out/` and the untracked files in the project folder are left out of commits.
+
+**Done.** Matrix multiplication colours and wording. Series products are now a grid coloured by power (`productCollection` in `wiz/autoseries.js`, used by `autoseries` and `stdseries`); the user asked for the written-out exam layout under it to be removed. Steps may carry `stages` (part-revealed `blocks`), which Next / Back walk through in `stepwiz.js`; Show all and Save PDF use `blocks`. `pq` without a dot and `(ln x)^2` brackets are applied to all wizards (`texOf` in `rowopsym.js`, `giactex.js`, `asciifix.js`). Examples 1, 2, 6 of `autoseries` are now e^x cos 2x, e^x ln(1+x), (ln(1+x))^2.
+
+**Open.**
+- Not tried: the reveal with Save PDF, Show all and Try first; iPad and projector. In Present mode the top of the grid can scroll off once the sums appear (A- makes it smaller; sums beside the grid is the offered fix).
+- The linear DE change has not been looked at on screen.
+- Offered, not answered: write ln(1 + x) in that order (it shows as ln(x + 1) in later lines).
+- Bug found 2026-12-06, not fixed: after `pdf` example 10, Giac `gaussquad` returns a pair instead of a number for the rest of the session, so a later "Calculator value" shows undefined (seen on `autoseries` example 9). Reload clears it. The `pdf` wizard and the integral check were not changed today.
+- Checks before this commit: `/tests.html` all passed; `/wizards.html` 515 ok, 0 failed; all examples 1100 run, 1 failure (the bug above) and 8 boxes read differently (partial #4/#10, limit #6/#9/#10, deadvice #2-4: infinity, dy/dx and partial-fraction input).
+- Example 8 of `autoseries`: the series and calculator values of the integral agree to 4 decimal places only.
+
+## Earlier handover (2026-12-05, v0.73.0 live)
 
 **State.** v0.73.0 is live at https://supbar954.web.app. Firebase Hosting deployment succeeded, and the live homepage and bundle responded with HTTP 200 and the new version. Local `main` contains the STPM practice commit `c1306cb` and release commit `221c9f6`, tagged `v0.73.0`. The v0.73.0 release tag and the handover on `main` have been pushed to GitHub. The repository is public. Use original example data, keep student data and exam papers out of Git, and ask before pushing. The Windows executable and installer are still v0.65.0. Build them only on request. Use PowerShell for workspace commands.
 

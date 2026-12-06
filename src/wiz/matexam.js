@@ -17,16 +17,22 @@ const sub = (e, values) => norm(Object.entries(values).reduce((t, [k, v]) => `su
 const colTex = async (list) => pm(await Promise.all(list.map(async (q) => [await texOf(q)])));
 
 /** A times B: the result and the "matrix of sums" written the classroom way */
-export async function product(A, B) {
+export async function product(A, B, { leftColors, rightColors } = {}) {
   const AT = await texRows(A), BT = await texRows(B);
+  const left = leftColors ? AT.map((row) => row.map((entry, k) => color(leftColors[k], entry))) : AT;
+  const right = rightColors ? BT.map((row, k) => row.map((entry) => color(rightColors[k], entry))) : BT;
   const R = [], sums = [];
   for (let i = 0; i < A.length; i++) {
     const row = [];
     for (let j = 0; j < B[0].length; j++) row.push(await norm(A[i].map((x, k) => `(${x})*(${B[k][j]})`).join('+')));
     R.push(row);
-    sums.push(B[0].map((_, j) => AT[i].map((t, k) => `${wrap(t)}(${BT[k][j]})`).join('+')));
+    sums.push(B[0].map((_, j) => AT[i].map((entry, k) => {
+      const first = wrap(entry);
+      const factor = leftColors ? color(leftColors[k], first) : first;
+      return `${factor}(${right[k][j]})`;
+    }).join('+')));
   }
-  return { R, AT, BT, sums, RT: await texRows(R) };
+  return { R, AT: left, BT: right, sums, RT: await texRows(R) };
 }
 
 // ---- equations typed in any order --------------------------------------------------------------------------------------

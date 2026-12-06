@@ -1,7 +1,7 @@
 // Topic 3 (continued): matrix arithmetic and solving a system with the inverse. The inverse itself is found by the
 // adjoint method only (wiz/matdet.js), as the STPM syllabus asks.
 import {
-  BS, GREEN, ORANGE, color, text, wrap, isZ, giac, norm, texOf, expr, mat, sel, opt, lines, matTexOf, texRows, parseMat, giacMat, joinTerms,
+  BS, GREEN, BLUE, ORANGE, PURPLE, color, text, wrap, isZ, giac, norm, texOf, expr, mat, sel, opt, lines, matTexOf, texRows, parseMat, giacMat, joinTerms,
 } from './common.js';
 import { detWorking, cofactorWorking } from './matdet.js';
 import { product, matchEquations, equationFields } from './matexam.js';
@@ -43,10 +43,13 @@ async function matOps(v) {
   if (A[0].length !== B.length) throw new Error(`A is ${A.length} × ${A[0].length} and B is ${B.length} × ${B[0].length}: the number of columns of A must equal the number of rows of B.`);
   steps.push({ title: 'Check the sizes', link: 'Can the two be multiplied?', note: 'A (m × n) times B (n × p) is defined and gives an m × p matrix.', blocks: [`(${dims(A)})(${dims(B)}) ${BS}Rightarrow ${A.length} ${BS}times ${B[0].length}`], text: `result is ${A.length}x${B[0].length}` });
   // the classroom layout: A B side by side, one matrix of sums, then the answer
-  const { R, sums } = await product(A, B);
+  const { R, AT: coloredA, BT: coloredB, sums, RT } = await product(A, B, {
+    leftColors: [BLUE, ORANGE, PURPLE],
+    rightColors: ['#008080', '#c43370', '#757900'],
+  });
   steps.push({
-    title: 'Row of A times column of B', note: 'Entry (i, j) of AB is the sum of (row i of A) × (column j of B), entry by entry.',
-    blocks: [`AB = ${pm(AT)}${pm(BT)}`, `= ${pm(sums)}`, `= ${color(GREEN, pm(await texRows(R)))}`], text: `AB = ${giacMat(R)}`,
+    title: 'Row of A times column of B', note: 'Entry (i, j): multiply row i of A by column j of B, pair by pair, then add',
+    blocks: [`AB = ${pm(coloredA)}${pm(coloredB)}`, `= ${pm(sums)}`, `= ${color(GREEN, pm(RT))}`], text: `AB = ${giacMat(R)}`,
   });
   const chk = await norm(`normal(${giacMat(A)}*${giacMat(B)}-${giacMat(R)})`);
   steps.push({ title: 'Check', blocks: [isZeroMat(chk) ? `${text('Agrees with the CAS ')}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: 'check ok' });

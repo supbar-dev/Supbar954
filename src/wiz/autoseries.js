@@ -1,7 +1,7 @@
 // Topic 11: a series built from the standard series, for a function that is typed as it is written, e.g.  sin(x^2)/(1 + x^2),  ln((1 + x)/(1 - x)),  sin(3x) cos(3x).
 // The idea taught: every function is made of a few standard series (e^u, sin u, cos u, ln(1 + u), (1 + u)^n) with u replaced by an expression in x;
 // each factor is expanded only as far as the power of x that is asked for; the factors are combined; then the series is used (a value, an integral, a limit).
-import { BS, BLUE, ORANGE, GREEN, PURPLE, color, text, wrap, isZ, E, giac, norm, texOf, lines, inRadians, numOf, expr, sel, opt } from './common.js';
+import { BS, BLUE, ORANGE, GREEN, PURPLE, GRAY, color, text, wrap, isZ, E, giac, norm, texOf, lines, inRadians, numOf, expr, sel, opt } from './common.js';
 import { giacToLatex, parseGiac, printGiac } from '../giactex.js';
 
 const FACT = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
@@ -41,7 +41,7 @@ const polyG = (coefs) => coefs.map((c, k) => `(${c})*x^${k}`).join('+') || '0';
 const singleTerm = (c, k) => seriesTex([...Array(k).fill('0'), c], false);
 const rowColors = [BLUE, ORANGE, PURPLE, '#0e8f8f'];
 
-async function collectionTable(heading, labels, rows, totals, formatCell, secondHeader) {
+async function collectionTable(heading, labels, rows, totals, formatCell) {
   const columns = totals.map((_, k) => k).filter((k) => rows.some((row) => row[k]));
   if (!columns.length) return '';
   const header = [heading ? text(heading) : '', ...columns.map((k) => k === 0 ? text('Constant') : k === 1 ? 'x' : `x^{${k}}`)];
@@ -52,7 +52,6 @@ async function collectionTable(heading, labels, rows, totals, formatCell, second
   const grid = `|l|${'r|'.repeat(columns.length)}`;
   const rule = `${BS}hline `;
   const rowEnd = ` ${BS}${BS} ${rule}`;
-  const subheader = secondHeader ? [await secondHeader(columns)] : [];
   const padCell = (cell) => {
     if (!cell) return '';
     const math = `$${BS}textstyle ${cell}$`;
@@ -60,34 +59,59 @@ async function collectionTable(heading, labels, rows, totals, formatCell, second
     const horizontal = `${BS}hspace{0.25em}`;
     return `${horizontal}${vertical}${cell}${horizontal}`;
   };
-  const contents = [header, ...subheader, ...body, sum].map((row) => row.map(padCell).join(' & ')).join(rowEnd);
+  const contents = [header, ...body, sum].map((row) => row.map(padCell).join(' & ')).join(rowEnd);
   return `{${BS}large ${BS}begin{array}{${grid}}${rule}${contents}${rowEnd}${BS}end{array}}`;
 }
 
+// one pale colour for each power of x; the writing inside stays dark, so the cells read the same in both themes
+const POWER_FILL = ['#bfdbfe', '#fde68a', '#fbcfe8', '#bbf7d0', '#ddd6fe', '#fed7aa', '#a5f3fc', '#d9f99d'];
+const CELL_INK = '#111827';
+const WAITING = '#e5e7eb';
+/** a coloured cell of fixed size with its contents in the middle */
+const cell = (fill, tex) => `${BS}colorbox{${fill}}{$${BS}color{${CELL_INK}}${BS}displaystyle ${BS}rule[-1.1em]{0pt}{2.9em}${BS}hspace{2.4em}${BS}mathclap{${tex}}${BS}hspace{2.4em}$}`;
+/** a small coloured tag naming a power, for the lines under the grid */
+const tag = (fill, tex) => `${BS}colorbox{${fill}}{$${BS}color{${CELL_INK}}${tex}$}`;
+const powerName = (k) => (k === 0 ? text('constant') : k === 1 ? 'x' : `x^{${k}}`);
+
+/** Multiplying two series: a grid (first series down the side, second along the top) with equal powers in one colour,
+ *  then each power collected. `blocks` is the finished working; `stages` shows it one colour at a time. */
 export async function productCollection(a, b, totals) {
-  const labels = [], rows = [];
-  const first = async (c, k) => color(BLUE, wrap(await singleTerm(c, k)));
-  for (const [i, c] of a.entries()) {
-    if (isZ(c)) continue;
-    const row = [];
-    for (const [j, d] of b.entries()) {
-      if (i + j < totals.length && !isZ(d)) row[i + j] = { c, d, i, j };
+  const N = totals.length - 1;
+  const rows = a.map((c, i) => ({ c, i })).filter(({ c, i }) => !isZ(c) && b.some((d, j) => !isZ(d) && i + j <= N));
+  const cols = b.map((d, j) => ({ d, j })).filter(({ d, j }) => !isZ(d) && a.some((c, i) => !isZ(c) && i + j <= N));
+  if (!rows.length || !cols.length) return { blocks: [], stages: [] };
+  const powers = [...new Set(rows.flatMap(({ i }) => cols.map(({ j }) => i + j)).filter((k) => k <= N))].sort((x, y) => x - y);
+  const fill = (k) => POWER_FILL[powers.indexOf(k) % POWER_FILL.length];
+  const left = await Promise.all(rows.map(({ c, i }) => singleTerm(c, i)));
+  const top = await Promise.all(cols.map(({ d, j }) => singleTerm(d, j)));
+
+  const products = [];                      // the simplified product for each cell that is needed
+  for (const { c, i } of rows) products.push(await Promise.all(cols.map(async ({ d, j }) => (i + j <= N ? singleTerm(await norm(`(${c})*(${d})`), i + j) : ''))));
+  const head = [`${BS}times`, ...top.map((t) => color(ORANGE, t))].join(' & ');
+  const rowEnd = ` ${BS}${BS}[0.35em] `;
+  /** the grid with the first `shown` colours filled in; the other cells that are needed wait with a question mark */
+  const table = (shown) => {
+    const body = rows.map(({ i }, r) => [color(BLUE, left[r]), ...cols.map(({ j }, q) => {
+      const k = i + j;
+      if (k > N) return color(GRAY, powerName(k));
+      return powers.indexOf(k) < shown ? cell(fill(k), products[r][q]) : cell(WAITING, '?');
+    })].join(' & '));
+    return `${BS}def${BS}arraycolsep{0.3em} ${BS}begin{array}{c|${'c'.repeat(cols.length)}} ${head}${rowEnd}${BS}hline ${body.join(rowEnd)} ${BS}end{array}`;
+  };
+
+  const sums = [];
+  for (const k of powers) {
+    const parts = [];
+    for (const [r, { i }] of rows.entries()) {
+      for (const [q, { j }] of cols.entries()) if (i + j === k) parts.push(products[r][q]);
     }
-    if (!row.length) continue;
-    labels.push(await first(c, i));
-    rows.push(row);
+    const added = parts.map((t, n) => (n === 0 ? t : t.startsWith('-') ? `- ${t.slice(1)}` : `+ ${t}`)).join(' ');
+    const total = isZ(totals[k]) ? '0' : await singleTerm(totals[k], k);
+    sums.push(`${tag(fill(k), powerName(k))} &: ${BS}quad ${parts.length > 1 ? `${added} = ` : ''}${color(GREEN, total)}`);
   }
-  return collectionTable('', labels, rows, totals, async ({ c, d, i, j }, k) => {
-    const product = `${await first(c, i)}${BS}cdot ${color(ORANGE, wrap(await singleTerm(d, j)))}`;
-    const simplified = await singleTerm(await norm(`(${c})*(${d})`), k);
-    return `{${BS}normalsize ${BS}begin{gathered}${product}${BS}${BS}[0.2em]= ${color(PURPLE, simplified)}${BS}end{gathered}}`;
-  }, async (columns) => [
-    '',
-    ...await Promise.all(columns.map(async (k) => {
-      const { d, j } = rows.find((row) => row[k])[k];
-      return `{${BS}normalsize ${color(ORANGE, await singleTerm(d, j))}}`;
-    })),
-  ]);
+  const collected = (shown) => `${BS}begin{aligned} ${sums.slice(0, shown).join(` ${BS}${BS}[0.4em] `)} ${BS}end{aligned}`;
+  const stages = Array.from({ length: powers.length + 1 }, (_, n) => (n ? [table(n), collected(n)] : [table(0)]));
+  return { blocks: stages[powers.length], stages };
 }
 
 export const seriesLimitFields = [
@@ -429,11 +453,13 @@ export async function autoSeries(v) {
           text: `${ev.key} series`,
         });
       } else if (ev.kind === 'mul') {
+        const factors = `${await seriesFactor(ev.a, BLUE)}${await seriesFactor(ev.b, ORANGE)}`;
+        const grid = await productCollection(ev.a, ev.b, ev.res);
         steps.push({
           title: 'Multiply the two series',
-          link: 'The function is a product (or a quotient written as a product): multiply the two series, but only collect the powers up to the one wanted.',
-          note: 'Blue terms come from the first series and orange terms from the second. Each pair has powers that add up to the power being collected.',
-          blocks: [`${await seriesFactor(ev.a, BLUE)}${await seriesFactor(ev.b, ORANGE)}`, await productCollection(ev.a, ev.b, ev.res), `= ${color(GREEN, await seriesTex(ev.res))}`],
+          link: `Multiply the two series, keeping terms up to ${N === 1 ? 'x' : `x${sup(N)}`}`,
+          blocks: [factors, ...grid.blocks, `= ${color(GREEN, await seriesTex(ev.res))}`],
+          stages: grid.stages.map((shown) => [factors, ...shown]),
           text: 'product',
         });
       } else if (ev.kind === 'pow') {
@@ -441,21 +467,23 @@ export async function autoSeries(v) {
         const q = Number(ev.qT);
         const baseS = `${BS}left(${await seriesTex(ev.b)}${BS}right)`;
         if (q >= 2 && q <= 4) {
-          const blocks = [];
+          const blocks = [], stages = [];
           const right = await seriesFactor(ev.b, ORANGE);
           let cur = ev.b;
           for (let i = 2; i <= q; i++) {
             const nxt = await mul(cur, ev.b);
-            blocks.push(`${BS}left(${ev.bT}${BS}right)^{${i}} = ${await seriesFactor(cur, BLUE)}${right}`);
-            blocks.push(await productCollection(cur, ev.b, nxt));
+            const heading = `${BS}left(${ev.bT}${BS}right)^{${i}} = ${await seriesFactor(cur, BLUE)}${right}`;
+            const grid = await productCollection(cur, ev.b, nxt);
+            stages.push(...grid.stages.map((shown) => [...blocks, heading, ...shown]));
+            blocks.push(heading, ...grid.blocks);
             blocks.push(`= ${color(GREEN, await seriesTex(nxt))}`);
             cur = nxt;
           }
           steps.push({
             title: `Multiply out the power ${ev.qT}`,
             link: q === 2 ? 'A square is the series multiplied by itself: multiply the two copies, one power of x at a time.' : `A power is repeated multiplication: (…)^${q} is ${q - 1} multiplications of the series, done one after the other.`,
-            note: 'Each multiplication is done one power of x at a time (the powers of the two terms add up to k). Terms above the wanted power are never needed.',
-            blocks, text: 'power',
+            note: 'Cells of one colour have the same power of x. Add them. Powers above the one wanted are not needed.',
+            blocks, stages, text: 'power',
           });
         } else {
           steps.push({ title: `Multiply out the power ${ev.qT}`, blocks: [`${BS}left(${await seriesTex(ev.b)}${BS}right)^{${ev.qT}} = ${color(GREEN, await seriesTex(ev.res))}`], text: 'power' });

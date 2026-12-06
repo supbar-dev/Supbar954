@@ -895,8 +895,9 @@ async function stdSeries(v) {
       const secondFactor = color(ORANGE, `${BS}left(${await seriesTex(c2)}${BS}right)`);
       const collection = await M_SER.productCollection(c1, c2, coefs);
       steps.push({
-        title: 'Multiply the two series', note: 'Blue terms come from the first series and orange terms from the second. Add each column to collect like powers of x.',
-        blocks: [`${firstFactor}${secondFactor}`, ...(collection ? [collection] : []), `= ${color(GREEN, await seriesTex(coefs))}`],
+        title: 'Multiply the two series', note: 'Cells of one colour have the same power of x. Add them.',
+        blocks: [`${firstFactor}${secondFactor}`, ...collection.blocks, `= ${color(GREEN, await seriesTex(coefs))}`],
+        stages: collection.stages.map((shown) => [`${firstFactor}${secondFactor}`, ...shown]),
         text: `product = ${polyGiac(coefs)} + ...`,
       });
     }

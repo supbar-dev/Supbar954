@@ -29,6 +29,29 @@ export async function norm(e) {
   if (/[0-9][.][0-9]/.test(out)) out = clean(await giac(`normal(exact(${src}))`));
   return out;
 }
+/** a power of a logarithm is written with brackets, (ln x)^2, never ln^2 x */
+export function bracketLogPowers(tex) {
+  const head = /\\(ln|log)\s*\^\{([^{}]*)\}\s*/g;
+  let out = '', last = 0, m;
+  while ((m = head.exec(tex))) {
+    const start = m.index + m[0].length;
+    let end = start;
+    if (tex.startsWith('\\left', start)) {                      // the argument is a bracket: find its partner
+      const side = /\\(left|right)(?![a-zA-Z])\s*(\\[{}|]|\\[a-zA-Z]+|.)/g;
+      side.lastIndex = start;
+      let depth = 0, s;
+      while ((s = side.exec(tex))) { depth += s[1] === 'left' ? 1 : -1; if (!depth) { end = side.lastIndex; break; } }
+    } else {                                                    // a single letter or number
+      const one = /^(\\[a-zA-Z]+|[a-zA-Z](?:_\{[^{}]*\})?|\d+)/.exec(tex.slice(start));
+      if (one) end = start + one[0].length;
+    }
+    if (end === start) continue;
+    const arg = bracketLogPowers(tex.slice(start, end));
+    out += `${tex.slice(last, m.index)}\\left(\\${m[1]}${arg.startsWith('\\left') ? '' : ' '}${arg}\\right)^{${m[2]}}`;
+    last = head.lastIndex = end;
+  }
+  return out + tex.slice(last);
+}
 const texCache = new Map();
 export async function texOf(e) {
   if (texCache.has(e)) return texCache.get(e);
@@ -46,6 +69,8 @@ export async function texOf(e) {
       t = t.replace(/\\\^/g, '^');                        // Giac writes sin(x)^2 as \sin\^{2}x: "\^" is an accent in LaTeX, "^" is the power
     }
     t = tidySurds(mergeFractions(t)).replace(/(?<![A-Za-z])e\^\{1\}/g, 'e');   // e^1 is written e
+    t = t.replace(/(?<![\\A-Za-z])([A-Za-z](?:\^\{[^{}]*\})?)\s*\\cdot\s*(?=[A-Za-z](?![A-Za-z]))/g, '$1');   // p·q is written pq
+    t = bracketLogPowers(t);
   } catch { /* keep plain text */ }
   texCache.set(e, t);
   return t;

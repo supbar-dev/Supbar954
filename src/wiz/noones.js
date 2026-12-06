@@ -44,6 +44,7 @@ export function tidySteps(steps) {
   const walk = (st) => {
     if (!st) return;
     if (st.blocks) st.blocks = st.blocks.map(noOnes);
+    if (st.stages) st.stages = st.stages.map((blocks) => blocks.map(noOnes));
     if (st.goal) st.goal = noOnes(st.goal);
     if (st.then) walk(st.then);
   };

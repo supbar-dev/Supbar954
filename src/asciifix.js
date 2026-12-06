@@ -34,7 +34,8 @@ const brackets = (str) => {
       const j = closing(s, i + m[0].length);
       if (j) {
         const call = m[0] + brackets(s.slice(i + m[0].length, j - 1)) + ')';
-        out += /^\s*\//.test(s.slice(j)) || /\/\s*$/.test(out) ? `(${call})` : call;       // a call before "/" (numerator) or after it (denominator)
+        const logPower = /^(ln|log)\($/.test(m[0]) && /^\s*\^/.test(s.slice(j));        // (ln x)^2 is shown with its brackets
+        out += logPower || /^\s*\//.test(s.slice(j)) || /\/\s*$/.test(out) ? `(${call})` : call;       // a call before "/" (numerator) or after it (denominator)
         i = j; continue;
       }
     }

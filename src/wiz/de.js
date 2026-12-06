@@ -300,7 +300,6 @@ export async function deLin(v) {
       link: 'Multiply every term of the equation by I(x) = ' + plainText(mu) + ', then simplify the new coefficients.',
       blocks: [
         `${Imu}${BS}frac{dy}{dx} + ${Imu}${BS}cdot ${wrap(color(CF, PT))}${BS},y = ${Imu}${BS}cdot ${wrap(color(CG, QT))}`,
-        lines([`I(x)${BS}cdot f(x) &= ${wrap(muT)}${BS}cdot ${wrap(PT)} = ${muPT}`, `I(x)${BS}cdot g(x) &= ${wrap(muT)}${BS}cdot ${wrap(QT)} = ${muQT}`]),
         `${Imu}${BS}frac{dy}{dx} + ${wrap(muPT)}${BS},y = ${muQT}`,
       ],
       text: `(${mu}) y' + (${muP}) y = ${muQ}`,

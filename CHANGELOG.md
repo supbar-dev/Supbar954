@@ -8,6 +8,16 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Multiplying two series is shown as a grid, with one colour for each power of x. Next uncovers one colour at a time with its sum; Back hides it again.
+
+### Changed
+- Matrix multiplication colour-codes the entries, with brighter colours in light mode and a shorter explanation.
+- Two single letters multiplied are written together (pq, not p·q).
+- A power of a logarithm is written with brackets, (ln x)², in the working and when an example fills the entry box.
+- Examples 1, 2 and 6 of the series-from-standard-series wizard replaced.
+- The linear differential equation working no longer shows the separate I(x)·f(x) and I(x)·g(x) lines.
+
 ## [0.73.0] - 2026-12-05
 
 ### Added

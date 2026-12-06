@@ -21,7 +21,7 @@ for (const [id, v, note] of ALL_TESTS) {
     if (!steps.length) throw new Error('no steps');
     for (const [i, s] of steps.entries()) {
       if (!s.title) throw new Error(`step ${i + 1} has no title`);
-      for (const b of s.blocks || []) { try { katex.renderToString(b, { throwOnError: true }); katex.renderToString(tidySigns(b), { throwOnError: true }); } catch (e) { throw new Error(`step ${i + 1} (${s.title}) LaTeX: ${String(e.message).slice(0, 90)} :: ${b.slice(0, 80)}`); } }
+      for (const b of [...(s.blocks || []), ...(s.stages || []).flat()]) { try { katex.renderToString(b, { throwOnError: true }); katex.renderToString(tidySigns(b), { throwOnError: true }); } catch (e) { throw new Error(`step ${i + 1} (${s.title}) LaTeX: ${String(e.message).slice(0, 90)} :: ${b.slice(0, 80)}`); } }
     }
     const last = steps[steps.length - 1];
     out.push(`ok   ${tag} -> ${steps.length} steps | ${String(steps[steps.length - 2 < 0 ? 0 : steps.length - 2].text).slice(0, 70)} | ${String(last.text).slice(0, 50)}${note ? '  [' + note + ']' : ''}`);

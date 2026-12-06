@@ -130,7 +130,8 @@ function bin(n) {
   if (op === '/') return `${BS}frac{${pr(strip(n.l))}}{${pr(strip(n.r))}}`;
   if (op === '^') {
     const base = strip(n.l);
-    const b = base.t === 'bin' || base.t === 'neg' ? `${BS}left(${pr(base)}${BS}right)` : pr(n.l);
+    const isLog = base.t === 'call' && /^(ln|log|log10)$/.test(base.name);            // (ln x)^2, not ln(x)^2
+    const b = base.t === 'bin' || base.t === 'neg' || isLog ? `${BS}left(${pr(base)}${BS}right)` : pr(n.l);
     return `${b}^{${pr(strip(n.r))}}`;
   }
   if (op === '*') {
