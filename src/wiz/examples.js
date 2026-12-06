@@ -741,6 +741,19 @@ W('unklimit', 'f a b val',
   ['a shifted denominator', '1/(x+1)', '0', 'p', 'ln(4)'],
   ['one answer is rejected (f undefined at 0)', '2/x^3', '1', 'p', '3/4']);
 
+W('relrates3', 'rel wanted rx ry rz vx vy vz',
+  ['two ships leaving a port', 'z^2 = x^2 + y^2', 'z', '20', '30', '', '60', '80', ''],
+  ['z is given instead of y', 'z^2 = x^2 + y^2', 'z', '2', '3', '', '6', '', '10'],
+  ['the rate of a short side', 'z^2 = x^2 + y^2', 'x', '', '2', '1', '', '12', '13'],
+  ['two cars approaching a junction', 'z^2 = x^2 + y^2', 'z', '-5', '-4', '', '8', '6', ''],
+  ['area of a rectangle', 'z = x*y', 'z', '2', '-1', '', '5', '3', ''],
+  ['area of a triangle', 'z = x*y/2', 'z', '1', '2', '', '6', '4', ''],
+  ['two resistors in parallel', '1/z = 1/x + 1/y', 'z', '2', '3', '', '10', '15', ''],
+  ['a product of powers', 'z = x^2*y', 'z', '1', '-1', '', '2', '3', ''],
+  ['the rate of y, given x and z', 'z^2 = x^2 + y^2', 'y', '3', '', '5', '3', '', '5'],
+  ['a product of powers, other values', 'z = x^2*y', 'z', '0.5', '2', '', '3', '4', ''],
+  ['a sum of squares', 'z = x^2 + y^2', 'z', '1', '2', '', '3', '4', '']);
+
 W('deriv', 'f',
   ['inverse tangent of a fraction', 'atan((1+2*x)/(1-x))'],
   ['ln of a square root', 'ln(sqrt((2+x)/(2-x)))'],

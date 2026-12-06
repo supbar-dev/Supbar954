@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Chapter 8: a new wizard "Related rates of three quantities  (two ships)". Three quantities x, y, z are linked by one relation (z² = x² + y², z = xy, 1/z = 1/x + 1/y, ...); two rates are given and one is wanted. It differentiates each side with respect to t, finds the third value at the instant from the relation, puts the values in and solves. Eleven examples.
+
 ## [0.75.9] - 2026-12-06
 
 ### Added

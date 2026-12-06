@@ -127,6 +127,7 @@ export const LAYOUT = {
       atvar: { group: 'At what moment' }, at: { row: 'at' },
     },
   },
+  relrates3: { fields: { rx: { row: 'rr', showIf: (v) => v.wanted !== 'x' }, ry: { row: 'rr', showIf: (v) => v.wanted !== 'y' }, rz: { row: 'rr', showIf: (v) => v.wanted !== 'z' }, vx: { row: 'vv' }, vy: { row: 'vv' }, vz: { row: 'vv' } } },
   macode: { fields: { y0: { row: 'ic' }, y1: { row: 'ic', showIf: (v) => primesIn(v.rel) >= 2 }, y2: { row: 'ic', showIf: (v) => primesIn(v.rel) >= 3 } } },
   demodel: {
     preview: demodelTex,
