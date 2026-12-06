@@ -1121,4 +1121,4 @@ body.exporting #rowops .fgrid{grid-template-columns:minmax(0,1fr);margin-left:60
 #rowops .wseg.col button.wsegb{text-align:left}
 #rowops button.wsegb.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 
-#rowops .wcrumb{font-size:13px;opacity:.7;margin:0 0 2px;letter-spacing:.2px}
+#rowops .wcrumb{font-size:15px;font-weight:600;color:var(--acc);margin:0 0 3px;letter-spacing:.2px}
