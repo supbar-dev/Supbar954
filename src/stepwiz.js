@@ -225,7 +225,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       drawPreview();
     };
     refreshForm = refresh;
-    form.addEventListener('input', refresh);
+    form.addEventListener('input', (e) => { if (!e.target.classList?.contains('wexsel')) refresh(); });   // choosing a sample fires input first: it must not clear the choice before the sample loads
     form.addEventListener('change', refresh);
     for (const f of spec.fields) {                     // an augmented matrix: square sides and a bar before the last column
       if (!f.augBy) continue;

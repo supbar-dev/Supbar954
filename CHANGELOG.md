@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed
+- Choosing a sample from the "Start from an example" list loaded nothing: the list reset itself before the sample was filled in. It now loads (found by picking from the list with the keyboard; this affected every form with a list).
+
 ### Changed
 - Forms with a list of examples no longer have an Example button: the drop-down "Start from an example" shows each example by name, and choosing one fills the boxes. A form with a single example keeps its Example button.
 
