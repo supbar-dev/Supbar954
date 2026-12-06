@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Chapter 8: a new wizard "Related rates of two lengths (ladder)". A ladder sliding down a wall (x² + y² = L²) or any relation of x and y: differentiate with respect to t, find the other length at the instant, put in the values and solve for the rate wanted, with a sentence for the conclusion. Ten examples.
+
 ## [0.75.2] - 2026-12-06
 
 ### Added

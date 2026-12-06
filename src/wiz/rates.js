@@ -171,6 +171,77 @@ async function rates(v) {
   });
 }
 
+
+// ---- two quantities that change together (a ladder sliding down a wall, x y = 24, ...) ---------------------------------------
+const ladderPic = (L) => svg(`${P('M70 30 L70 210 L330 210')}${P('M70 75 L255 210', 'stroke="#1769c9" stroke-width="3.4"')}${P('M70 75 L70 210', mark)}${P('M70 210 L255 210', mark)}${S(52, 148, 'y', 'end')}${S(165, 232, 'x')}${S(185, 128, L, 'start')}`);
+
+async function relRates(v) {
+  return inRadians(async () => {
+    const steps = [];
+    let lhs, rhs, Ltex = '';
+    if (v.shape === 'ladder') {
+      const L = await norm(E(String(v.L || '').trim() || 'L'));
+      lhs = 'x^2+y^2'; rhs = `(${L})^2`; Ltex = await T(L);
+      steps.push({ title: 'Draw and name the lengths', goal: false, note: `The ladder has length ${Ltex}. Let x be the distance of its foot from the wall and y the height of its top on the wall. Both change with time t, but the ladder does not change length.`, blocks: [text('ladder against a wall')], widget: ladderPic(Ltex), text: 'ladder: x foot, y top' });
+      steps.push({ title: 'The relation between x and y', link: 'The wall, the ground and the ladder make a right-angled triangle, so use Pythagoras.', blocks: [`x^{2} + y^{2} = ${await T(`(${L})^2`)}`], text: `x^2 + y^2 = (${L})^2` });
+    } else {
+      const parts = E(String(v.rel || '')).split('=');
+      if (parts.length !== 2) throw new Error('Write the relation with one "=", for example  x*y = 24.');
+      [lhs, rhs] = parts;
+      steps.push({ title: 'The relation between x and y', goal: false, blocks: [`${await T(lhs)} = ${await T(rhs)}`], text: `${lhs} = ${rhs}` });
+    }
+    const G = await norm(`(${lhs})-(${rhs})`);
+    if (!/(^|[^A-Za-z])x([^A-Za-z]|$)/.test(G) || !/(^|[^A-Za-z])y([^A-Za-z]|$)/.test(G)) throw new Error('The relation must contain both x and y.');
+    const Gx = await norm(`diff(${G},x)`), Gy = await norm(`diff(${G},y)`);
+    const dxdt = `${BS}frac{dx}{dt}`, dydt = `${BS}frac{dy}{dt}`;
+    const term = async (c, d) => { const t = await T(c); return c === '1' ? d : c === '-1' ? `-${d}` : /[+-]/.test(t.slice(1)) ? `${BS}left(${t}${BS}right)${d}` : `${t}${d}`; };
+    const [tx, ty] = [await term(Gx, dxdt), await term(Gy, dydt)];
+    steps.push({
+      title: 'Differentiate both sides with respect to t', link: 'x and y both depend on t, so each term needs the chain rule: for example d/dt (x²) = 2x · dx/dt.',
+      note: 'A constant (such as the length of the ladder) has derivative 0.',
+      blocks: [`${BS}frac{d}{dt}${BS}left(${await T(lhs)}${BS}right) = ${BS}frac{d}{dt}${BS}left(${await T(rhs)}${BS}right)`, `${tx} ${ty.startsWith('-') ? '-' : '+'} ${ty.replace(/^-/, '')} = 0`], text: `${Gx} dx/dt + ${Gy} dy/dt = 0`,
+    });
+
+    // the instant: one of x, y is given; the other comes from the relation
+    const [known, other] = v.atvar === 'y' ? ['y', 'x'] : ['x', 'y'];
+    const at = await norm(E(v.at));
+    const sols = listItems(await raw(`solve(subst(${G},${known}=${at})=0,${other})`)).map((s) => s.replace(new RegExp(`^${other}\\s*=\\s*`), '').replace(/=.*$/, ''));
+    const real = [];
+    for (const s of sols) { const n = await numOf(s); if (Number.isFinite(n)) real.push({ s: await norm(s), n }); }
+    const pos = real.filter((q) => q.n > 0);
+    if (!real.length) throw new Error(`No real value of ${other} when ${known} = ${v.at}.`);
+    const oth = (pos[0] || real[0]).s;
+    const [atT, othT] = [await T(at), await T(oth)];
+    steps.push({
+      title: `Find ${other} at this instant`, link: `The rates are needed when ${known} = ${atT}: put it into the relation to get ${other}.`,
+      note: pos.length > 1 ? `There is more than one positive value; the first is used.` : (v.shape === 'ladder' ? 'A length is positive, so take the positive root.' : undefined),
+      blocks: [`${await T(subst(lhs, known, at))} = ${await T(subst(rhs, known, at))}`, color(GREEN, `${other} = ${othT}${await decimal(oth)}`)], text: `${other} = ${oth}`,
+    });
+
+    // put the values in and solve for the rate wanted
+    const [xv, yv] = known === 'x' ? [at, oth] : [oth, at];
+    const GxA = await norm(`normal(subst(subst(${Gx},x=${xv}),y=${yv}))`), GyA = await norm(`normal(subst(subst(${Gy},x=${xv}),y=${yv}))`);
+    const rate = await norm(E(v.rate)), rateT = await hand(rate);
+    const given = v.given === 'y' ? 'y' : 'x', wanted = given === 'x' ? 'y' : 'x';
+    const [cg, cw] = given === 'x' ? [GxA, GyA] : [GyA, GxA];            // coefficient of the given rate, of the wanted rate
+    if (await raw(`normal(${cw})`) === '0') throw new Error(`The coefficient of d${wanted}/dt is 0 at this instant, so the rate cannot be found.`);
+    const found = await norm(`normal(-(${cg})*(${rate})/(${cw}))`);
+    const par = (t) => (/^-|[+]/.test(t) ? `${BS}left(${t}${BS}right)` : t);
+    const dw = wanted === 'x' ? dxdt : dydt;
+    const lhsGiven = `${par(await hand(cg))} ${BS}times ${par(rateT)}`;
+    steps.push({
+      title: `Put in the values and solve for d${wanted}/dt`, link: 'Substitute only after differentiating.',
+      blocks: [`${text('When ')}x = ${await T(xv)},${BS}quad y = ${await T(yv)}${text(':')}`, `${par(await hand(GxA))}${dxdt} ${(await numOf(GyA)) < 0 ? '-' : '+'} ${par(await hand((await numOf(GyA)) < 0 ? await norm(`-(${GyA})`) : GyA))}${dydt} = 0`, `${lhsGiven} + ${par(await hand(cw))}${dw} = 0`, color(GREEN, `${dw} = ${await hand(found)}${await decimal(found)}`)], text: `d${wanted}/dt = ${found}`,
+    });
+    const n = await numOf(found);
+    const what = v.shape === 'ladder' ? (wanted === 'y' ? 'the top of the ladder' : 'the foot of the ladder') : wanted;
+    const verb = v.shape === 'ladder' ? (n < 0 ? (wanted === 'y' ? 'is sliding down the wall' : 'is moving towards the wall') : (wanted === 'y' ? 'is rising up the wall' : 'is moving away from the wall')) : (n < 0 ? 'is decreasing' : 'is increasing');
+    steps.push({ title: 'Conclusion', note: 'A negative rate means the quantity is decreasing. Write the units used in the question.', blocks: [color(GREEN, `${text(`so ${what} ${verb} at `)}${await hand(n < 0 ? await norm(`-(${found})`) : found)}${text(' units per unit time')}`)], text: 'conclusion' });
+    return steps;
+  });
+}
+const subst = (e, v, val) => e.replace(new RegExp(`(?<![A-Za-z])${v}(?![A-Za-z])`, 'g'), `(${val})`);
+
 export const SPECS = {
   rates: {
     title: 'Rates of change',
@@ -190,9 +261,26 @@ export const SPECS = {
     examples: [{ shape: 'cone', R: '3', H: '9', rel: '', find: 'length', rate: '2', inflow: '', at: '3', atkind: 'x', also: 'no' }],
     build: rates,
   },
+  relrates: {
+    title: 'Related rates of two lengths',
+    intro: 'Two quantities x and y change together, linked by a relation (a ladder sliding down a wall: x² + y² = L²). Differentiate the relation with respect to t, put in the values, solve for the rate wanted.',
+    fields: [
+      sel('shape', 'Picture', [['ladder', 'Ladder against a wall'], ['own', 'My own relation of x and y']], 'ladder'),
+      opt(expr('L', 'Length of the ladder', '10')),
+      opt(expr('rel', 'Relation between x and y', 'x*y = 24')),
+      sel('given', 'The rate given is', [['x', 'dx/dt  (x changes at a known rate)'], ['y', 'dy/dt  (y changes at a known rate)']], 'x'),
+      expr('rate', 'The given rate  (negative if decreasing)', '0.5'),
+      sel('atvar', 'At the instant when', [['x', 'x has the value'], ['y', 'y has the value']], 'x'),
+      expr('at', 'The value', '6'),
+    ],
+    examples: [{ shape: 'ladder', L: '13', rel: '', given: 'x', rate: '1/2', atvar: 'x', at: '5' }],
+    build: relRates,
+  },
 };
 
 export const TESTS = [
+  ['relrates', { shape: 'ladder', L: '13', rel: '', given: 'x', rate: '1/2', atvar: 'x', at: '5' }],
+  ['relrates', { shape: 'own', L: '', rel: 'x*y = 24', given: 'x', rate: '2', atvar: 'x', at: '3' }],
   ['rates', { shape: 'cone', R: '3', H: '9', rel: '', find: 'length', rate: '2', inflow: '', at: '3', atkind: 'x', also: 'yes' }],
   ['rates', { shape: 'own', R: '', H: '', rel: 'y = x^2+3x', find: 'volume', rate: '2', inflow: '', at: '1', atkind: 'x', also: 'no' }],
 ];

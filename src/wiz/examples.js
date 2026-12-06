@@ -844,6 +844,18 @@ W('maxown', 'q rel elim goal lo hi var range',
   ['nearest point on a curve', 'D = x^2+(y-3)^2', 'y = x^2', 'y', 'min', '', '', '', 'no'],
   ['product x y^2 with a fixed sum', 'P = x*y^2', 'x+y = 12', 'y', 'max', '', '12', '', 'no'],
   ['cone with a fixed slant height', 'V = pi*r^2*h/3', 'r^2+h^2 = 48', 'r', 'max', '', 'sqrt(48)', 'h', 'no']);
+W('relrates', 'shape L rel given rate atvar at',
+  ['ladder: the foot slides away', 'ladder', '13', '', 'x', '1/2', 'x', '5'],
+  ['ladder: the top slides down', 'ladder', '10', '', 'y', '-2/5', 'y', '6'],
+  ['ladder: the foot moves, the top height is given', 'ladder', '17', '', 'x', '3/10', 'y', '8'],
+  ['ladder: the top rises', 'ladder', '5', '', 'y', '1/4', 'x', '3'],
+  ['product of x and y is constant', 'own', '', 'x*y = 24', 'x', '2', 'x', '3'],
+  ['y squared equals x cubed', 'own', '', 'y^2 = x^3', 'x', '3', 'x', '4'],
+  ['a curve x^2 + 4y^2 = 40', 'own', '', 'x^2+4*y^2 = 40', 'x', '-2', 'y', '2'],
+  ['a longer ladder: foot slowly away', 'ladder', '15', '', 'x', '3/10', 'x', '9'],
+  ['a curve y = 2x^2 + 1', 'own', '', 'y = 2*x^2+1', 'x', '3', 'x', '2'],
+  ['square roots: sqrt(x) + sqrt(y) = 10', 'own', '', 'sqrt(x)+sqrt(y) = 10', 'x', '-3', 'x', '16']);
+
 W('rates', 'shape R H rel find rate inflow at atkind also',
   ['conical tank: depth rising', 'cone', '3', '9', '', 'length', '2', '', '3', 'x', 'no'],
   ['conical tank: depth and surface area', 'cone', '4', '8', '', 'length', '3', '', '2', 'x', 'yes'],

@@ -73,6 +73,11 @@ const curves = (L, axis, yfx) => {
 const areaTex = (L) => lines([curves(L, 'x')]);
 const volumeTex = (L) => lines([curves(L, L.axis === 'x' ? 'x' : 'y', L.axis === 'yfx'), text(`Rotated completely about the ${L.axis === 'x' ? 'x' : 'y'}-axis`)]);
 
+function relRatesTex(L) {
+  const rel = L.shape === 'ladder' ? `x^{2} + y^{2} = ${g(L.L, 'L')}^{2}` : (has(L.rel) ? L.rel.replace(/\\cdot/g, '') : '');
+  const given = L.given === 'y' ? '\\dfrac{dy}{dt}' : '\\dfrac{dx}{dt}';
+  return lines([rel, has(L.rate) ? `${given} = ${L.rate}` : '', has(L.at) ? `${text('At the instant when ')}${L.atvar === 'y' ? 'y' : 'x'} = ${L.at}` : '']);
+}
 const dyTex = (L) => lines([`\\dfrac{dy}{dx} = ${g(L.rhs, 'f(x,\\,y)')}`, has(L.sub) ? `${text('Substitution: ')}${g(L.name, 'u')} = ${L.sub}` : '', has(L.x0) && has(L.y0) ? `y = ${L.y0} ${text('when')} x = ${L.x0}` : '']);
 const delinTex = (L) => lines([`\\dfrac{dy}{dx} + \\left(${g(L.p, 'f(x)')}\\right)y = ${g(L.q, 'g(x)')}`, has(L.x0) && has(L.y0) ? `y = ${L.y0} ${text('when')} x = ${L.x0}` : '']);
 const limitTex = (L, lab) => `\\lim_{x \\to ${g(L.a, 'a')}${L.side === 'left' ? '^-' : L.side === 'right' ? '^+' : ''}} \\left(${g(L.f, 'f(x)')}\\right)`;
@@ -110,6 +115,14 @@ export const LAYOUT = {
       find: { group: 'What is given and wanted' }, rate: { row: 'gv' }, inflow: { row: 'gv', showIf: (v) => v.find === 'out' },
       at: { group: 'At what moment', row: 'at' }, atkind: { row: 'at' },
       also: { showIf: (v) => v.shape !== 'own' },
+    },
+  },
+  relrates: {
+    preview: relRatesTex,
+    fields: {
+      shape: { group: 'The picture' }, L: { showIf: (v) => v.shape === 'ladder' }, rel: { showIf: (v) => v.shape === 'own' },
+      given: { group: 'The rates' }, rate: { row: 'gv' },
+      atvar: { group: 'At what moment' }, at: { row: 'at' },
     },
   },
   demodel: {
