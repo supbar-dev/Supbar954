@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.16] - 2026-12-06
+
 ### Changed
 - Chapter 1, inverse function: the working now starts with "Let f⁻¹(x) = y, so f(y) = x" (instead of "Swap x and y"), then makes y the subject as before.
 
