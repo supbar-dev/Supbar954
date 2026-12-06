@@ -8,6 +8,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed
+- Separable equations with an exponential in x (such as 2xy²√(y²−1)/eˣ²) no longer carry a stray factor e in f(x) and g(y); the numbers now go with f(x).
+- A solution of the form k√(a − y) = … is left as a − (…)²/k², not expanded into powers of C.
+- The check at the end of a differential-equation solution tries several values of the constant, so a solution that only exists on one branch is no longer reported as failed.
+
 ## [0.75.3] - 2026-12-06
 
 ### Added

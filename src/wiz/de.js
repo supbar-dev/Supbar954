@@ -66,7 +66,10 @@ export async function splitSep(h) {
   for (const x1 of ['0', '1', '2', '-1', '3']) {
     const gx = await norm(`subst(${h},x=${x1})`);
     if (isZ(gx) || bad(gx) || hasV(gx, 'x')) continue;
-    for (const k of ['1', '-1', '2', '-2', '1/2', '-1/2', '3', '1/3', '4', '1/4', '-3', '-1/3']) {       // which number goes with g and which with f
+    // which number goes with g and which with f. An exponential in x leaves a power of e in the number at x = x1 (e^(-x^2) at x = 1 is 1/e): those go with f too
+    const ks = ['1', '-1', '2', '-2', '1/2', '-1/2', '3', '1/3', '4', '1/4', '-3', '-1/3'];
+    if (/exp\(|e\^/.test(h)) for (const m of ['1', '-1', '2', '-2', '4', '-4', '9', '-9']) for (const j of ['1', '-1', '1/4', '-1/4', '1/2', '-1/2', '1/3', '-1/3', '1/6', '-1/6']) ks.push(`${j}*exp(${m})`);
+    for (const k of ks) {
       const g = await norm(`simplify((${gx})*(${k}))`);
       if (bad(g) || hasV(g, 'x')) continue;
       const f = await norm(`simplify((${h})/(${g}))`);
@@ -82,12 +85,17 @@ export async function splitSep(h) {
 /** does y = Y satisfy the equation?  residual(Y) must be 0 (exactly, or at a few numbers) */
 async function holds(resid) {
   if (isZ(await norm(`simplify(${resid})`))) return true;
-  let seen = 0;
-  for (const xv of [0.4, 0.8, 1.3]) {
-    const n = await numOf(`subst(${resid},[x,A,C]=[${xv},1.7,1.7])`);
-    if (Number.isFinite(n)) { seen++; if (Math.abs(n) > 1e-6) return false; }
+  // a few values of the constant: with a square root in the solution, some values of C fall on a branch where the
+  // solution does not exist (the root is negative), so a solution holds if it holds for one value of C where it exists
+  for (const c of [1.7, 3.1, 5.3, -2.4, 9]) {
+    let seen = 0, ok = true;
+    for (const xv of [0.4, 0.8, 1.3]) {
+      const n = await numOf(`subst(${resid},[x,A,C]=[${xv},${c},${c}])`);
+      if (Number.isFinite(n)) { seen++; if (Math.abs(n) > 1e-6) { ok = false; break; } }
+    }
+    if (ok && seen > 0) return true;
   }
-  return seen > 0;
+  return false;
 }
 const okLine = (ok, good) => (ok ? `${text(good)}${color(GREEN, BS + 'checkmark')}` : text('The check did not agree, please compare the working.'));
 const realRoots = async (g) => {
@@ -223,6 +231,15 @@ export async function deSep(v) {
         const all = [];
         for (const s of sols.slice(0, 2)) all.push(await norm(s));
         YA = all[0];
+        // k sqrt(a - y) = R + C: leave the answer as a - ((R + C)/k)^2, not expanded into powers of C
+        if (all.length === 1 && /sqrt/.test(L)) {
+          const L2 = await norm(`expand((${L})^2)`), pp = await norm(`diff(${L2},y)`), qq = await norm(`subst(${L2},y=0)`);
+          if (!bad(pp) && !hasV(pp, 'x') && !hasV(pp, 'y') && !isZ(pp) && !bad(qq) && !hasV(qq, 'y')) {
+            const a = await norm(`-(${qq})/(${pp})`), mag = await norm(`abs(${pp})`), neg = (await numOf(pp)) < 0;
+            const form = `${isZ(a) ? '' : `(${a})`}${neg ? '-' : isZ(a) ? '' : '+'}((${R})+C)^2/(${mag})`;
+            if (await holds(`(${form})-(${all[0]})`)) { all[0] = form; YA = form; }
+          }
+        }
         steps.branches = all;
         steps.push({ title: 'Solve for y', link: 'Make y the subject.', note: sols.length > 1 ? 'Both signs are possible; a given point decides which one.' : undefined, blocks: [lines(await Promise.all(all.map(async (q) => `y &= ${color(GREEN, await T(q))}`)))], text: all.map((q) => `y=${q}`).join(' or ') });
       }

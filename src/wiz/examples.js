@@ -1021,7 +1021,9 @@ W('desub', 'rhs sub name x0 y0',
   ['z = y^2', '(x^2+y^2)/(2*x*y)', 'y^2', 'z', '', ''],
   ['homogeneous, v = y/x', '(x+y)/x', 'y/x', 'v', '1', '2'],
   ['homogeneous with squares', '(x^2+y^2)/(x*y)', 'y/x', 'v', '', ''],
-  ['v = x + y', '(x+y)^2', 'x+y', 'v', '0', '0']);
+  ['v = x + y', '(x+y)^2', 'x+y', 'v', '0', '0'],
+  ['z = 1/y^2 with a square root: the answer is kept as 1 minus a square', 'x*y^2*sqrt(y^2-1)/exp(x^2)', '1/y^2', 'z', '', ''],
+  ['u = x y^2: the answer is given for y^2', '(x-y^2)/(2*x*y)-2*y', 'x*y^2', 'u', '', '']);
 
 W('deadvice', 'eq x0 y0',
   ['linear, divide by x first', "x*y' + 2*y = 4*x", '', ''],
