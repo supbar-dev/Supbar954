@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Changed
+- Forms with a list of examples no longer have an Example button: the drop-down "Start from an example" shows each example by name, and choosing one fills the boxes. A form with a single example keeps its Example button.
+
 ### Added
 - Chapter 9, volume of revolution: a region that lies on both sides of the axis (for example between y = 4 − x and y = −2x) no longer stops with "split the region into two parts". The wizard finds where |f| = |g|, takes the larger radius on each part, integrates each part and adds them.
 

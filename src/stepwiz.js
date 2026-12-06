@@ -239,7 +239,9 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     refresh();
     // big buttons directly under the last field, where the eyes already are
     const foot = el('div', 'wfoot efoot');
-    foot.append(btn('Start  ↵', start, 'wok'), btn((spec.examples || []).length > 1 ? `Example  (${spec.examples.length})` : 'Example', example, 'xb wexample'), btn('Cancel', close, 'wno'));
+    foot.append(btn('Start  ↵', start, 'wok'));
+    if ((spec.examples || []).length <= 1) foot.append(btn('Example', example, 'xb wexample'));     // with a list, the drop-down above is the way to pick one
+    foot.append(btn('Cancel', close, 'wno'));
     host.append(foot);
     host.querySelector('math-field, input.wcell')?.focus();
     onStage('entry', spec);
