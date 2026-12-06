@@ -1,8 +1,26 @@
 # Supbar954 — project notes
 
-Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-05. **Start with the section 'HANDOVER: start here' just below.**
+Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-06 (v0.75.16). **Start with the section 'HANDOVER: start here' just below.**
 
-## HANDOVER: start here (2026-12-06, v0.74.0 live and pushed)
+## HANDOVER: start here (end of 2026-12-06, v0.75.16 live and pushed)
+
+**State.** v0.75.16 is live at https://supbar954.web.app and pushed with its tag (0.75.6 to 0.75.16 were all released today). The `.exe` is still 0.65.0. The repo is public: use original example data, keep student data and exam material out of Git, ask before pushing and publishing. The dev server reads the version label at start: restart it after a release (kill the old process first, Vite refuses a second one).
+
+**Focus.** Term 2 (Chapters 7 to 12) before January 2027, working down the gap list in `Term 2 Coverage.md` (local, git-excluded). The user says "go on", then "publish and push". Closed today: series from a differential equation (`wiz/macode.js`), f' continuous / f discontinuous in the continuity wizard, percentage error, unknown integral limit (`wiz/unklimit.js`), three-quantity related rates (`wiz/rates3.js`), "then find x when y has a value" in the separable DE (`wiz/de.js`), volume regions on both sides of the axis (`wiz/topic910.js`), a second relation (surface area) for "my own relation" rates (`wiz/rates.js`), trapezium/Simpson estimate in exact form with "hence deduce" (`wiz/topic12.js`, choice `exactform` and `deduce`).
+
+**Still open in Term 2.** "Hence" chaining between parts of a question: the user wants to come back to it later (needs their view of how it is worded in class). Exact surd answer prints 3(√3 − 1)/2 after the plain quotient; the paper writes 3/(1 + √3): add that line if the mark scheme asks. The picture of a two-sided volume region has no shading.
+
+**Changes to the form engine.**
+- `egFn` on a field in `layout.js` makes the "e.g." text change live (used by the volume wizard: sqrt(y), y^2 for x = f(y)).
+- Forms with a list of examples no longer have an Example button; the drop-down is the way. A form with one example keeps the button.
+- Bug fixed: choosing from the example list fired `input` before `change`, and the form refresh reset the list before the sample loaded. The refresh now ignores `input` from `.wexsel`. Scripts that only dispatch `change` do not reproduce it: test with the keyboard (focus the select, press ArrowDown).
+- Term 1, inverse function (`wiz/topic1c.js`): the working starts "Let f⁻¹(x) = y, so f(y) = x" instead of "Swap x and y". An older unused copy of the inverse code in `stepwizards.js` still says "Swap x and y".
+
+**Syllabus audit (0.75.13).** Every wizard was checked against the three Yearly Plans (`Dropbox\RPT Maths T - New Syllabus\Yearly Plan Semester 1/2/3.docx`). Removed as off syllabus: complex square roots, curve tangent, bisection and fixed point, vector distance, rref, induction divisibility, Poisson approximation of the normal, conic eccentricity, the vector form of a plane. Kept on purpose: limit of a sum (Sem 2 plan 9.1(d)), exact binomial test, parametric differentiation. Check the plan before removing anything.
+
+**Checks at the end.** `/wizards.html` 509 ok, 0 failed; `/tests.html` all passed; examples runner per wizard 0 failures (the full run was last done earlier; baseline 8 known read-back flags: partial 4 and 10, limit 6, 9 and 10, deadvice 2 to 4).
+
+## Earlier handover (2026-12-06, v0.74.0 live and pushed)
 
 **State.** v0.74.0 is live at https://supbar954.web.app and pushed with its tag. The `.exe` is still 0.65.0. Use original example data, keep student data and exam material out of Git, ask before pushing and publishing.
 
