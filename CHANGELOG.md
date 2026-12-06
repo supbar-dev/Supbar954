@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.5] - 2026-12-06
+
 ### Added
 - Series from the standard series: a function divided by a power of x, such as sin x / x, (1 - cos x) / x² or ln(1/(1 - sin x)) / x. The top is expanded one power further, then each term is divided by the power of x, and the result can be used for a value, an integral or a limit. Three examples.
 
