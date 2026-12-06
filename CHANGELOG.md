@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.14] - 2026-12-06
+
 ### Added
 - Chapter 10, separable differential equations: a new optional question after the particular solution, "Then find x when y has a value" (for example the time for half of the population in a logistic equation: dy/dx = y(100 − y)/1000 with y(0) = 10 gives x = 10 ln 9 ≈ 21.97) or "y when x has a value".
 
