@@ -60,7 +60,8 @@ export async function runExamples({ only = null, from = 0, count = Infinity } = 
       let why = '';
       try {
         wiz.open(spec);
-        box.querySelectorAll('.wexno')[i].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        const pick = box.querySelector('.wexsel');            // the example picker at the top of the form
+        pick.value = String(i); pick.dispatchEvent(new Event('change', { bubbles: true }));
         const wrong = await misread(box, list[i]);
         if (wrong) out.misread.push(`${id} #${i + 1}: ${wrong}`);
         wiz.key('SW:start');

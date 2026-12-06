@@ -3,6 +3,7 @@
 // Maths is done by Giac (via norm/texOf); the explanation text is written here.
 import { tidySteps } from './wiz/noones.js';
 import { EXAMPLES } from './wiz/examples.js';
+import { LAYOUT } from './wiz/layout.js';
 import { hooks } from './wiz/hooks.js';
 import { radiansUsed } from './wiz/common.js';
 import { Q } from './wiz/paint.js';
@@ -1537,5 +1538,13 @@ for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(
 for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;
 // no coefficient 1, power 1 or repeated side in any wizard's working (wiz/noones.js)
 for (const sp of Object.values(STEP_WIZARDS)) { const make = sp.build; if (make) sp.build = async (v) => tidySteps(await make(v)); }   // the colour key (wiz/paint.js) is looked up by id
+// how each input page is laid out (wiz/layout.js): hidden boxes, groups, rows, a live preview
+for (const [id, lay] of Object.entries(LAYOUT)) {
+  const sp = STEP_WIZARDS[id];
+  if (!sp) throw new Error(`layout.js: no wizard "${id}"`);
+  for (const k of Object.keys(lay.fields || {})) if (!sp.fields.some((f) => f.key === k)) throw new Error(`layout.js: wizard "${id}" has no field "${k}"`);
+  sp.fields = sp.fields.map((f) => ({ ...f, ...(lay.fields?.[f.key] || {}) }));
+  if (lay.preview) sp.preview = lay.preview;
+}
 // the numbered examples (ten or more each) are kept together in wiz/examples.js
 for (const [id, list] of Object.entries(EXAMPLES)) if (STEP_WIZARDS[id]) { STEP_WIZARDS[id].examples = list; delete STEP_WIZARDS[id].example; }

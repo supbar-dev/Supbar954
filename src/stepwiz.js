@@ -86,8 +86,42 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     const form = el('div', 'wform eform');
     const inits = [];
     if (spec.intro && !dm) form.append(el('div', 'adjnote', spec.intro));
+    // numbered examples: any one can be picked again later; each is listed with what it shows
+    if (exShown && exShown.spec !== spec) { exShown = null; exIdx = 0; }
+    ranExample = null;
+    const exList = spec.examples || [];
+    const textBoxes = spec.fields.filter((f) => f.type !== 'select').length;
+    if (exList.length > 1) {
+      const blk = el('div', 'wexblock');
+      blk.append(el('label', 'wexlab', 'Start from an example'));
+      const pick = el('select', 'rsel wexsel');
+      const first = el('option', '', `Choose one of ${exList.length} samples, or type your own question below`); first.value = ''; pick.append(first);
+      exList.forEach((ex, i) => { const o = el('option', '', `${i + 1}.  ${ex.about || `Example ${i + 1}`}`); o.value = String(i); pick.append(o); });
+      pick.addEventListener('change', () => { if (pick.value !== '') example(Number(pick.value)); });
+      blk.append(pick);
+      form.append(blk);
+    } else if (textBoxes && (spec.examples || spec.example)) {
+      form.append(el('div', 'wown', 'The example only fills in a sample. You can type your own question below.'));
+    }
+    const pv = spec.preview ? el('div', 'wpreview') : null;
+    if (pv) { pv.hidden = true; form.append(pv); }
+    const wraps = {}, rowEls = {}, moreEls = {};
     for (const f of spec.fields) {
-      const wrap = el('div', 'wfield');
+      let into = form;
+      if (f.group) form.append(el('div', 'wgroup', f.group));
+      if (f.more) {
+        let d = moreEls[f.more];
+        if (!d) { d = el('details', 'wmore'); d.append(el('summary', '', f.more)); moreEls[f.more] = d; form.append(d); }
+        into = d;
+      }
+      if (f.row) {
+        const rk = `${f.more || ''}|${f.row}`;
+        let r = rowEls[rk];
+        if (!r) { r = el('div', 'wfrow'); rowEls[rk] = r; into.append(r); }
+        into = r;
+      }
+      const wrap = el('div', 'wfield' + (f.wide ? ' wide' : ''));
+      wrap.dataset.fkey = f.key; wraps[f.key] = wrap;
       wrap.append(el('div', 'wlabel', f.label));
       let inp;
       if (f.type === 'matrix') {
@@ -97,6 +131,8 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
         for (const [v, l] of f.options) { const o = el('option', '', l); o.value = v; inp.append(o); }
         const pre = preset[f.key];   // a calling wizard may preset the choice too
         inp.value = values[f.key] ?? (f.options.some(([ov]) => ov === pre) ? pre : null) ?? f.value ?? f.options[0][0];
+        inp.dataset.def = f.value ?? f.options[0][0];
+        if (asChoices(f)) { inp.hidden = true; wrap.append(choiceButtons(f, inp)); }     // a few short choices are buttons, not a drop-down
       } else {
         // natural (2D) input, like the entry line: fractions, powers and roots are typed as they look
         inp = document.createElement('math-field');
@@ -133,35 +169,59 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       }
       inp.dataset.key = f.key;
       wrap.append(inp);
-      if (f.hint) wrap.append(el('div', 'wnote', f.hint));
+      if (f.hint || f.hintFn) { const n = el('div', 'wnote', f.hint || ''); n.dataset.hint = '1'; if (!f.hint) n.hidden = true; wrap.append(n); }
       if (f.beside && form.lastElementChild) {          // two matrices side by side, as in A × B
         let pair = form.lastElementChild;
         if (!pair.classList.contains('wpair')) { const prev = pair; pair = el('div', 'wpair'); prev.replaceWith(pair); pair.append(prev); }
         pair.append(wrap);
-      } else form.append(wrap);
+      } else into.append(wrap);
     }
     form.append(el('div', 'rmsg', ''));
     // typing, by keyboard or keypad, clears the last message
     form.addEventListener('input', (e) => { if (working) return; note(''); e.target.closest?.('.bad')?.classList.remove('bad'); });
-    // numbered examples: any one can be picked again later
-    if (exShown && exShown.spec !== spec) { exShown = null; exIdx = 0; }
-    ranExample = null;
-    // say plainly that the examples are only samples
-    const boxes = spec.fields.filter((f) => f.type !== 'select').length;
-    if (boxes && (spec.examples || spec.example)) {
-      const own = el('div', 'wown');
-      own.append(el('strong', '', boxes > 1 ? '✎  You can type your own question in the boxes above.' : '✎  You can type your own question in the box above.'),
-        el('span', '', (spec.examples || []).length > 1 ? ' The examples are only samples.' : ' Example only fills in a sample.'));
-      form.append(own);
-    }
-    if ((spec.examples || []).length > 1) {
-      const row = el('div', 'wexrow');
-      row.append(el('span', 'wexlab', 'Or try an example'));
-      spec.examples.forEach((_, i) => row.append(btn(String(i + 1), () => example(i), 'wexno')));
-      form.append(row, el('div', 'wexinfo'));
-    }
     host.append(form);
     inits.forEach((fn) => fn());
+    // what is shown follows the choices made; the preview shows the question as it will be written
+    const textOf = (i) => (i.tagName === 'MATH-FIELD' ? i.getValue('latex').trim() : i._value ? '1' : String(i.value || '').trim());
+    const drawPreview = () => {
+      if (!pv) return;
+      const L = {};
+      for (const f of spec.fields) { const i = form.querySelector(`[data-key="${f.key}"]`); if (i && !wraps[f.key].hidden) L[f.key] = textOf(i); }
+      const lab = (k) => form.querySelector(`select[data-key="${k}"]`)?.selectedOptions[0]?.textContent || '';
+      let tex = null;
+      try { tex = spec.preview(L, lab); } catch { tex = null; }
+      const typed = spec.fields.some((f) => f.type !== 'select' && L[f.key]);
+      pv.hidden = !tex || !typed;
+      if (pv.hidden) return;
+      pv.innerHTML = '';
+      pv.append(el('div', 'wprevlab', 'Your question'));
+      const m = el('div', 'wprevtex');
+      try { katex.render(tex, m, { displayMode: true, fleqn: true, throwOnError: false }); } catch { /* keep the old picture */ }
+      pv.append(m);
+    };
+    const refresh = () => {
+      const v = {};
+      for (const f of spec.fields) { const i = form.querySelector(`[data-key="${f.key}"]`); if (i) v[f.key] = textOf(i); }
+      for (const f of spec.fields) {
+        const w = wraps[f.key];
+        w.hidden = !!f.showIf && !f.showIf(v);
+        if (f.labelFn) { const l = w.querySelector('.wlabel'), t = f.labelFn(v); if (l && l.textContent !== t) l.textContent = t; }
+        if (f.hintFn) { const n = w.querySelector('.wnote[data-hint]'), t = f.hintFn(v); if (n) { n.textContent = t; n.hidden = !t; } }
+      }
+      for (const r of Object.values(rowEls)) r.hidden = ![...r.children].some((c) => !c.hidden);
+      for (const d of Object.values(moreEls)) {
+        const shown = [...d.querySelectorAll('.wfield')].filter((c) => !c.hidden);
+        d.hidden = !shown.length;
+        // opened as soon as something in it is filled in or changed from its usual choice
+        if (!d.open && shown.some((c) => { const i = c.querySelector('[data-key]'); return i && (i.tagName === 'SELECT' ? i.value !== i.dataset.def : i.tagName === 'MATH-FIELD' && i.getValue('latex').trim()); })) d.open = true;
+      }
+      const sl = form.querySelector('.wexsel');
+      if (sl && sl.value !== '' && !(exShown && exShown.spec === spec && exShown.boxes === boxText())) sl.value = '';
+      drawPreview();
+    };
+    refreshForm = refresh;
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', refresh);
     for (const f of spec.fields) {                     // an augmented matrix: square sides and a bar before the last column
       if (!f.augBy) continue;
       const box2 = form.querySelector(`[data-key="${f.key}"]`), by = form.querySelector(`[data-key="${f.augBy}"]`);
@@ -169,15 +229,29 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       by?.addEventListener('change', mark); box2.addEventListener('aug', mark); mark();
     }
     if (exShown && exShown.spec === spec && exShown.boxes === boxText()) {
-      host.querySelectorAll('.wexno')[exShown.no - 1]?.classList.add('on');
-      const info = host.querySelector('.wexinfo'); if (info) info.textContent = `Example ${exShown.no} of ${spec.examples.length}${spec.examples[exShown.no - 1].about ? `: ${spec.examples[exShown.no - 1].about}` : ''}`;
+      const sl = host.querySelector('.wexsel'); if (sl) sl.value = String(exShown.no - 1);
     }
+    refresh();
     // big buttons directly under the last field, where the eyes already are
     const foot = el('div', 'wfoot efoot');
     foot.append(btn('Start  ↵', start, 'wok'), btn((spec.examples || []).length > 1 ? `Example  (${spec.examples.length})` : 'Example', example, 'xb wexample'), btn('Cancel', close, 'wno'));
     host.append(foot);
     host.querySelector('math-field, input.wcell')?.focus();
     onStage('entry', spec);
+  }
+  // a few short choices are shown as buttons, so every option can be seen at once (the select stays, hidden, as the value)
+  const asChoices = (f) => f.type === 'select' && !f.dropdown && (f.options.length <= 4 || (f.options.length <= 12 && f.options.every(([, l]) => l.length <= 10)));
+  function choiceButtons(f, select) {
+    const long = f.options.some(([, l]) => l.length > 24);
+    const g = el('div', 'wseg' + (long ? ' col' : '')); g.setAttribute('role', 'radiogroup');
+    const mark = () => g.querySelectorAll('.wsegb').forEach((b) => { const on = b.dataset.v === select.value; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    for (const [v, l] of f.options) {
+      const b = btn(l, () => { select.value = v; mark(); select.dispatchEvent(new Event('change', { bubbles: true })); }, 'wsegb');
+      b.dataset.v = v; b.setAttribute('role', 'radio'); g.append(b);
+    }
+    select.addEventListener('sync', mark);
+    mark();
+    return g;
   }
   // a matrix typed into a grid of natural-input cells (rows and columns can be changed)
   function matrixField(f, inits) {
@@ -268,6 +342,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     return w;
   }
   // the Example button: a wizard can give `examples: [ {...}, {...} ]`; each tap fills the next one (then starts again)
+  let refreshForm = () => {};          // shows and hides the boxes of the entry form as the choices change
   let exIdx = 0, exShown = null, ranExample = null;   // exShown: the example now in the boxes; ranExample: its number, once started unchanged
   const heading = () => `${spec.title}${ranExample ? `  ·  Example ${ranExample}` : ''}  ·  step by step`;
   const boxText = () => [...host.querySelectorAll('[data-key]:not([data-key="range"])')].map((i) => (i.tagName === 'MATH-FIELD' ? i.getValue('latex') : i.value ?? '')).join('|');
@@ -279,9 +354,6 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     const ex = list[no];
     note('');
     host.querySelectorAll('.bad').forEach((x) => x.classList.remove('bad'));
-    const info = host.querySelector('.wexinfo');
-    if (info) info.textContent = `Example ${no + 1} of ${list.length}${ex.about ? `: ${ex.about}` : ''}`;
-    host.querySelectorAll('.wexno').forEach((b, i) => b.classList.toggle('on', i === no));
     for (const inp of host.querySelectorAll('[data-key]')) {
       const k = inp.dataset.key;
       const has = Object.prototype.hasOwnProperty.call(ex, k);
@@ -290,15 +362,19 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       if (inp._set) { inp._set(v); continue; }
       if (inp.tagName === 'MATH-FIELD') inp.setValue(asciiFix(v), { format: 'ascii-math' }); else inp.value = v;
     }
+    host.querySelectorAll('select[data-key]').forEach((x) => x.dispatchEvent(new Event('sync')));
     host.querySelector('.wmatrix')?.dispatchEvent(new Event('aug'));
     const b = host.querySelector('.wexample');
     if (b && list.length > 1) b.textContent = `Example  ${no + 1}/${list.length}`;
     if (spec.examples) exShown = { spec, no: no + 1, boxes: boxText() };
+    const pickEl = host.querySelector('.wexsel'); if (pickEl && spec.examples) pickEl.value = String(no);
+    refreshForm();
   }
   // natural-input boxes are read as LaTeX and converted to Giac text; selects as they are
   const read = () => {
     const v = {};
     for (const inp of host.querySelectorAll('[data-key]')) {
+      if (inp.closest('.wfield')?.hidden) { v[inp.dataset.key] = ''; continue; }
       if (inp._value) v[inp.dataset.key] = inp._value();
       else if (inp.tagName === 'MATH-FIELD') {
         const latex = inp.getValue('latex-expanded').trim();
@@ -327,11 +403,12 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
   async function start() {
     ranExample = exShown && exShown.spec === spec && exShown.boxes === boxText() ? exShown.no : null;
     try { values = read(); } catch (e) { note('Could not read that: ' + String(e.message || e).slice(0, 100)); return; }
+    const needed = (f) => !f.optional && !host.querySelector(`.wfield[data-fkey="${f.key}"]`)?.hidden;
     for (const f of spec.fields) {
       const inp = host.querySelector(`[data-key="${f.key}"]`);
-      inp?.classList.toggle('bad', !values[f.key] && !f.optional);
+      inp?.classList.toggle('bad', !values[f.key] && needed(f));
     }
-    if (spec.fields.some((f) => !values[f.key] && !f.optional)) { note('Please fill in every box.'); host.querySelector('.bad')?.focus(); return; }
+    if (spec.fields.some((f) => !values[f.key] && needed(f))) { note('Please fill in every box.'); host.querySelector('.bad')?.focus(); return; }
     working = true; note('Working out the steps…');
     try {
       if (spec.work) {
