@@ -169,7 +169,7 @@ export const LAYOUT = {
   binomialseries: { fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
   binomialmac: { fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
   newton: { preview: newtonTex, fields: { x0: { row: 'x' }, n: { row: 'x' }, dp: { row: 'x' }, a: { more: 'Show that a root lies in an interval (optional)', row: 'iv' }, b: { more: 'Show that a root lies in an interval (optional)', row: 'iv' }, g: { more: 'Sketch two graphs to show there is exactly one root (optional)', row: 'gh' }, h: { more: 'Sketch two graphs to show there is exactly one root (optional)', row: 'gh' } } },
-  trapsimp: { preview: trapTex, fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
+  trapsimp: { preview: trapTex, fields: { a: { row: 'ab' }, b: { row: 'ab' }, exactform: { group: 'Exact form (optional)' }, deduce: { showIf: (v) => v.exactform === 'yes' } } },
 
   // ---- Term 3
   binomial: { fields: { n: { row: 'np' }, p: { row: 'np' }, k: { row: 'k' }, k2: { row: 'k', showIf: (v) => v.mode === 'between' } } },

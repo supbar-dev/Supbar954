@@ -1,5 +1,5 @@
 // Topic 12: numerical methods - Newton-Raphson, trapezium rule, Simpson's rule.
-import { BS, GREEN, BLUE, ORANGE, color, text, wrap, lines, E, norm, texOf, expr, sel, opt, inRadians, numOf } from './common.js';
+import { BS, GREEN, BLUE, ORANGE, color, text, wrap, lines, E, giac, norm, texOf, listItems, expr, sel, opt, inRadians, numOf } from './common.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
 
@@ -206,6 +206,55 @@ async function trapSimp(v) {
         ], text: `S=${r(simpVal, 6)}`,
       });
     }
+    // the estimate in exact form (surds, logs), the exact integral, and "hence deduce" a value
+    if (v.exactform === 'yes') {
+      const aS = await norm(E(v.a)), bS = await norm(E(v.b));
+      const hS = await norm(`(${bS})-(${aS})`).then((d) => norm(`normal((${d})/${n})`));
+      const xsS = [];
+      for (let i = 0; i <= n; i++) xsS.push(await norm(`normal((${aS})+${i}*(${hS}))`));
+      const ysS = [];
+      for (const xv of xsS) ysS.push(await norm(`simplify(subst(${f},x=${xv}))`));
+      const sum = (idx) => (idx.length ? idx.map((i) => `(${ysS[i]})`).join('+') : '0');
+      const rng = (k) => Array.from({ length: n - 1 }, (_, j) => j + 1).filter(k);
+      steps.push({
+        title: 'The ordinates in exact form', link: 'Do not use decimals: put each x into f and simplify, keeping surds and logs.',
+        blocks: [table(['i', 'x_i', 'y_i'], await Promise.all(xsS.map(async (xv, i) => [i, await texOf(xv), await texOf(ysS[i])])))], text: 'exact ordinates',
+      });
+      const useSimp = doSimp;
+      const est = useSimp
+        ? await norm(`simplify((${hS})/3*((${ysS[0]})+(${ysS[n]})+4*(${sum(rng((i) => i % 2 === 1))})+2*(${sum(rng((i) => i % 2 === 0))})))`)
+        : await norm(`simplify((${hS})/2*((${ysS[0]})+(${ysS[n]})+2*(${sum(rng(() => true))})))`);
+      const estT = await texOf(est);
+      const form = useSimp ? `${BS}frac{h}{3}${BS}left[y_0 + y_n + 4(y_1 + y_3 + ${BS}cdots) + 2(y_2 + ${BS}cdots)${BS}right]` : `${BS}frac{h}{2}${BS}left[y_0 + y_n + 2(y_1 + ${BS}cdots + y_{n-1})${BS}right]`;
+      steps.push({
+        title: `The ${useSimp ? "Simpson's rule" : 'trapezium rule'} estimate in exact form`, link: 'Put the exact ordinates into the rule and simplify.',
+        blocks: [`h = ${await texOf(hS)}`, `A ${BS}approx ${form}`, color(GREEN, `A ${BS}approx ${estT}`)], text: `estimate = ${est}`,
+      });
+      const F = await norm(`integrate(${f},x)`);
+      const I = await norm(`simplify(subst(${F},x=${bS})-subst(${F},x=${aS}))`);
+      steps.push({
+        title: 'The exact value of the integral', link: 'Integrate and put in the limits.',
+        blocks: [`${BS}int_{${await texOf(aS)}}^{${await texOf(bS)}} ${wrap(fT)}${BS},dx = ${BS}left[${await texOf(F)}${BS}right]_{${await texOf(aS)}}^{${await texOf(bS)}} = ${color(GREEN, await texOf(I))}`], text: `I = ${I}`,
+      });
+      if ((v.deduce || '').trim()) {
+        const dq = await norm(E(v.deduce));
+        if (!I.split(dq).length || I.split(dq).length < 2) throw new Error(`${v.deduce} does not appear in the exact value of the integral: ${I}.`);
+        const withL = I.split(dq).join('(zz)');
+        const sol = listItems(String(await giac(`solve((${withL})=(${est}),zz)`)).trim()).map((q) => q.replace(/^zz\s*=\s*/, '').replace(/=.*$/, ''));
+        if (!sol.length) throw new Error('Cannot solve for it from the estimate.');
+        const got = await norm(sol[0]);
+        // when the quantity is in the denominator (k / q), show the plain quotient first: q = k ÷ estimate
+        let quot = '';
+        const kk = await norm(`normal((${withL})*(zz))`);
+        if (!/zz/.test(kk)) { const qs = await texOf(`(${kk})/(${est})`); if (qs && qs !== await texOf(got)) quot = qs; }
+        const gotN = await numOf(got), trueN = await numOf(dq);
+        steps.push({
+          title: `Hence deduce an approximation to ${await texOf(dq)}`, link: 'The estimate is close to the exact value of the integral. Put them equal and make the quantity the subject.',
+          blocks: [`${await texOf(I)} ${BS}approx ${estT}`, color(GREEN, `${await texOf(dq)} ${BS}approx ${quot ? `${quot} = ` : ''}${await texOf(got)}`), `${BS}approx ${r(gotN, 4)}${BS}quad ${text(`(the calculator gives ${r(trueN, 4)})`)}`],
+          text: `${dq} ≈ ${got}`,
+        });
+      }
+    }
     const exact = await numOf(await norm(`integrate(${f},x,${a},${b})`));
     if (Number.isFinite(exact)) {
       const rows = [];
@@ -256,7 +305,8 @@ export const SPECS = {
   trapsimp: {
     title: "Trapezium and Simpson's rule",
     intro: 'The ordinates, why the trapezium rule and Simpson’s rule work (the area of one strip, then all the strips), the numbers put in, and a comparison with the exact value.',
-    fields: [sel('rule', 'Rule', [['both', 'Both (compare them)'], ['trap', 'Trapezium rule'], ['simp', "Simpson's rule"]], 'both'), expr('f', 'f(x) =', '1/(1+x^2)'), expr('a', 'From x =', '0'), expr('b', 'To x =', '1'), expr('n', 'Number of strips n  (ordinates = n + 1)', '4')],
+    fields: [sel('rule', 'Rule', [['both', 'Both (compare them)'], ['trap', 'Trapezium rule'], ['simp', "Simpson's rule"]], 'both'), expr('f', 'f(x) =', '1/(1+x^2)'), expr('a', 'From x =', '0'), expr('b', 'To x =', '1'), expr('n', 'Number of strips n  (ordinates = n + 1)', '4'),
+      opt(sel('exactform', 'Then give', [['no', 'decimals only'], ['yes', 'the estimate in exact form (surds, logs), the exact integral, and a "hence" value']], 'no')), opt(expr('deduce', 'Hence deduce an approximation to', 'ln(3)', 'a quantity in the exact value of the integral, for example ln(3)'))],
     examples: [
       { rule: 'both', f: 'ln(x^2+5)', a: '0', b: '3', n: '6' }, { rule: 'both', f: '1/(3+sqrt(x))', a: '0', b: '4', n: '6' }, { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' },
       { rule: 'simp', f: 'exp(-x^2)', a: '0', b: '1', n: '4' }, { rule: 'both', f: 'sqrt(1+x^3)', a: '0', b: '2', n: '4' }, { rule: 'both', f: '1/x', a: '1', b: '2', n: '4' },
@@ -268,6 +318,7 @@ export const TESTS = [
   ['newton', { f: 'x^3-4', x0: '0', n: '5' }],
   ['newton', { f: 'x^3-2*x+2', x0: '0', n: '6' }],
   ['trapsimp', { rule: 'trap', f: 'sqrt(1+x)', a: '0', b: '3', n: '4' }],
+  ['trapsimp', { rule: 'simp', f: '3^x', a: '0', b: '2', n: '4', exactform: 'yes', deduce: 'ln(3)' }],
   ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['newton', { f: '3*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }], ['newton', { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }], ['newton', { f: 'x^3+x-1', x0: '1', n: '5', dp: '5' }], 
   ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'both', f: 'ln(x^2+5)', a: '0', b: '3', n: '6' }], ['trapsimp', { rule: 'both', f: '1/(3+sqrt(x))', a: '0', b: '4', n: '6' }], ['trapsimp', { rule: 'both', f: '1/x', a: '1', b: '2', n: '5' }], 
 ];

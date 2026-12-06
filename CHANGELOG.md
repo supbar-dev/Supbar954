@@ -9,6 +9,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ## [Unreleased]
 
 ### Added
+- Chapter 12, trapezium and Simpson's rule: a new choice "Then give: the estimate in exact form". It writes each ordinate exactly (surds, logs), gives the estimate exactly, gives the exact value of the integral, and, if you name a quantity such as ln(3), "hence" deduces its approximation. Example: Simpson with 5 ordinates for the integral of 3^x from 0 to 2 gives 8(1 + √3)/3, the integral is 8/ln 3, so ln 3 ≈ 3(√3 − 1)/2 ≈ 1.0981.
+
+### Added
 - Chapter 8, rates of change, "My own relation": the question "Also the rate of the surface area?" now works there too. Type the second relation (for example A = π(6x − x²) beside V = πx²(9 − x)/3) and the wizard gives dA/dt from the same dx/dt.
 
 ## [0.75.15] - 2026-12-06

@@ -1123,7 +1123,7 @@ W('newton', 'f x0 n dp a b g h',
   ['sine and a line', 'sin(x)-x/2', '2', '5', '4', '1', '3'],
   ['quartic', 'x^4-x-10', '2', '5', '4', '1', '2']);
 
-W('trapsimp', 'rule f a b n',
+W('trapsimp', 'rule f a b n exactform deduce',
   ['From the sketch, predict an overestimate, then double the strips', 'trap', 'x^2+2', '0', '2', '4'],
   ['From the sketch, predict an underestimate, then double the strips', 'trap', 'sqrt(1+x)', '0', '3', '4'],
   ['both rules compared', 'both', 'ln(x^2+5)', '0', '3', '6'],
@@ -1135,7 +1135,10 @@ W('trapsimp', 'rule f a b n',
   ['trigonometric', 'both', 'sqrt(cos(x))', '0', 'pi/2', '4'],
   ['negative lower limit', 'both', 'exp(x^2)', '-1', '1', '4'],
   ['more strips', 'both', 'x*exp(x)', '0', '1', '8'],
-  ['two strips', 'both', 'x^3', '0', '2', '2']);
+  ['two strips', 'both', 'x^3', '0', '2', '2'],
+  ['exact surd form, then deduce ln 3', 'simp', '3^x', '0', '2', '4', 'yes', 'ln(3)'],
+  ['exact form, then deduce ln 2', 'simp', '1/(1+x)', '0', '1', '2', 'yes', 'ln(2)'],
+  ['exact trapezium estimate', 'trap', '1/x', '1', '2', '2', 'yes', 'ln(2)']);
 
 // ---- Term 3: probability and statistics -----------------------------------------------------------------------------
 W('permcomb', 'n k',
