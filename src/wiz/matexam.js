@@ -19,8 +19,8 @@ const colTex = async (list) => pm(await Promise.all(list.map(async (q) => [await
 /** A times B: the result and the "matrix of sums" written the classroom way */
 export async function product(A, B, { leftColors, rightColors } = {}) {
   const AT = await texRows(A), BT = await texRows(B);
-  const left = leftColors ? AT.map((row) => row.map((entry, k) => color(leftColors[k], entry))) : AT;
-  const right = rightColors ? BT.map((row, k) => row.map((entry) => color(rightColors[k], entry))) : BT;
+  const left = leftColors ? AT.map((row) => row.map((entry, k) => color(leftColors[k % leftColors.length], entry))) : AT;
+  const right = rightColors ? BT.map((row, k) => row.map((entry) => color(rightColors[k % rightColors.length], entry))) : BT;
   const R = [], sums = [];
   for (let i = 0; i < A.length; i++) {
     const row = [];
@@ -28,7 +28,7 @@ export async function product(A, B, { leftColors, rightColors } = {}) {
     R.push(row);
     sums.push(B[0].map((_, j) => AT[i].map((entry, k) => {
       const first = wrap(entry);
-      const factor = leftColors ? color(leftColors[k], first) : first;
+      const factor = leftColors ? color(leftColors[k % leftColors.length], first) : first;
       return `${factor}(${right[k][j]})`;
     }).join('+')));
   }

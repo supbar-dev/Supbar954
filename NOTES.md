@@ -12,8 +12,12 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 - Not tried: the reveal with Save PDF, Show all and Try first; iPad and projector. In Present mode the top of the grid can scroll off once the sums appear (A- makes it smaller; sums beside the grid is the offered fix).
 - The linear DE change has not been looked at on screen.
 - Offered, not answered: write ln(1 + x) in that order (it shows as ln(x + 1) in later lines).
-- Bug found 2026-12-06, not fixed: after `pdf` example 10, Giac `gaussquad` returns a pair instead of a number for the rest of the session, so a later "Calculator value" shows undefined (seen on `autoseries` example 9). Reload clears it. The `pdf` wizard and the integral check were not changed today.
-- Checks before this commit: `/tests.html` all passed; `/wizards.html` 515 ok, 0 failed; all examples 1100 run, 1 failure (the bug above) and 8 boxes read differently (partial #4/#10, limit #6/#9/#10, deadvice #2-4: infinity, dy/dx and partial-fraction input).
+
+**Later on 2026-12-06 (not committed).** Term 2 has its own binomial series entry `binomialmac` (own title, examples; calculation shared with `binomialseries`, Term 1). The user accepts shared presentation; topic content stays separate; say which chapters a shared change reaches and test them. `binomquot` (Ch 2) keeps the grid (my choice, offered to reverse). Fixed: "Calculator value: undefined" after `pdf` example 10 (Giac integrator returns two estimates); grid colours no longer repeat; light-mode colours all the same weight; no pq-joining after d or for a letter times itself.
+Last checks: `/tests.html` all passed; `/wizards.html` 516 ok; all 1110 examples 0 failures, 8 boxes read differently (as before); Next, Back, Show all, Save PDF preview and Try first driven on 105 wizards with no failures.
+
+Topics screen now shows a work-in-progress notice for Terms 1 and 3 (`unfinishedNote` in `teacherkeys.js`; remove a term from `UNFINISHED` when it is ready). Focus for the coming weeks: Term 2. Proposed, awaiting the user: coverage table from the 954/2 trial papers, then fix gaps chapter by chapter in teaching order, then classroom checks and release before school opens.
+
 - Example 8 of `autoseries`: the series and calculator values of the integral agree to 4 decimal places only.
 
 ## Earlier handover (2026-12-05, v0.73.0 live)

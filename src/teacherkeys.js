@@ -47,6 +47,10 @@ const TOPIC_NAMES = [
   ['Probability', 'Discrete', 'Continuous', 'Sampling', 'Hypothesis', 'Regression'],
 ];
 
+// shown under the chapters of a term that is not finished yet (Term 2 has none); its modules stay open to use
+const UNFINISHED = [0, 2];
+const unfinishedNote = (term) => `<b>Term ${term + 1} is still work in progress.</b> You can use everything here, but examples, working and layout are still being checked and may change. Please compare answers and methods with your class notes. We are finishing Term 2 first.`;
+
 export function buildTeacherBar(box, { terms, run }) {
   let term = 0, topic = 0;
   try { term = Number(localStorage.getItem('cas-tterm')) || 0; topic = Number(localStorage.getItem('cas-ttopic')) || 0; } catch { /* no storage */ }
@@ -76,7 +80,9 @@ export function buildTeacherBar(box, { terms, run }) {
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); run(it.run); });
       tiles.append(b);
     }
-    box.append(termRow, topicRow, tiles);
+    box.append(termRow, topicRow);
+    if (UNFINISHED.includes(term)) { const m = document.createElement('div'); m.className = 'twip'; m.setAttribute('role', 'note'); m.innerHTML = unfinishedNote(term); box.append(m); }
+    box.append(tiles);
   };
   const save = () => { try { localStorage.setItem('cas-tterm', String(term)); localStorage.setItem('cas-ttopic', String(topic)); } catch { /* no storage */ } };
   draw();

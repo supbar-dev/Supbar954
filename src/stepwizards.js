@@ -1521,6 +1521,15 @@ export const ALL_TESTS = [
   ['vecplane', { mode: 'pn', a: '(1,2,3)', b: '(2,-1,1)' }], ['vecplane', { mode: 'p3', a: '(1,0,0)', b: '(0,2,0)', c: '(0,0,3)' }], ['vecplane', { mode: 'cart', eq: '2*x-y+z=5' }],
 ];
 
+// Term 2 has its own entry for the binomial series (own title, settings and examples); only the calculation is shared with Term 1
+STEP_WIZARDS.binomialmac = {
+  title: 'Binomial series in Maclaurin work  (a + bx)ⁿ',
+  intro: 'Writes (a + bx)ⁿ as a series in ascending powers of x and states the values of x for which it is valid.',
+  fields: [{ ...expr('a', 'a  (constant term)', '1'), value: '1' }, expr('b', 'b  (coefficient of x)', '2'), expr('n', 'n  (the power)', '1/2', 'e.g. 1/2, −1, −2, 3/2'), sel('k', 'Number of terms', termsOpts, '4')],
+  build: binomialSeries,
+};
+ALL_TESTS.push(['binomialmac', { a: '9', b: '2', n: '1/2', k: '3' }]);
+
 // ---- wizard modules (src/wiz/*.js): each exports SPECS and TESTS --------------------------------------------
 hooks.partial = partial;
 const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C, M_MATDET, M_ROWOPS, M_SEQ, M_MATEXAM, M_OPT, M_RATES];

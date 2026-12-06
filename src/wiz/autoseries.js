@@ -64,7 +64,7 @@ async function collectionTable(heading, labels, rows, totals, formatCell) {
 }
 
 // one pale colour for each power of x; the writing inside stays dark, so the cells read the same in both themes
-const POWER_FILL = ['#bfdbfe', '#fde68a', '#fbcfe8', '#bbf7d0', '#ddd6fe', '#fed7aa', '#a5f3fc', '#d9f99d'];
+const POWER_FILL = ['#bfdbfe', '#fde68a', '#fbcfe8', '#bbf7d0', '#ddd6fe', '#fed7aa', '#a5f3fc', '#d9f99d', '#fecaca', '#c7d2fe', '#99f6e4', '#f5d0fe', '#d6c7a1'];
 const CELL_INK = '#111827';
 const WAITING = '#e5e7eb';
 /** a coloured cell of fixed size with its contents in the middle */
@@ -581,7 +581,8 @@ export async function autoSeries(v) {
       const anti = []; for (let k = 0; k <= N; k++) anti.push(await norm(`(${res[k]})/${k + 1}`));
       const antiPoly = anti.map((c, k) => `(${c})*x^${k + 1}`).join('+');
       const val = await norm(`evalf(subst(${antiPoly},x=${b})-subst(${antiPoly},x=${a}))`);
-      const exact = await numOf(`gaussquad(${f},x,${a},${b})`);
+      // Giac sometimes answers with two close estimates [a, b] (after other work in the same session): take the first
+      const exact = parseFloat(String(await giac(`gaussquad(${f},x,${a},${b})`)).replace(/^\[/, ''));
       steps.push({
         title: 'Integrate the series term by term', link: 'The series is a polynomial, so it can be integrated term by term: the integral of c·xᵏ is c·xᵏ⁺¹/(k + 1).',
         blocks: [`${BS}int_{${aT}}^{${bT}} f(x)${BS},dx ${BS}approx ${BS}int_{${aT}}^{${bT}} ${wrap(await seriesTex(res, false))}${BS},dx`, `= ${BS}left[${await seriesTex(anti.map((c, k) => c).reduce((acc, c, k) => { acc[k + 1] = c; return acc; }, Array.from({ length: N + 2 }, () => '0')), false)}${BS}right]_{${aT}}^{${bT}}`, `${BS}approx ${color(GREEN, fmt(await numOf(val), 6))}`, text(`Calculator value: ${fmt(exact, 6)}`)], text: `integral ${fmt(await numOf(val), 7)}`,

@@ -339,6 +339,18 @@ W('binomialseries', 'a b n k',
   ['Factor out 2 before expanding the reciprocal', '2', '1', '-1', '4'],
   ['Positive fractional power greater than one: expand through x⁴', '1', '4', '3/2', '4']);
 
+W('binomialmac', 'a b n k',
+  ['Expand √(1 + 2x) in ascending powers of x', '1', '2', '1/2', '4'],
+  ['Expand (1 − 3x)⁻¹ and state the range of x', '1', '-3', '-1', '4'],
+  ['Expand 1/√(1 + 4x) as far as x³', '1', '4', '-1/2', '3'],
+  ['Cube root with a negative x term', '1', '-2', '1/3', '3'],
+  ['Take out 9 before expanding the square root', '9', '2', '1/2', '3'],
+  ['Take out 2 before expanding the reciprocal square', '2', '-1', '-2', '4'],
+  ['A fraction in front of x', '1', '1/2', '-3', '3'],
+  ['Power 3/2 with a negative x term', '1', '-1', '3/2', '4'],
+  ['Take out 27 before expanding the cube root', '27', '-1', '1/3', '3'],
+  ['Power 2/3', '1', '3', '2/3', '3']);
+
 W('binomquot', 'f n use c est',
   ['root of a quotient', '(1+2*x)^(1/2)*(1-x)^(-1/2)', '2', 'none', '', ''],
   ['cube root of a quotient', '(1-2*x)^(1/3)*(1+x)^(-1/3)', '3', 'none', '', ''],

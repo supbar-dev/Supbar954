@@ -69,7 +69,8 @@ export async function texOf(e) {
       t = t.replace(/\\\^/g, '^');                        // Giac writes sin(x)^2 as \sin\^{2}x: "\^" is an accent in LaTeX, "^" is the power
     }
     t = tidySurds(mergeFractions(t)).replace(/(?<![A-Za-z])e\^\{1\}/g, 'e');   // e^1 is written e
-    t = t.replace(/(?<![\\A-Za-z])([A-Za-z](?:\^\{[^{}]*\})?)\s*\\cdot\s*(?=[A-Za-z](?![A-Za-z]))/g, '$1');   // p·q is written pq
+    // p·q is written pq. The dot stays for a letter times itself, and after d (d·x must not read as "dx")
+    t = t.replace(/(?<![\\A-Za-z])(([A-Za-z])(?:\^\{[^{}]*\})?)\s*\\cdot\s*(?=([A-Za-z])(?![A-Za-z]))/g, (all, factor, a, b) => (a === 'd' || a === b ? all : factor));
     t = bracketLogPowers(t);
   } catch { /* keep plain text */ }
   texCache.set(e, t);

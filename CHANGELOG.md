@@ -8,7 +8,11 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-06
+
 ### Added
+- Terms 1 and 3 show a "still work in progress" notice on the Topics screen. Their modules stay open.
+- Term 2 has its own binomial series entry with its own ten examples.
 - Multiplying two series is shown as a grid, with one colour for each power of x. Next uncovers one colour at a time with its sum; Back hides it again.
 
 ### Changed
@@ -17,6 +21,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 - A power of a logarithm is written with brackets, (ln x)², in the working and when an example fills the entry box.
 - Examples 1, 2 and 6 of the series-from-standard-series wizard replaced.
 - The linear differential equation working no longer shows the separate I(x)·f(x) and I(x)·g(x) lines.
+
+### Fixed
+- A series integral could show "Calculator value: undefined" after some probability density work.
+- In light mode all working colours now have the same weight.
 
 ## [0.73.0] - 2026-12-05
 
