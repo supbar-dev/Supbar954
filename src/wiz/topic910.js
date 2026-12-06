@@ -557,34 +557,6 @@ async function defInt(v) {
     const fT = tidy(await texOf(rawF)), aT = await texOf(rawA), bT = await texOf(rawB);
     const steps = [];
     steps.push({ title: 'The definite integral', blocks: [`${BS}int_{${aT}}^{${bT}} ${wrap(fT)}${BS},dx`], text: `integral of ${f} from ${a} to ${b}` });
-    if (v.method === 'sum') {
-      const h = await norm(`((${b})-(${a}))/n`);
-      const point = await norm(`(${a})+j*(${h})`);
-      const sample = await norm(`expand(subst((${f}),x=(${point})))`);
-      const total = await norm(`normal((${h})*sum((${sample}),j,1,n))`);
-      const value = await norm(`limit((${total}),n,inf)`);
-      if (/undef|infinity|error|\bsum\b|\blimit\b/i.test(total + value) || !Number.isFinite(await numOf(value))) {
-        throw new Error('The finite sum could not be evaluated. Try a polynomial or use the antiderivative method.');
-      }
-      const [hT, pointT, sampleT, totalT, valueT] = await Promise.all([h, point, sample, total, value].map(texOf));
-      const sampleDegree = Number(await norm(`degree((${sample}),j)`));
-      const sumRules = [
-        `${BS}sum_{j=1}^{n}1=n`,
-        `${BS}sum_{j=1}^{n}j=${BS}frac{n(n+1)}{2}`,
-        `${BS}sum_{j=1}^{n}j^2=${BS}frac{n(n+1)(2n+1)}{6}`,
-        `${BS}sum_{j=1}^{n}j^3=${BS}left(${BS}frac{n(n+1)}{2}${BS}right)^2`,
-      ];
-      steps.push({
-        title: 'Partition the interval and take right endpoints',
-        link: 'Divide the interval into n equal strips. The height of strip j is the value at its right endpoint.',
-        blocks: [`${BS}Delta x = ${BS}frac{${bT}-(${aT})}{n} = ${hT}`, `x_j = ${aT}+j${BS}Delta x = ${pointT}`, `f(x_j)=${sampleT}`], text: 'right endpoints',
-      }, {
-        title: 'Add the rectangles, then take the limit',
-        blocks: [`S_n = ${BS}Delta x${BS}sum_{j=1}^{n}f(x_j) = ${wrap(hT)}${BS}sum_{j=1}^{n}${wrap(sampleT)}`,
-          ...sumRules.slice(0, sampleDegree + 1), `S_n = ${totalT}`, `${BS}int_{${aT}}^{${bT}}f(x)${BS},dx = ${BS}lim_{n${BS}to${BS}infty}S_n = ${color(GREEN, valueT)}`], text: `integral ${value}`,
-      });
-      return steps;
-    }
     // 1. the antiderivative: term by term, or by partial fractions for a fraction of polynomials (no constant: it cancels)
     const w = await termWork(rawF, f, fT, [aT, bT]);
     let FT = w.sumTex, Fraw = w.sumRaw;
@@ -1234,8 +1206,7 @@ export const SPECS = {
   defint: {
     title: 'Definite integral',
     intro: 'Antiderivative, F(b) − F(a), the exact and decimal value, and a graph of the area.',
-    fields: [expr('f', 'f(x) =', 'x^2 + 1'), expr('a', 'From x =', '0'), expr('b', 'To x =', '3'),
-      sel('method', 'Method', [['anti', 'Antiderivative'], ['sum', 'Limit of a sum']], 'anti')],
+    fields: [expr('f', 'f(x) =', 'x^2 + 1'), expr('a', 'From x =', '0'), expr('b', 'To x =', '3')],
     examples: [
       { f: 'x^2+1', a: '0', b: '3' }, { f: '3*x^2-4*x+5+2/x', a: '1', b: '2' }, { f: 'exp(2*x)+cos(x)', a: '0', b: 'pi/2' }, { f: '1/(x^2-1)', a: '2', b: '3' }, { f: '(x+1)^2', a: '-1', b: '2' }, { f: 'sin(x)', a: '0', b: 'pi' }, { f: '(2*x-6)/(x^2-6*x+13)', a: '1', b: '3' },
     ],
@@ -1301,7 +1272,6 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['defint', { f: '2*x^2+1', a: '1', b: '3', method: 'sum' }],
   ['integbasic', { f: '3*x^2-4*x+5+2/x' }], ['integtrig', { f: 'sin(3*x)^2*cos(x)', a: '', b: '' }], ['integtrig', { f: 'sin(x)^3', a: '', b: '' }], ['integtrig', { f: 'sin(x)^2*cos(x)^3', a: '', b: '' }], ['integtrig', { f: 'cos(x)^3', a: '0', b: 'pi/2' }], ['integtrig', { f: 'sin(x)^3*cos(x)^2', a: '', b: '' }], ['integtrig', { f: 'sin(2*x)*cos(x)^2', a: '', b: '' }], ['integadvice', { f: 'sin(3*x)^2*cos(x)', a: '', b: '' }], ['integbasic', { f: '(2*x-6)/(x^2-6*x+13)' }], ['integbasic', { f: '1/(x^2+4*x+13)' }], ['integbasic', { f: '(3*x+1)/(x^2+2*x+2)' }], ['integbasic', { f: 'x/(x^2+4)' }], ['defint', { f: '(2*x-6)/(x^2-6*x+13)', a: '1', b: '3' }], ['integadvice', { f: '(2*x-6)/(x^2-6*x+13)', a: '', b: '' }], ['integbasic', { f: 'exp(2*x)+sin(x)' }], ['integbasic', { f: '(x+1)^2' }], ['defint', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integparts', { f: 'x*exp(2*x)', u: 'x', a: '0', b: '1' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)', a: '0', b: 'pi' }], ['integadvice', { f: 'x*exp(x^2)', a: '0', b: '1' }], ['integadvice', { f: 'x*exp(2*x)', a: '0', b: '1' }], ['integadvice', { f: '1/(x^2-1)', a: '2', b: '3' }], ['integadvice', { f: 'sin(x)*tan(x)' }], ['integadvice', { f: 'x*exp(x^2)' }], ['integadvice', { f: 'x*exp(2*x)' }], ['integadvice', { f: 'ln(x)' }], ['integadvice', { f: '1/(x^2-1)' }], ['integadvice', { f: 'sin(x)*cos(x)' }], ['integadvice', { f: '3*x^2-4*x+5' }], ['integadvice', { f: 'exp(x)*sin(x)' }], ['integbasic', { f: '1/(x^2-1)' }], ['integbasic', { f: '(3*x+5)/((x-1)*(x+2))' }], ['integsub', { f: 'sin(x)*tan(x)', u: 'sin(x)', a: '', b: '' }], ['integbasic', { f: 'sin(x)*cos(x)' }], ['integbasic', { f: 'sin(x)^2' }], ['integbasic', { f: 'cos(3*x)*cos(x)' }], ['defint', { f: 'sin(x)*cos(x)', a: '0', b: 'pi/2' }], ['integbasic', { f: '1/x^2 + sqrt(x) - 7' }], ['integbasic', { f: '4*e^(-3*x) - 2*cos(5*x) + 3*sin(x/2)' }], ['integbasic', { f: 'x*(x+2)+1/x' }], ['integbasic', { f: '(2*x-1)/x' }],
   ['integsub', { f: '2*x*(x^2+1)^3', u: 'x^2+1', a: '', b: '' }], ['integsub', { f: 'x*exp(x^2)', u: 'x^2', a: '0', b: '1' }], ['integsub', { f: 'cos(x)*sin(x)^2', u: 'sin(x)', a: '', b: '' }],
   ['integparts', { f: 'x*exp(2*x)', u: 'x' }], ['integparts', { f: 'x*sin(x)', u: 'x' }], ['integparts', { f: 'ln(x)', u: 'ln(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'sin(x)' }], ['integparts', { f: 'exp(x)*sin(x)', u: 'exp(x)' }], ['integparts', { f: 'exp(2*x)*cos(3*x)', u: 'cos(3*x)' }], ['integparts', { f: 'x^2*exp(x)', u: 'x^2' }], ['integparts', { f: 'x^2*sin(x)', u: 'x^2' }], ['integsub', { f: 'x/sqrt(x^2+4)', u: 'x^2+4', a: '0', b: '2' }], ['integsub', { f: '(3*x+1)^5', u: '3*x+1', a: '', b: '' }], ['integsub', { f: 'exp(2*x)/(1+exp(2*x))', u: '1+exp(2*x)', a: '', b: '' }],
