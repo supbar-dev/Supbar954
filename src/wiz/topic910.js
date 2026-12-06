@@ -734,7 +734,8 @@ async function volume(v) {
     const axis = v.axis === 'y' ? 'y' : 'x';
     const d = axis;                                                  // the variable we integrate in, and the "dx" / "dy"
     const rawF = E(v.f).trim(), rawG = (v.g || '').trim() ? E(v.g).trim() : '0';
-    const toX = async (g) => (axis === 'x' ? g : String(await giac(`subst(${g},y=x)`)).trim());      // the integral is evaluated in x, then written in y
+    // the integral is evaluated in x, then written in y. A constant such as 1/2 comes back from Giac as "1/2=0.5": keep the exact part
+    const toX = async (g) => (axis === 'x' ? g : String(await giac(`subst(${g},y=x)`)).trim().replace(/=.*$/, ''));
     const f = await norm(rawF), g = await norm(rawG);
     const hasInner = g !== '0';
     const fX = await toX(f), gX = await toX(g);
