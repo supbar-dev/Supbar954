@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.1] - 2026-12-06
+
 ### Added
 - Newton-Raphson: an optional pair of boxes, g(x) and h(x), adds the first step "Sketch both sides on the same axes": the equation f(x) = 0 is written as g(x) = h(x), both curves are drawn and the meeting points are counted, as the exam asks ("show that the equation has exactly one root").
 
