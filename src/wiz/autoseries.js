@@ -185,10 +185,20 @@ const STD = {
 export async function autoSeries(v) {
   return inRadians(async () => {
     const rawF = E(v.f).trim();
-    const N = Math.min(12, Math.max(1, parseInt(v.n, 10) || 5));
+    const N0 = Math.min(12, Math.max(1, parseInt(v.n, 10) || 5));
+    let N = N0;
     const ast = parseGiac(rawF);
     if (!ast) throw new Error('Could not read this function.');
     const f = await norm(rawF);
+    // a quotient by a power of x, such as ln(1/(1 - sin x))/x: expand the top, then divide each term by x^k (the top is taken one power further)
+    let shift = 0, numNode = ast, numRaw = rawF;
+    {
+      const top = strip(ast);
+      const den = top.t === 'bin' && top.op === '/' ? strip(top.r) : null;
+      const isX = (q) => q && q.t === 'id' && q.v === 'x';
+      const dm = !den ? null : isX(den) ? [null, null] : den.t === 'bin' && den.op === '^' && isX(strip(den.l)) && strip(den.r).t === 'num' && /^\d+$/.test(strip(den.r).v) ? [null, strip(den.r).v] : null;
+      if (dm && hasX(printGiac(strip(top.l)))) { shift = dm[1] ? Number(dm[1]) : 1; numNode = top.l; numRaw = printGiac(strip(top.l)); N = N0 + shift; }
+    }
     const used = [];                  // standard series used, in order: for the "which standard series?" step and the validity
     const events = [];                // the working, in order
     const Z = () => Array.from({ length: N + 1 }, () => '0');
@@ -323,7 +333,7 @@ export async function autoSeries(v) {
       return res;
     };
 
-    const result = await ser(ast);
+    let result = await ser(numNode);
     if (v.binomial && used.some((u) => u.key !== 'bin')) throw new Error('This wizard uses the binomial series only. Type powers and quotients, for example (1+2x)^(1/2)*(1-x)^(-1).');
     const fT = cdotOff(await texOf(rawF));
     const steps = [];
@@ -341,7 +351,7 @@ export async function autoSeries(v) {
     steps.push({
       title: 'Which standard series?', goal: `f(x) = ${fT}`,
       note: 'Almost every function in this topic is built from the five standard series. Spot them, then replace u by the expression in x.',
-      blocks: [`f(x) = ${fT}`, ...uniq.map((k) => STD[k].tex), text(`Expand up to the term in x${sup(N)}.`)], text: `uses ${uniq.join(', ')}`,
+      blocks: [`f(x) = ${fT}`, ...uniq.map((k) => STD[k].tex), text(shift ? `Expand the top up to the term in x${sup(N)}: one power more than the x${sup(N0)} wanted, because every power will be lowered by the division by x${shift === 1 ? '' : sup(shift)}.` : `Expand up to the term in x${sup(N)}.`)], text: `uses ${uniq.join(', ')}`,
     });
     steps.push({
       title: 'How far must each part be expanded?', link: 'The answer is wanted up to xⁿ. A power of x higher than n can never produce a term in xⁿ, so each part is expanded only up to xⁿ.',
@@ -491,6 +501,20 @@ export async function autoSeries(v) {
       }
     }
 
+    // 2b. a quotient by x^k: divide every term of the top by x^k
+    if (shift) {
+      for (let i = 0; i < shift; i++) if (!isZ(result[i])) throw new Error(`The top must start with a term in x${shift === 1 ? '' : sup(shift)}: otherwise f(x) is not defined at x = 0 and has no series.`);
+      const xk = shift === 1 ? 'x' : `x^{${shift}}`;
+      const top = await seriesTex(result.slice(0, N + 1));
+      result = result.slice(shift);
+      N = N0;
+      steps.push({
+        title: `Divide by ${xk}`, link: `The top has no constant term (nor a term below x${shift === 1 ? '' : sup(shift)}), so every term can be divided by ${xk}.`,
+        note: `That is why the top was expanded one more power: dividing lowers every power by ${shift}.`,
+        blocks: [`${BS}frac{${await texOf(numRaw)}}{${xk}} = ${BS}frac{${top}}{${xk}}`, `f(x) = ${color(GREEN, await seriesTex(result.slice(0, N + 1)))}`], text: `divide by x^${shift}`,
+      });
+    }
+
     // 3. the series
     const res = result.slice(0, N + 1);
     steps.push({ title: 'The series', link: 'Collect the result.', blocks: [`f(x) = ${color(GREEN, await seriesTex(res))}`], text: `f(x) = ${polyG(res)} + ...` });
@@ -524,7 +548,7 @@ export async function autoSeries(v) {
     // 5. check against Giac's own series
     let ok = true;
     for (let k = 0; k <= N && ok; k++) {
-      const want = await norm(`subst(diff(${rawF},x,${k}),x=0)/${FACT(k)}`);
+      const want = await norm(`subst(diff(${numRaw},x,${k + shift}),x=0)/${FACT(k + shift)}`);
       if (!bad(want) && (await norm(`normal((${want})-(${res[k]}))`)) === '0') continue;
       // roots such as 1^(1/3) are not always simplified: compare the numbers
       const gap = bad(want) ? NaN : Math.abs((await numOf(want)) - (await numOf(res[k])));
@@ -600,7 +624,7 @@ export const AUTOSERIES_SPEC = {
   title: 'Series from the standard series  (type the function)',
   intro: 'Type the function as it is written. The wizard finds the standard series it is made of (e^u, sin u, cos u, ln(1 + u), (1 + u)ⁿ), puts the expressions in, expands each part only as far as needed, multiplies, and can then use the series for a value, an integral or a limit.',
   fields: [
-    expr('f', 'f(x) =', 'sin(x^2)/(1 + x^2)', 'e.g. e^x sin x,  ln((1 + x)/(1 - x)),  sin(3x)cos(3x),  sqrt(1 + 2x)'),
+    expr('f', 'f(x) =', 'sin(x^2)/(1 + x^2)', 'e.g. e^x sin x,  ln((1 + x)/(1 - x)),  sin(3x)cos(3x),  sqrt(1 + 2x),  sin(x)/x'),
     sel('n', 'Expand up to the term in x^', Array.from({ length: 12 }, (_, i) => [String(i + 1), `x^${i + 1}`]), '5'),
     sel('use', 'Then use the series to', [['none', 'nothing more'], ['value', 'estimate a value  f(c)'], ['integral', 'estimate an integral'], ['limit', 'find a limit as x → 0']], 'none'),
     opt(expr('c', 'Value of x  (estimate)', '1/10')), opt(expr('a', 'Integral from', '0')), opt(expr('b', 'to', '0.4')), ...seriesLimitFields,
