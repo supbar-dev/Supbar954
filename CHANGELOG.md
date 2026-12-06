@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.2] - 2026-12-06
+
 ### Added
 - Volume of revolution: a new choice "y-axis (curve given as y = f(x))". The curve is typed as in the question, the wizard solves it for x in a first step, and the limits are values of y. Four examples.
 
