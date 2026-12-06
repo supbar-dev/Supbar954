@@ -728,6 +728,19 @@ W('continuity', 'f1 a f2 ina va b f3 inb vb lo smooth',
   ['f′ continuous: one constant', 'exp(x)', '0', 'x^2+a*x+1', 'f2', '', '', '', 'f3', '', '', 'yes'],
   ['f′ continuous: sin x joined to a line', 'sin(x)', '0', 'a*x+b', 'f2', '', '', '', 'f3', '', '', 'yes']);
 
+W('unklimit', 'f a b val',
+  ['a log appears in the answer', '2*x+1/x', '1', 'p', '8+ln(3)'],
+  ['a power: p is a cube root', '3*x^2', '0', 'p', '27'],
+  ['the answer is e squared', '1/x', '1', 'p', '2'],
+  ['a quadratic in p: two answers', '2*x+1', '0', 'p', '6'],
+  ['an exponential: p = ln 6', 'exp(x)', '0', 'p', '5'],
+  ['the unknown is the lower limit', '2*x', 'p', '4', '12'],
+  ['a square root: p = 4', '3*sqrt(x)', '0', 'p', '16'],
+  ['a reciprocal square', '1/x^2', '1', 'p', '1/2'],
+  ['a negative integral', '1/x', '1', 'p', '-1'],
+  ['a shifted denominator', '1/(x+1)', '0', 'p', 'ln(4)'],
+  ['one answer is rejected (f undefined at 0)', '2/x^3', '1', 'p', '3/4']);
+
 W('deriv', 'f',
   ['inverse tangent of a fraction', 'atan((1+2*x)/(1-x))'],
   ['ln of a square root', 'ln(sqrt((2+x)/(2-x)))'],

@@ -73,7 +73,7 @@ const stpmCalc = [
     ]),
     M('9  Integration', [
       H('Techniques'), W('Which technique?  (advisor)', 'integadvice'), W('Standard integrals', 'integbasic'), W('Substitution', 'integsub'), W('By parts', 'integparts'), W('Powers of sin and cos', 'integtrig'),
-      H('Applications'), W('Definite integral', 'defint'), W('Area between curves', 'area'), W('Volume of revolution', 'volume'),
+      H('Applications'), W('Definite integral', 'defint'), W('Find an unknown limit  (integral = given value)', 'unklimit'), W('Area between curves', 'area'), W('Volume of revolution', 'volume'),
     ]),
     M('10  Differential Equations', [H('First order'), W('Which method?  (advisor)', 'deadvice'), W('Separable variables', 'desep'), W('Linear  (integrating factor)', 'delin'), W('By a given substitution  (y = vx, ...)', 'desub'), H('Applied'), W('Rates and modelling  (cooling, growth)', 'demodel')]), M('11  Maclaurin Series', [H('Series'), W('Maclaurin series', 'maclaurin'), W('Series from standard series  (type f(x))', 'autoseries'), W('Combine two standard series  (menus)', 'stdseries'), W('Binomial series  (a + bx)ⁿ', 'binomialmac'), W('Series from a differential equation', 'macode')]), M('12  Numerical Methods', [H('Roots'), W('Newton-Raphson', 'newton'), H('Integration'), W("Trapezium / Simpson's rule", 'trapsimp'), H('Enrichment'), W('Bisection', 'bisection'), W('Fixed-point iteration', 'fixedpoint')]),
   ]),
