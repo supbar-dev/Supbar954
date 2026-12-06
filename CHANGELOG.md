@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.12] - 2026-12-06
+
 ### Removed
 - Chapter 9, definite integral: the "Limit of a sum" method (right-endpoint sums) is gone, because it is not in the STPM syllabus. The wizard now uses the antiderivative only.
 
