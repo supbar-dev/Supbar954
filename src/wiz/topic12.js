@@ -286,8 +286,9 @@ async function trapSimp(v) {
     const exact = await numOf(await norm(`integrate(${f},x,${a},${b})`));
     if (Number.isFinite(exact)) {
       const rows = [];
-      if (doTrap) rows.push(`${text('trapezium')} &= ${r(trapVal, 6)},${BS}quad ${text('error')} = ${r(Math.abs(trapVal - exact), 6)}`);
-      if (doSimp) rows.push(`${text("Simpson")} &= ${r(simpVal, 6)},${BS}quad ${text('error')} = ${r(Math.abs(simpVal - exact), 6)}`);
+      const pct = (est) => (Math.abs(exact) > 1e-12 ? `,${BS}quad ${text('percentage error')} = ${BS}frac{|${r(est, 6)} - ${r(exact, 6)}|}{|${r(exact, 6)}|} ${BS}times 100 = ${r((Math.abs(est - exact) / Math.abs(exact)) * 100, 4)}${BS}%` : '');
+      if (doTrap) rows.push(`${text('trapezium')} &= ${r(trapVal, 6)},${BS}quad ${text('error')} = ${r(Math.abs(trapVal - exact), 6)}${pct(trapVal)}`);
+      if (doSimp) rows.push(`${text("Simpson")} &= ${r(simpVal, 6)},${BS}quad ${text('error')} = ${r(Math.abs(simpVal - exact), 6)}${pct(simpVal)}`);
       rows.push(`${text('exact (calculator)')} &= ${r(exact, 6)}`);
       const better = doTrap && doSimp ? (Math.abs(simpVal - exact) < Math.abs(trapVal - exact) ? "Simpson's rule is closer to the exact value: it follows the curve with parabolas, not straight lines." : 'The trapezium rule is closer here.') : '';
       steps.push({
