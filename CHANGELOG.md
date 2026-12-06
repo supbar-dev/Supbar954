@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.76.1] - 2026-12-06
+
 ### Changed
 - Series product grid (multiplying two series): smaller cells, less empty space, so the whole grid and the collected terms fit on screen more easily.
 
