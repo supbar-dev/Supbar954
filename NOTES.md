@@ -1,10 +1,12 @@
 # Supbar954 — project notes
 
-Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-06 (v0.75.16). **Start with the section 'HANDOVER: start here' just below.**
+Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-06 (v0.76.0). **Start with the section 'HANDOVER: start here' just below.**
 
-## HANDOVER: start here (end of 2026-12-06, v0.75.16 live and pushed)
+## HANDOVER: start here (end of 2026-12-06, v0.76.0 live and pushed)
 
-**State.** v0.75.16 is live at https://supbar954.web.app and pushed with its tag (0.75.6 to 0.75.16 were all released today). The `.exe` is still 0.65.0. The repo is public: use original example data, keep student data and exam material out of Git, ask before pushing and publishing. The dev server reads the version label at start: restart it after a release (kill the old process first, Vite refuses a second one).
+**State.** v0.76.0 is live at https://supbar954.web.app and pushed with its tag (0.75.6 to 0.76.0 were all released today). The `.exe` is still 0.65.0. The repo is public: use original example data, keep student data and exam material out of Git, ask before pushing and publishing. The dev server reads the version label at start: restart it after a release (kill the old process first, Vite refuses a second one).
+
+**v0.76.0 (fine tuning).** "✓ Finished" is now a button that closes the wizard (`finishedEl` in `stepwiz.js`). Breadcrumb line `.wcrumb` above the title (Term › Chapter › Wizard), built from the menu tree by `crumbFor` in `main.js` and cached on the spec; not shown in the landscape dock or Present mode, nor for wizards missing from the menu. Limit wizard: optional `f2` (rule for x > a) gives a piecewise limit (`pieceLimit` in `wiz/topic78.js`, finite point only, ignores the side choice); two examples (exists / does not exist). Checks: `/wizards.html` 511 ok, 0 failed; `/tests.html` all passed. Local skill `.claude/skills/release/SKILL.md` exists but `.gitignore` line `release/` hides it from Git (user chose to leave it).
 
 **Focus.** Term 2 (Chapters 7 to 12) before January 2027, working down the gap list in `Term 2 Coverage.md` (local, git-excluded). The user says "go on", then "publish and push". Closed today: series from a differential equation (`wiz/macode.js`), f' continuous / f discontinuous in the continuity wizard, percentage error, unknown integral limit (`wiz/unklimit.js`), three-quantity related rates (`wiz/rates3.js`), "then find x when y has a value" in the separable DE (`wiz/de.js`), volume regions on both sides of the axis (`wiz/topic910.js`), a second relation (surface area) for "my own relation" rates (`wiz/rates.js`), trapezium/Simpson estimate in exact form with "hence deduce" (`wiz/topic12.js`, choice `exactform` and `deduce`).
 
