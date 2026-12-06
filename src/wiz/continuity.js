@@ -102,18 +102,32 @@ async function continuity(v, limit) {
       else val = await norm(`subst(${atNow},x=${a})`);
       steps.push({ title: `The value f(${A})`, link: owner[j] === -1 ? `The value at x = ${A} is given on its own line.` : `Use the piece that includes x = ${A}.`, blocks: [`f(${aT}) = ${color(GREEN, await limTex(val))}`], text: `f(${A})=${val}` });
 
-      const unknown = letters([L, R, val].join(' '));
+      // optional: f' continuous at the join (the two pieces must have the same slope there)
+      let dl = '', dr = '';
+      if (v.smooth === 'yes') {
+        const slope = async (i) => norm(`subst(diff(${await put(typed[i], found)},x),x=${a})`);
+        dl = await slope(j); dr = await slope(j + 1);
+        if (infinite(`${dl} ${dr}`)) throw new Error(`f′ does not exist at x = ${A} (a piece has no slope there).`);
+        steps.push({
+          title: `The slopes at x = ${A}`, link: "f′ is continuous at the join when the slope from the left equals the slope from the right.",
+          blocks: [`f'(x) = ${BS}begin{cases}${await T(await norm(`diff(${await put(typed[j], found)},x)`))} & x < ${aT} ${BS}${BS} ${await T(await norm(`diff(${await put(typed[j + 1], found)},x)`))} & x > ${aT}${BS}end{cases}`, `f'(${aT}^{-}) = ${await T(dl)},${BS}quad f'(${aT}^{+}) = ${await T(dr)}`],
+          text: `slopes ${dl} and ${dr}`,
+        });
+      }
+      const unknown = letters([L, R, val, dl, dr].join(' '));
       if (unknown.length && !infinite([L, R, val].join(' '))) {
         const eqs = [];
         for (const [p, q] of [[L, R], [R, val]]) { const d = await norm(`(${p})-(${q})`); if (letters(d).length) eqs.push(d); }
+        if (v.smooth === 'yes') { const d = await norm(`(${dl})-(${dr})`); if (letters(d).length) eqs.push(d); }
         const sol = String(await giac(`solve([${eqs.map((e) => `(${e})=0`).join(',')}],[${unknown.join(',')}])`)).trim();
         const first = listItems(sol)[0];
         const parts = first ? splitTop(first.replace(/^list/, '').replace(/^\[/, '').replace(/\]$/, '')).map((s) => s.trim()) : [];
         if (parts.length !== unknown.length || parts.some((p) => letters(p).length)) throw new Error(`The join at x = ${A} does not give enough equations to find ${unknown.join(' and ')}.`);
         unknown.forEach((u, i) => { found[u] = parts[i]; });
         const shown = [];
-        for (const [p, q, name] of [[L, R, 'left limit = right limit'], [R, val, `right limit = f(${A})`]]) if (letters(`${p} ${q}`).length) shown.push(`${await T(p)} &= ${await T(q)} && ${text(`(${name})`)}`);
+        for (const [p, q, name] of [[L, R, 'left limit = right limit'], [R, val, `right limit = f(${A})`], ...(v.smooth === 'yes' ? [[dl, dr, "left slope = right slope"]] : [])]) if (letters(`${p} ${q}`).length) shown.push(`${await T(p)} &= ${await T(q)} && ${text(`(${name})`)}`);
         L = await now(L); R = await now(R); val = await now(val);
+        if (v.smooth === 'yes') { dl = await now(dl); dr = await now(dr); }
         const sols = (await Promise.all(unknown.map(async (u) => `${u} = ${await T(found[u])}`))).join(`,${BS}quad `);
         steps.push({
           title: `Continuity at x = ${A}: find ${unknown.join(' and ')}`, link: 'For a continuous function all three values are equal.',
@@ -133,6 +147,10 @@ async function continuity(v, limit) {
           text: kind ? `not continuous (${kind})` : 'continuous',
         });
         if (kind) broken.push({ j, kind });
+      }
+      if (v.smooth === 'yes' && !letters(`${dl} ${dr}`).length) {
+        const sameD = isZ(await norm(`simplify((${dl})-(${dr}))`));
+        steps.push({ title: `Is f′ continuous at x = ${A}?`, blocks: [`f'(${aT}^{-}) = ${await T(dl)},${BS}quad f'(${aT}^{+}) = ${await T(dr)}`, sameD ? color(GREEN, text(`The slopes are equal, so f′ is continuous at x = ${A}.`)) : color(ORANGE, text(`The slopes are different, so f′ is not continuous at x = ${A}.`))], text: sameD ? "f' continuous" : "f' not continuous" });
       }
       ends.push({ a, L, R, val });
     }
@@ -197,6 +215,7 @@ export const continuitySpec = (limit) => ({
     opt(expr('b', 'Second join at x = b  (optional)', '3')), opt(expr('f3', 'Third piece  f(x) =  (optional)', 'x + 4')),
     sel('inb', 'At x = b, f is', [['f3', 'given by the third piece (x ≥ b)'], ['f2', 'given by the second piece (x ≤ b)'], ['val', 'a separate value (below)']], 'f3'),
     opt(expr('vb', 'Value f(b)  (only if separate)', '2')), opt(expr('lo', 'The first piece starts at x =  (optional)', '0')),
+    opt(sel('smooth', 'Also require', [['no', 'continuity only'], ['yes', "f′ continuous at each join (slopes equal)"]], 'no')),
   ],
   examples: [
     { f1: 'x+5', a: '-2', f2: 'x^2-1', ina: 'val', va: '1', b: '', f3: '', inb: 'f3' },

@@ -711,7 +711,7 @@ W('limit', 'f a side',
   ['standard trigonometric limit', '(1-cos(4*x))/x^2', '0', 'both'],
   ['one side only', '(2*x+1)/(x-3)', '3', 'right']);
 
-W('continuity', 'f1 a f2 ina va b f3 inb vb lo',
+W('continuity', 'f1 a f2 ina va b f3 inb vb lo smooth',
   ['Sketch a jump discontinuity and state both continuity intervals', 'x+2', '1', 'x^2-1', 'f2', '', '', '', 'f3', '', ''],
   ['f(a) given on its own', 'x+5', '-2', 'x^2-1', 'val', '1', '', '', 'f3', '', ''],
   ['find k and m', '(x-9)/(sqrt(x)-3)', '9', 'abs(9-x)/(x^2-10*x+9)+m', 'val', 'k', '', '', 'f3', '', '0'],
@@ -723,7 +723,10 @@ W('continuity', 'f1 a f2 ina va b f3 inb vb lo',
   ['why is f not continuous?', '1+3*exp(x)', '0', 'exp(-x)+3', 'val', '2', '', '', 'f3', '', ''],
   ['find a', 'abs(x-3)+2', '3', 'a*x-x^2/3', 'f2', '', '', '', 'f3', '', ''],
   ['infinite discontinuity', '1/(x-1)', '1', 'x+1', 'val', '2', '', '', 'f3', '', ''],
-  ['the gap is filled', '(x^2-4)/(x-2)', '2', 'x+2', 'val', '4', '', '', 'f3', '', '']);
+  ['the gap is filled', '(x^2-4)/(x-2)', '2', 'x+2', 'val', '4', '', '', 'f3', '', ''],
+  ['f′ continuous: find a and b', 'x^2+a*x', '1', '2*x+b', 'f2', '', '', '', 'f3', '', '', 'yes'],
+  ['f′ continuous: one constant', 'exp(x)', '0', 'x^2+a*x+1', 'f2', '', '', '', 'f3', '', '', 'yes'],
+  ['f′ continuous: sin x joined to a line', 'sin(x)', '0', 'a*x+b', 'f2', '', '', '', 'f3', '', '', 'yes']);
 
 W('deriv', 'f',
   ['inverse tangent of a fraction', 'atan((1+2*x)/(1-x))'],
