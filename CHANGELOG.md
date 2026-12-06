@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.9] - 2026-12-06
+
 ### Added
 - Chapter 9: a new wizard "Find an unknown limit  (integral = given value)". One limit is a letter such as p. It integrates, puts in the limits, solves the equation for p and checks each answer, rejecting any where f(x) is undefined in the range (for example 2/x³ from 1 to p = 3/4 gives p = 2, and rejects p = −2). Eleven examples.
 
