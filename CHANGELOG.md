@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.7] - 2026-12-06
+
 ### Added
 - Chapter 7, continuity of a function in pieces: a new choice "f′ continuous at each join (slopes equal)". The wizard shows the slope from the left and from the right and finds the constants from continuity and equal slopes together (for example x² + ax and 2x + b joined at x = 1 gives a = 0, b = −1), or says whether f′ is continuous.
 
