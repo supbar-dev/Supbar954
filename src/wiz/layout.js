@@ -148,8 +148,8 @@ export const LAYOUT = {
     preview: volumeTex,
     fields: {
       axis: { group: 'Rotated completely about' },
-      f: { row: 'fg', labelFn: (v) => (v.axis === 'y' ? 'Outer curve  x =' : 'Outer curve  y ='), hintFn: (v) => (v.axis === 'y' ? 'write x as a function of y, using the letter y' : v.axis === 'yfx' ? 'as in the question, y = f(x), using x: the wizard solves it for x' : 'the curve further from the axis') },
-      g: { row: 'fg', labelFn: (v) => (v.axis === 'y' ? 'Inner curve  x =  (optional)' : 'Inner curve  y =  (optional)'), hintFn: (v) => 'leave empty if the region reaches the axis' },
+      f: { row: 'fg', egFn: (v) => (v.axis === 'y' ? 'sqrt(y)' : 'sqrt(x)'), labelFn: (v) => (v.axis === 'y' ? 'Outer curve  x =' : 'Outer curve  y ='), hintFn: (v) => (v.axis === 'y' ? 'write x as a function of y, using the letter y' : v.axis === 'yfx' ? 'as in the question, y = f(x), using x: the wizard solves it for x' : 'the curve further from the axis') },
+      g: { row: 'fg', egFn: (v) => (v.axis === 'y' ? 'y^2' : 'x^2'), labelFn: (v) => (v.axis === 'y' ? 'Inner curve  x =  (optional)' : 'Inner curve  y =  (optional)'), hintFn: (v) => 'leave empty if the region reaches the axis' },
       a: { group: 'Limits (optional if two curves meet)', row: 'ab', labelFn: (v) => (v.axis === 'x' ? 'From x =' : 'From y =') }, b: { row: 'ab', labelFn: (v) => (v.axis === 'x' ? 'To x =' : 'To y =') },
     },
   },

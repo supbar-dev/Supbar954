@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Fixed
+- Chapter 9, volume of revolution: with "y-axis (curve given as x = f(y))" chosen, the examples above the boxes now show √y and y² instead of √x and x².
+
 ## [0.75.13] - 2026-12-06
 
 ### Restored

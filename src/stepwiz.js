@@ -105,7 +105,20 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     }
     const pv = spec.preview ? el('div', 'wpreview') : null;
     if (pv) { pv.hidden = true; form.append(pv); }
-    const wraps = {}, rowEls = {}, moreEls = {};
+    const wraps = {}, rowEls = {}, moreEls = {}, egEls = {};
+    // the example above a box, in natural notation (fractions, powers) when it is simple enough
+    const showEg = (egText, ph) => {
+      egText.textContent = ph;
+      if (ph && !/[A-Za-z]{4,}(?!\()/.test(ph.replace(/[A-Za-z]+\(/g, '('))) {
+        try {
+          const tmp = document.createElement('math-field');
+          tmp.style.display = 'none'; document.body.append(tmp);
+          tmp.setValue(asciiFix(ph), { format: 'ascii-math' });
+          const tex = tmp.getValue('latex'); tmp.remove();
+          if (tex) katex.render(`${BS}displaystyle ${tex}`, egText, { throwOnError: true });
+        } catch (e) { egText.textContent = ph; }
+      }
+    };
     for (const f of spec.fields) {
       let into = form;
       if (f.group) form.append(el('div', 'wgroup', f.group));
@@ -149,16 +162,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
         // a mathfield can only be configured once it is in the page: do it after the form is attached
         const keep = latexVals[f.key];
         inits.push(() => {
-          if (f.placeholder && !/[A-Za-z]{4,}(?!\()/.test(f.placeholder.replace(/[A-Za-z]+\(/g, '('))) {
-            // show the example in natural notation (fractions, powers) like the typed value, not as plain text
-            try {
-              const tmp = document.createElement('math-field');
-              tmp.style.display = 'none'; document.body.append(tmp);
-              tmp.setValue(asciiFix(f.placeholder), { format: 'ascii-math' });
-              const tex = tmp.getValue('latex'); tmp.remove();
-              if (tex) katex.render(`${BS}displaystyle ${tex}`, egText, { throwOnError: true });
-            } catch (e) { egText.textContent = f.placeholder; }
-          }
+          if (f.placeholder) { showEg(egText, f.egFn ? f.egFn({ ...values }) : f.placeholder); egEls[f.key] = egText; egText.dataset.src = f.egFn ? f.egFn({ ...values }) : f.placeholder; }
           guardMathfield(inp);
           watchExp(inp);
           inp.inlineShortcuts = { ...inp.inlineShortcuts, log: BS + 'log' };
@@ -207,6 +211,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
         w.hidden = !!f.showIf && !f.showIf(v);
         if (f.labelFn) { const l = w.querySelector('.wlabel'), t = f.labelFn(v); if (l && l.textContent !== t) l.textContent = t; }
         if (f.hintFn) { const n = w.querySelector('.wnote[data-hint]'), t = f.hintFn(v); if (n) { n.textContent = t; n.hidden = !t; } }
+        if (f.egFn && egEls[f.key]) { const t = f.egFn(v); if (egEls[f.key].dataset.src !== t) { egEls[f.key].dataset.src = t; showEg(egEls[f.key], t); } }
       }
       for (const r of Object.values(rowEls)) r.hidden = ![...r.children].some((c) => !c.hidden);
       for (const d of Object.values(moreEls)) {
