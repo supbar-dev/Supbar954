@@ -82,6 +82,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       }
     }
     host.hidden = false; host.innerHTML = '';
+    if (spec.crumb) host.append(el('div', 'wcrumb', spec.crumb));
     host.append(el('div', 'wtitle', `${spec.title}  ·  enter the values`));
     const form = el('div', 'wform eform');
     const inits = [];
@@ -459,6 +460,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
       }
     }
     box.hidden = false; box.innerHTML = '';
+    if (spec.crumb) box.append(el('div', 'wcrumb', spec.crumb));
     box.append(el('div', 'wtitle', heading()));
     const body = el('div', 'wform opsbody');
     live.render(body, dm);
@@ -569,6 +571,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     host = box;
     drawDock();
     box.hidden = false; box.innerHTML = '';
+    if (spec.crumb) box.append(el('div', 'wcrumb', spec.crumb));
     box.append(el('div', 'wtitle', heading()));
     const form = el('div', 'wform');
     const s = steps[at];
@@ -690,7 +693,7 @@ export function createStepWiz(box, { onClose = () => {}, dock = null, docked = (
     });
     return false;
   }
-  const finishedEl = () => el('div', 'pdone', '✓  Finished');
+  const finishedEl = () => { const b = el('button', 'pdone', '✓  Finished'); b.type = 'button'; b.addEventListener('click', close); return b; };   // back to the start
   function cardsInto(body, gate) {
     const hidden = isFlow() ? flowInto(body) : stackInto(body, gate);
     if (!hidden && !exporting && at === steps.length - 1 && !stagesLeft()) body.append(finishedEl());

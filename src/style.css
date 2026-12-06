@@ -1035,7 +1035,7 @@ body:not(.present):not(.exporting) #rowops .adjprog{font-size:20px;padding:6px 1
 body:not(.present):not(.exporting) #rowops .adjfrom .adjblock{font-size:clamp(16px,1.2vw,21px)}
 
 /* said at the end of the working */
-#rowops .pdone{flex:none;align-self:center;margin:8px 0 4px;padding:8px 28px;border-radius:999px;background:#1e8e3e;color:#fff;font-size:20px;font-weight:700}
+#rowops .pdone{border:0;cursor:pointer;font-family:inherit;flex:none;align-self:center;margin:8px 0 4px;padding:8px 28px;border-radius:999px;background:#1e8e3e;color:#fff;font-size:20px;font-weight:700}
 
 /* row operation tools: keypad colours, the log in the side panel, and the augmented entry grid */
 #wizpad.ops .wk.sk{color:#fff;font-size:16px;font-weight:700;white-space:nowrap}
@@ -1120,3 +1120,5 @@ body.exporting #rowops .fgrid{grid-template-columns:minmax(0,1fr);margin-left:60
 #rowops button.wsegb{min-height:46px;padding:8px 18px;border-radius:10px;border:2px solid var(--line2);background:transparent;color:var(--fg);font-size:18px;font-weight:600;text-align:center;touch-action:manipulation}
 #rowops .wseg.col button.wsegb{text-align:left}
 #rowops button.wsegb.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+
+#rowops .wcrumb{font-size:13px;opacity:.7;margin:0 0 2px;letter-spacing:.2px}

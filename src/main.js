@@ -91,7 +91,15 @@ const stepwiz = createStepWiz($('rowops'), {
 async function openStepWiz(id, preset) {
   deselect(); wiz.close(); closeDialogs(stepwiz); wizSet = keySetOf(id); wizFull = false;
   const { STEP_WIZARDS } = await import('./stepwizards.js');
-  stepwiz.open(STEP_WIZARDS[id], preset);
+  const sp = STEP_WIZARDS[id];
+  if (sp && sp.crumb === undefined) sp.crumb = crumbFor(id);
+  stepwiz.open(sp, preset);
+}
+/** where a wizard sits in the menu: Term › Chapter › Name */
+function crumbFor(id) {
+  const find = (items, path) => { for (const it of items) { if (it.h) continue; if (it.items) { const r = find(it.items, [...path, it.l]); if (r) return r; } else if (it.run === 'sw:' + id || it.run === id) return [...path, it.l]; } return null; };
+  const p = find(PROFILES[profile].calc.items, []);
+  return p ? p.map((x) => x.replace(/\s+/g, ' ').replace(/\s*\(.*\)$/, '')).join('  ›  ') : '';
 }
 hooks.openWizard = openStepWiz;
 let explorer = { isOpen: () => false, close() {}, key: () => false };

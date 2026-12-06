@@ -104,7 +104,24 @@ const trigLimit = async (rawF) => {
   return { steps, lim };
 };
 
+/** a function given in two pieces: x < a uses f, x > a uses f2; the limit at a looks at each piece on its own side */
+async function pieceLimit(v) {
+  const f1 = await norm(E(v.f)), f2 = await norm(E(v.f2));
+  const a = await norm(String(E(v.a || '0')).trim());
+  const aT = await texOf(a), t1 = await texOf(E(v.f)), t2 = await texOf(E(v.f2));
+  const steps = [];
+  steps.push({ title: 'The limit', blocks: [`f(x) = ${BS}begin{cases}${t1} & x < ${aT} ${BS}${BS} ${t2} & x > ${aT}${BS}end{cases}`, `${BS}lim_{x ${BS}to ${aT}} f(x)`], text: `piecewise limit at ${a}` });
+  const l = await norm((await giac(`limit(${f1},x,${a},-1)`)).trim()), r = await norm((await giac(`limit(${f2},x,${a},1)`)).trim());
+  steps.push({ title: 'Left of a: use the first rule', link: `For x < ${aT}, f(x) is given by the first rule, so x → ${aT}⁻ uses it.`, blocks: [`${BS}lim_{x ${BS}to ${aT}^{-}} f(x) = ${BS}lim_{x ${BS}to ${aT}} ${t1} = ${color(GREEN, await limTex(l))}`], text: `left limit ${l}` });
+  steps.push({ title: 'Right of a: use the second rule', link: `For x > ${aT}, f(x) is given by the second rule, so x → ${aT}⁺ uses it.`, blocks: [`${BS}lim_{x ${BS}to ${aT}^{+}} f(x) = ${BS}lim_{x ${BS}to ${aT}} ${t2} = ${color(GREEN, await limTex(r))}`], text: `right limit ${r}` });
+  const same = l === r;
+  steps.push({ title: 'Compare the two sides', note: 'The limit exists only when both one-sided limits exist and are equal.', blocks: [`${BS}lim_{x ${BS}to ${aT}^{-}} f(x) = ${await limTex(l)},${BS}quad ${BS}lim_{x ${BS}to ${aT}^{+}} f(x) = ${await limTex(r)}`, text(same ? 'The two sides agree.' : 'The two sides disagree, so the limit does not exist.')], text: same ? 'sides agree' : 'sides differ' });
+  steps.push({ title: 'The limit', blocks: [`${BS}lim_{x ${BS}to ${aT}} f(x) = ${color(GREEN, same ? await limTex(l) : `${BS}text{does not exist}`)}`], text: same ? `limit = ${l}` : 'limit does not exist' });
+  return steps;
+}
+
 async function limit(v) {
+  if (String(v.f2 || '').trim()) return inRadians(() => pieceLimit(v));
   return inRadians(async () => {
     const f = await norm(E(v.f));
     const aRaw = String(E(v.a || '0')).trim();
@@ -998,10 +1015,11 @@ export const SPECS = {
   limit: {
     title: 'Limit',
     intro: 'Direct substitution, then factorising, rationalising (conjugate), dividing by the highest power (at infinity) or the standard trigonometric limits; one-sided limits and a table of values.',
-    fields: [expr('f', 'f(x) =', '(x^2 - 4)/(x - 2)'), expr('a', 'x → ', '2', 'a number, or inf / -inf'), sel('side', 'From', [['both', 'both sides'], ['left', 'the left'], ['right', 'the right']], 'both')],
+    fields: [expr('f', 'f(x) =', '(x^2 - 4)/(x - 2)', 'for a function in two pieces: the rule for x < a'), opt(expr('f2', 'Second piece: f(x) = (for x > a)', '3x - 1', 'leave empty unless f is given in two pieces')), expr('a', 'x → ', '2', 'a number, or inf / -inf'), sel('side', 'From', [['both', 'both sides'], ['left', 'the left'], ['right', 'the right']], 'both')],
     examples: [
       { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }, { f: '(x-7)/(sqrt(x+2)-3)', a: '7', side: 'both' }, { f: '(x^2-25)/abs(x-5)', a: '5', side: 'both' }, { f: 'abs(x)/x', a: '0', side: 'both' },
       { f: '7/(2*x)-7/(2*x*sqrt(1+x))', a: '0', side: 'both' }, { f: '5*(1+x^2)/(7+x^2)', a: 'inf', side: 'both' }, { f: 'sin(3*x)/x', a: '0', side: 'both' }, { f: 'tan(2*x)/sin(5*x)', a: '0', side: 'both' }, { f: '(1-cos(2*x))/x^2', a: '0', side: 'both' }, { f: 'sin(4*x)/(3*x)', a: '0', side: 'both' }, { f: '(2*x+1)/(x-3)', a: '3', side: 'right' },
+      { f: 'x^2+1', f2: '3*x-1', a: '2', side: 'both' }, { f: '2*x+3', f2: 'x^2-1', a: '1', side: 'both' },
     ],
     build: limit,
   },
@@ -1099,6 +1117,7 @@ export const TESTS = [
   ['stationary', { f: '2*sin(x)+sin(2*x)', lo: '0', hi: 'pi' }],
   ['limit', { f: 'sqrt(4*x^2+1)/x', a: '-inf', side: 'both' }],
   ['limit', { f: '(x^2-4)/(x-2)', a: '2', side: 'both' }], ['limit', { f: '(sqrt(x+1)-1)/x', a: '0', side: 'both' }], ['limit', { f: '(3*x^2+1)/(2*x^2-x)', a: 'inf', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }],
+  ['limit', { f: 'x^2+1', f2: '3*x-1', a: '2', side: 'both' }], ['limit', { f: '2*x+3', f2: 'x^2-1', a: '1', side: 'both' }],
   ['limit', { f: '1/x', a: '0', side: 'both' }], ['limit', { f: '(x^2-25)/abs(x-5)', a: '5', side: 'both' }], ['limit', { f: 'sin(3*x)/x', a: '0', side: 'both' }], ['limit', { f: 'tan(2*x)/sin(5*x)', a: '0', side: 'both' }], ['limit', { f: '(1-cos(2*x))/x^2', a: '0', side: 'both' }], ['limit', { f: 'sin(4*x)/(3*x)', a: '0', side: 'both' }], ['limit', { f: 'abs(x)/x', a: '0', side: 'both' }], ['limit', { f: 'abs(x-2)/(x-2)', a: '2', side: 'right' }], ['limit', { f: '7/(2*x)-7/(2*x*sqrt(1+x))', a: '0', side: 'both' }], ['limit', { f: 'x^2+3*x', a: '2', side: 'both' }], ['limit', { f: '(2*x+1)/(x-3)', a: '3', side: 'right' }], ['limit', { f: 'exp(-x)', a: 'inf', side: 'both' }],
   ['continuity', { f1: 'x^2+k', f2: '3*x-1', a: '2', k: '' }], ['continuity', { f1: 'x^2', f2: '2*x', a: '2', k: '' }], ['continuity', { f1: 'x^2+4*x+7', a: '0', f2: '5*exp(x)+k', ina: 'f2', k: 'k' }], ['continuity', { f1: 'exp(-2*x)+k', a: '0', f2: '(3-sqrt(9+x))/x', ina: 'f1', b: '3', f3: '(x^2-7*x+12)/(x-3)', inb: 'f2', k: 'k' }], ['continuity', { f1: '(x^2-4)/(x-2)', a: '2', f2: '4', ina: 'f2', k: '' }], ['continuity', { f1: 'x+1', a: '1', f2: '3-x', ina: 'f2', k: '' }],
   ['deriv', { f: 'x^2*sin(3*x)' }], ['parametricdiff', { x: 't^2', y: 't^3-3*t', t0: '2', second: 'yes' }], ['parametricdiff', { x: '2*cos(t)', y: '3*sin(t)', t0: 'pi/3' }], ['parametricdiff', { x: 't+1/t', y: 't-1/t', t0: '', second: 'no' }], ['diffrouter', { q: 'x = t^2, y = t^3 - 3*t' }], ['diffrouter', { q: 'x^2 + y^2 = 25' }], ['diffrouter', { q: 'x^2*sin(3*x)' }], ['diffrouter', { q: 'y = x^3 - 2*x' }], ['deriv', { f: '3*x^2-4*x+5+2/x' }], ['deriv', { f: '3*x^2*sin(2*x) - 4*x + 1/x' }], ['deriv', { f: 'exp(2*x)+sin(x)-7' }], ['deriv', { f: '(2*x+1)^5' }], ['deriv', { f: '(x^2+1)/(x-1)' }], ['deriv', { f: 'ln(1+x^2)' }], ['deriv', { f: 'sqrt(1-x^2)' }], ['deriv', { f: 'x^3*exp(2*x)' }], ['deriv', { f: 'x^x' }], ['deriv', { f: '3*x^4-5*x+2' }],

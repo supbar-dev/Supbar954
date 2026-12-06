@@ -8,6 +8,13 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Limit: a function in two pieces (optional second rule for x > a), with two examples: one where the limit exists and one where it does not.
+- A breadcrumb above the title in every wizard (Term › Chapter › Wizard) so the student can see where they are.
+
+### Changed
+- The green "Finished" mark at the end of the working is now a button that closes the wizard and goes back to the start.
+
 ## [0.75.16] - 2026-12-06
 
 ### Changed
