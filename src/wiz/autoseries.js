@@ -68,7 +68,7 @@ const POWER_FILL = ['#bfdbfe', '#fde68a', '#fbcfe8', '#bbf7d0', '#ddd6fe', '#fed
 const CELL_INK = '#111827';
 const WAITING = '#e5e7eb';
 /** a coloured cell of fixed size with its contents in the middle */
-const cell = (fill, tex) => `${BS}colorbox{${fill}}{$${BS}color{${CELL_INK}}${BS}displaystyle ${BS}rule[-1.1em]{0pt}{2.9em}${BS}hspace{2.4em}${BS}mathclap{${tex}}${BS}hspace{2.4em}$}`;
+const cell = (fill, tex) => `${BS}colorbox{${fill}}{$${BS}color{${CELL_INK}}${BS}displaystyle ${BS}rule[-0.95em]{0pt}{2.4em}${BS}hspace{1.7em}${BS}mathclap{${tex}}${BS}hspace{1.7em}$}`;
 /** a small coloured tag naming a power, for the lines under the grid */
 const tag = (fill, tex) => `${BS}colorbox{${fill}}{$${BS}color{${CELL_INK}}${tex}$}`;
 const powerName = (k) => (k === 0 ? text('constant') : k === 1 ? 'x' : `x^{${k}}`);
@@ -96,7 +96,7 @@ export async function productCollection(a, b, totals) {
       if (k > N) return color(GRAY, powerName(k));
       return powers.indexOf(k) < shown ? cell(fill(k), products[r][q]) : cell(WAITING, '?');
     })].join(' & '));
-    return `${BS}def${BS}arraycolsep{0.3em} ${BS}begin{array}{c|${'c'.repeat(cols.length)}} ${head}${rowEnd}${BS}hline ${body.join(rowEnd)} ${BS}end{array}`;
+    return `${BS}def${BS}arraycolsep{0.2em} ${BS}begin{array}{c|${'c'.repeat(cols.length)}} ${head}${rowEnd}${BS}hline ${body.join(rowEnd)} ${BS}end{array}`;
   };
 
   const sums = [];
