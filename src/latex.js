@@ -188,7 +188,7 @@ export function latexToGiac(src, { isFunc = () => false } = {}) {
         throw new Error('Unsupported symbol: ' + c);
       }
       if (n.k === 'cmd' && OPS[n.v]) { out += OPS[n.v]; prevVal = false; i++; continue; }
-      if (n.k === 'cmd' && n.v === 'prime') { out += "'"; i++; continue; }          // y' typed in the math field
+      if (n.k === 'cmd' && (n.v === 'prime' || n.v === 'doubleprime' || n.v === 'tripleprime')) { out += "'".repeat(n.v === 'prime' ? 1 : n.v === 'doubleprime' ? 2 : 3); i++; continue; }          // y' typed in the math field
       const [s, next] = factor(list, i);
       val(s); i = next;
     }
@@ -204,7 +204,8 @@ export function latexToGiac(src, { isFunc = () => false } = {}) {
         const arg = list[j + 1];
         if (!arg) throw new Error('Missing exponent');
         const items = arg.k === 'grp' ? arg.items : [arg];
-        if (items.length && items.every((q) => (q.k === 'cmd' && (q.v === 'prime' || q.v === 'prime')) || (q.k === 'op' && (q.v === "'" || q.v === '′')))) { s = s + "'".repeat(items.length); j += 2; continue; }      // y' typed as a superscript prime
+        const primes = (q) => (q.k === 'cmd' && q.v === 'prime' ? 1 : q.k === 'cmd' && q.v === 'doubleprime' ? 2 : q.k === 'cmd' && q.v === 'tripleprime' ? 3 : q.k === 'op' && (q.v === "'" || q.v === '′') ? 1 : 0);
+        if (items.length && items.every((q) => primes(q))) { s = s + "'".repeat(items.reduce((a, q) => a + primes(q), 0)); j += 2; continue; }      // y' typed as a superscript prime
         const a = arg.k === 'grp' ? seq(arg.items) : seq([arg]);
         s = `${s}^(${a})`; j += 2;
       } else if (isOp(n, '!')) { s = `(${s})!`; j += 1; }

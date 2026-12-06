@@ -8,6 +8,12 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Chapter 11: a new wizard "Series from a differential equation", for questions such as (1 + x)y' = y + eˣ with y(0) = 1. It finds y(0), y′(0), y″(0), … by putting x = 0 and differentiating the equation (the equation is not solved), writes the Maclaurin series of y and checks it against the equation. First, second and third order equations; eleven examples.
+
+### Fixed
+- Typing y″ or y‴ (double and triple prime) in an input box is now understood.
+
 ## [0.75.5] - 2026-12-06
 
 ### Added

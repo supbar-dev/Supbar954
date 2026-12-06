@@ -38,6 +38,7 @@ import * as M_ROWOPS from './wiz/rowopswiz.js';
 import * as M_MATEXAM from './wiz/matexam.js';
 import * as M_OPT from './wiz/optimise.js';
 import * as M_RATES from './wiz/rates.js';
+import * as M_MACODE from './wiz/macode.js';
 // more wizard modules are listed in MODULES at the bottom of this file
 const num = numOf;
 
@@ -1533,7 +1534,7 @@ ALL_TESTS.push(['binomialmac', { a: '9', b: '2', n: '1/2', k: '3' }]);
 
 // ---- wizard modules (src/wiz/*.js): each exports SPECS and TESTS --------------------------------------------
 hooks.partial = partial;
-const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C, M_MATDET, M_ROWOPS, M_SEQ, M_MATEXAM, M_OPT, M_RATES];
+const MODULES = [M_T1B, M_T3B, M_T4, M_T5, M_T6B, M_T78, M_T910, M_DEADV, M_DEMOD, M_T12, M_T1318, M_T1318B, M_SOLVE, M_SER, M_T1C, M_MATDET, M_ROWOPS, M_SEQ, M_MATEXAM, M_OPT, M_RATES, M_MACODE];
 for (const m of MODULES) { Object.assign(STEP_WIZARDS, m.SPECS); ALL_TESTS.push(...m.TESTS); }
 for (const [id, sp] of Object.entries(STEP_WIZARDS)) sp.id = id;
 // no coefficient 1, power 1 or repeated side in any wizard's working (wiz/noones.js)

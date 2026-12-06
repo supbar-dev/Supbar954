@@ -10,6 +10,8 @@
 // and `preview(L, lab)` draws the question in textbook form from what has been typed (L: the LaTeX of each box,
 // lab(key): the wording of the choice made). A hidden box counts as empty.
 
+/** the highest derivative typed in a differential equation: y' is 1, y'' is 2 ... (the math field writes them as primes or as \prime commands) */
+const primesIn = (s) => { const t = String(s || ''); const m = [...t.matchAll(/y\s*(\^\{([^{}]*)\}|('+))/g)].map((q) => { const w = q[2] ?? q[3]; return (w.match(/'/g) || []).length + (w.match(/\\prime/g) || []).length + 2 * (w.match(/\\doubleprime/g) || []).length + 3 * (w.match(/\\tripleprime/g) || []).length; }); return Math.max(0, ...m); };
 const has = (s) => !!(s && String(s).trim());
 const g = (s, d = '\\ldots') => (has(s) ? s : d);
 const text = (s) => `\\text{${String(s).replace(/[{}\\%&#$_^~]/g, ' ')}}`;
@@ -125,6 +127,7 @@ export const LAYOUT = {
       atvar: { group: 'At what moment' }, at: { row: 'at' },
     },
   },
+  macode: { fields: { y0: { row: 'ic' }, y1: { row: 'ic', showIf: (v) => primesIn(v.rel) >= 2 }, y2: { row: 'ic', showIf: (v) => primesIn(v.rel) >= 3 } } },
   demodel: {
     preview: demodelTex,
     fields: {

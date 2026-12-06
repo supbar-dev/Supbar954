@@ -856,6 +856,19 @@ W('relrates', 'shape L rel given rate atvar at',
   ['a curve y = 2x^2 + 1', 'own', '', 'y = 2*x^2+1', 'x', '3', 'x', '2'],
   ['square roots: sqrt(x) + sqrt(y) = 10', 'own', '', 'sqrt(x)+sqrt(y) = 10', 'x', '-3', 'x', '16']);
 
+W('macode', 'rel y0 y1 y2 n',
+  ["linear: (1 + x)y' = y + e^x", "(1+x)*y' = y+exp(x)", '1', '', '', '4'],
+  ["y' = x + y", "y' = x+y", '1', '', '', '4'],
+  ["y' = x^2 + y^2", "y' = x^2+y^2", '1', '', '', '5'],
+  ["y' = x y", "y' = x*y", '2', '', '', '6'],
+  ["y' = e^x - y", "y' = exp(x)-y", '0', '', '', '5'],
+  ["y' = 1 + x y", "y' = 1+x*y", '0', '', '', '5'],
+  ["second order: y'' = x y' + y", "y'' = x*y'+y", '1', '0', '', '5'],
+  ["second order: y'' + y = 0", "y''+y = 0", '0', '1', '', '6'],
+  ["second order: y'' = y + x", "y'' = y+x", '1', '1', '', '5'],
+  ["(2 + x)y' = 3y", "(2+x)*y' = 3*y", '1', '', '', '4'],
+  ["y' = cos x - y", "y' = cos(x)-y", '1', '', '', '5']);
+
 W('rates', 'shape R H rel find rate inflow at atkind also',
   ['conical tank: depth rising', 'cone', '3', '9', '', 'length', '2', '', '3', 'x', 'no'],
   ['conical tank: depth and surface area', 'cone', '4', '8', '', 'length', '3', '', '2', 'x', 'yes'],
