@@ -65,13 +65,13 @@ function ratesTex(L, lab) {
   return lines([shape, text(lab('find')), given, inflow, at]);
 }
 
-const curves = (L, axis) => {
-  const v = axis === 'y' ? 'x' : 'y';
+const curves = (L, axis, yfx) => {
+  const v = axis === 'y' && !yfx ? 'x' : 'y';
   const lim = has(L.a) || has(L.b) ? `,\\quad ${g(L.a, '\\ldots')} \\le ${axis === 'y' ? 'y' : 'x'} \\le ${g(L.b, '\\ldots')}` : '';
   return `${text('Region between ')}${v} = ${g(L.f, 'f')}${text(' and ')}${has(L.g) ? `${v} = ${L.g}` : text(axis === 'y' ? 'the y-axis' : 'the x-axis')}${lim}`;
 };
 const areaTex = (L) => lines([curves(L, 'x')]);
-const volumeTex = (L) => lines([curves(L, L.axis === 'y' ? 'y' : 'x'), text(`Rotated completely about the ${L.axis === 'y' ? 'y' : 'x'}-axis`)]);
+const volumeTex = (L) => lines([curves(L, L.axis === 'x' ? 'x' : 'y', L.axis === 'yfx'), text(`Rotated completely about the ${L.axis === 'x' ? 'x' : 'y'}-axis`)]);
 
 const dyTex = (L) => lines([`\\dfrac{dy}{dx} = ${g(L.rhs, 'f(x,\\,y)')}`, has(L.sub) ? `${text('Substitution: ')}${g(L.name, 'u')} = ${L.sub}` : '', has(L.x0) && has(L.y0) ? `y = ${L.y0} ${text('when')} x = ${L.x0}` : '']);
 const delinTex = (L) => lines([`\\dfrac{dy}{dx} + \\left(${g(L.p, 'f(x)')}\\right)y = ${g(L.q, 'g(x)')}`, has(L.x0) && has(L.y0) ? `y = ${L.y0} ${text('when')} x = ${L.x0}` : '']);
@@ -131,9 +131,9 @@ export const LAYOUT = {
     preview: volumeTex,
     fields: {
       axis: { group: 'Rotated completely about' },
-      f: { row: 'fg', labelFn: (v) => (v.axis === 'y' ? 'Outer curve  x =' : 'Outer curve  y ='), hintFn: (v) => (v.axis === 'y' ? 'write x as a function of y, using the letter y' : 'the curve further from the axis') },
+      f: { row: 'fg', labelFn: (v) => (v.axis === 'y' ? 'Outer curve  x =' : 'Outer curve  y ='), hintFn: (v) => (v.axis === 'y' ? 'write x as a function of y, using the letter y' : v.axis === 'yfx' ? 'as in the question, y = f(x), using x: the wizard solves it for x' : 'the curve further from the axis') },
       g: { row: 'fg', labelFn: (v) => (v.axis === 'y' ? 'Inner curve  x =  (optional)' : 'Inner curve  y =  (optional)'), hintFn: (v) => 'leave empty if the region reaches the axis' },
-      a: { group: 'Limits (optional if two curves meet)', row: 'ab' }, b: { row: 'ab' },
+      a: { group: 'Limits (optional if two curves meet)', row: 'ab', labelFn: (v) => (v.axis === 'x' ? 'From x =' : 'From y =') }, b: { row: 'ab', labelFn: (v) => (v.axis === 'x' ? 'To x =' : 'To y =') },
     },
   },
   delin: { preview: delinTex, fields: { p: { row: 'pq' }, q: { row: 'pq' }, x0: { group: 'A condition (optional)', row: 'c' }, y0: { row: 'c' } } },

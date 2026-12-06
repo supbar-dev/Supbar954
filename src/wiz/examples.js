@@ -967,7 +967,11 @@ W('volume', 'axis f g a b',
   ['disc about the y-axis', 'y', 'sqrt(y)', '', '0', '4'],
   ['x = y^2 about the y-axis', 'y', 'y^2', '', '0', '2'],
   ['washer about the y-axis', 'y', 'y', 'y^2', '', ''],
-  ['reciprocal curve', 'x', '1/x', '', '1', '3']);
+  ['reciprocal curve', 'x', '1/x', '', '1', '3'],
+  ['y = x^2 about the y-axis, limits in y', 'yfx', 'x^2', '', '0', '4'],
+  ['y = 4 - x^2 about the y-axis, limits in y', 'yfx', '4-x^2', '', '0', '4'],
+  ['between y = x^2 and y = x about the y-axis', 'yfx', 'x^2', 'x', '', ''],
+  ['y = e^x about the y-axis', 'yfx', 'exp(x)', '', '1', '3']);
 
 // ---- Term 2: differential equations ---------------------------------------------------------------------------------
 W('desep', 'rhs x0 y0',

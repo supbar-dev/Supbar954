@@ -729,7 +729,52 @@ const plainP = (g) => String(g).replace(/\*/g, '');
 // ---- volume of revolution --------------------------------------------------------------------------------------------------------------------------------------
 // The idea taught here: cut the region into thin strips, spin each strip round the axis to get a thin disc (or a washer: a disc with a hole),
 // and add the volumes.   V = pi * integral of (R^2 - r^2),  R the outer distance from the axis, r the inner one (0 when there is no hole).
+/** y-axis volume, curve given as y = f(x): solve each curve for x, then work in y as the other y-axis volumes do */
+async function volumeYfx(v) {
+  return inRadians(async () => {
+    const given = [['f', 'outer'], ['g', 'inner']].filter(([k]) => (v[k] || '').trim() || k === 'f');
+    const lims = [v.a, v.b].every((q) => (q || '').trim()) ? [await numOf(await norm(E(v.a))), await numOf(await norm(E(v.b)))] : [];
+    const probes = lims.length ? [(lims[0] + lims[1]) / 2, lims[1], lims[0] + (lims[1] - lims[0]) / 4] : [1, 2, 3, 0.5, 4];
+    const out = { axis: 'y', a: v.a, b: v.b }, rows = [], notes = [];
+    for (const [k] of given) {
+      const raw = E(v[k] || '').trim();
+      if (!raw) continue;
+      const fx = await norm(raw);
+      const cands = [];
+      for (const q of listItems((await giac(`solve(y=(${fx}),x)`)).trim())) {
+        const c = q.replace(/^x=/, '').replace(/=.*$/, '');
+        if (!c || /undef|error|[^a-z]i([^a-z]|$)/.test(c)) continue;
+        const fn = toFunction(c, 'y');
+        const vals = probes.map((t) => fn(t));
+        if (vals.some((z) => !Number.isFinite(z))) continue;
+        cands.push({ c: await norm(c), side: vals.every((z) => z >= -1e-9) ? 'right' : vals.every((z) => z <= 1e-9) ? 'left' : 'mixed' });
+      }
+      if (!cands.length) throw new Error(`Could not write x in terms of y for y = ${v[k]}: give the curve as x = f(y) with the y-axis option instead.`);
+      const pick = cands.find((q) => q.side === 'right') || cands[0];
+      out[k === 'f' ? 'f' : 'g'] = pick.c;
+      rows.push({ raw, x: pick.c, many: cands.length > 1, side: pick.side });
+    }
+    if (!out.g) out.g = '';
+    const steps = [];
+    const T = async (q) => tidy(await texOf(q));
+    const blocks = [];
+    for (const r of rows) {
+      blocks.push(`y = ${await T(r.raw)} ${BS}quad ${BS}Rightarrow ${BS}quad x = ${color(GREEN, await T(r.x))}`);
+    }
+    if (rows.some((r) => r.many)) blocks.push(text('The region lies on the right of the y-axis, so take the positive value of x.'));
+    steps.push({
+      title: 'Write x in terms of y', goal: text('spin about the y-axis'),
+      link: 'Slices are taken across the y-axis, so each has thickness dy and its radius is x. The curve is given as y = f(x), so first solve it for x.',
+      note: 'Then R = x is a function of y, and the limits are values of y.',
+      blocks, text: `x in terms of y: ${rows.map((r) => r.x).join(', ')}`,
+    });
+    steps.push(...(await volume(out)));
+    return steps;
+  });
+}
+
 async function volume(v) {
+  if (v.axis === 'yfx') return volumeYfx(v);
   return inRadians(async () => {
     const axis = v.axis === 'y' ? 'y' : 'x';
     const d = axis;                                                  // the variable we integrate in, and the "dx" / "dy"
@@ -1211,7 +1256,7 @@ export const SPECS = {
     title: 'Volume of revolution',
     intro: 'A region spun once round the x-axis or the y-axis. The region is cut into thin slices, each spins into a disc (or a washer, a disc with a hole), and the slices are added: V = π ∫ (R² − r²).',
     fields: [
-      sel('axis', 'Rotated about the', [['x', 'x-axis   (y = f(x))'], ['y', 'y-axis   (x = f(y))']], 'x'),
+      sel('axis', 'Rotated about the', [['x', 'x-axis   (y = f(x))'], ['yfx', 'y-axis   (curve given as y = f(x))'], ['y', 'y-axis   (curve given as x = f(y))']], 'x'),
       expr('f', 'Outer curve  (the one further from the axis)', 'sqrt(x)', 'for the y-axis write x as a function of y, using the letter y'),
       opt(expr('g', 'Inner curve  (optional: leave empty if the region reaches the axis)', 'x^2')),
       opt(expr('a', 'From (optional if two curves meet)', '0')), opt(expr('b', 'To', '4')),
@@ -1219,6 +1264,7 @@ export const SPECS = {
     examples: [
       { axis: 'x', f: 'sqrt(x)', g: '', a: '0', b: '4' }, { axis: 'x', f: '2', g: '4/sqrt(8-x^2)', a: '', b: '' }, { axis: 'x', f: 'x+2', g: 'x^2', a: '', b: '' },
       { axis: 'y', f: 'sqrt(y)', g: '', a: '0', b: '4' }, { axis: 'y', f: 'y', g: 'y^2', a: '', b: '' }, { axis: 'x', f: 'exp(x)', g: '', a: '0', b: '1' },
+      { axis: 'yfx', f: 'x^2', g: '', a: '0', b: '4' },
     ],
     build: volume,
   },
