@@ -303,7 +303,6 @@ export const CHAPTERS = [
     ),
     S('Normal approximations',
       F('To the binomial', r`B(n,p)\approx N(np,\;npq)`, [[r`n`, 'number of trials'], [r`p,\;q`, r`success and failure probabilities`]], r`Use when $n$ is large with $np>5$ and $nq>5$.`),
-      F('To the Poisson', r`\text{Po}(\lambda)\approx N(\lambda,\;\lambda)`, [[r`\lambda`, 'mean']], r`Use when $\lambda$ is large (usually $\lambda>10$).`),
       F('Continuity correction', r`P(X\le r)\to P(Y<r+0.5),\qquad P(X<r)\to P(Y<r-0.5),\qquad P(X=r)\to P(r-0.5<Y<r+0.5)`, [[r`X`, 'the discrete variable'], [r`Y`, 'the normal variable that replaces it'], [r`r`, 'a whole number']]),
     ),
   ),
@@ -350,7 +349,6 @@ export const CHAPTERS = [
     ),
     S('Regression',
       F('Line of y on x', r`y=a+bx,\qquad b=\dfrac{S_{xy}}{S_{xx}},\qquad a=\bar y-b\bar x`, [[r`b`, 'gradient (regression coefficient)'], [r`a`, 'intercept'], [r`\bar x,\;\bar y`, 'means; the line passes through this point']], 'Use it to estimate y from x, inside the range of the data.'),
-      F('Line of x on y', r`x=c+dy,\qquad d=\dfrac{S_{xy}}{S_{yy}},\qquad c=\bar x-d\bar y`, [[r`d`, 'gradient'], [r`c`, 'intercept']], r`Use it to estimate $x$ from $y$. Also $r^2=bd$.`),
     ),
   ),
 ];

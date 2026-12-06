@@ -1,4 +1,4 @@
-// Topic 12: numerical methods - Newton-Raphson, bisection, fixed-point iteration, trapezium rule, Simpson's rule.
+// Topic 12: numerical methods - Newton-Raphson, trapezium rule, Simpson's rule.
 import { BS, GREEN, BLUE, ORANGE, color, text, wrap, lines, E, norm, texOf, expr, sel, opt, inRadians, numOf } from './common.js';
 import { createPlot2D } from '../plot2d.js';
 import { toFunction } from '../tofn.js';
@@ -138,84 +138,7 @@ async function newton(v) {
   });
 }
 
-async function bisection(v) {
-  return inRadians(async () => {
-    const f = await norm(E(v.f)); const ff = toFunction(f, 'x');
-    const fT = await texOf(f);
-    let a = await numOf(await norm(E(v.a))), b = await numOf(await norm(E(v.b)));
-    const a0 = a, b0 = b;
-    const tol = Number(v.tol) || 0.001;
-    const sg = (y) => (y < 0 ? '−' : '+');
-    const steps = [];
-    if (ff(a) * ff(b) > 0) throw new Error('f(a) and f(b) have the same sign: choose an interval that brackets a root.');
-    steps.push({
-      title: 'A root lies between a and b', goal: `f(x) = ${fT} = 0`,
-      note: 'If f is continuous and f(a), f(b) have opposite signs, the graph crosses the x-axis between a and b (the Intermediate Value Theorem).',
-      blocks: [`f(x) = ${fT}`, `f(${r(a)}) = ${r(ff(a), 5)}${BS}quad (${sg(ff(a))}),${BS}qquad f(${r(b)}) = ${r(ff(b), 5)}${BS}quad (${sg(ff(b))})`, text('opposite signs, so there is a root in the interval')], text: `f(a)=${r(ff(a))}, f(b)=${r(ff(b))}`,
-    });
-    // the first halving, worked
-    const m1 = (a + b) / 2;
-    steps.push({
-      title: 'Halve the interval once', link: 'Look at the middle of the interval: the root is in the half where the sign still changes.',
-      blocks: [
-        `m = ${BS}frac{a + b}{2} = ${BS}frac{${r(a)} + ${r(b)}}{2} = ${r(m1)}`,
-        `f(${r(m1)}) = ${r(ff(m1), 5)}${BS}quad (${sg(ff(m1))})`,
-        ff(a) * ff(m1) <= 0 ? text(`f(a) and f(m) have opposite signs: the root is in [${r(a)}, ${r(m1)}]. Keep this half.`) : text(`f(m) and f(b) have opposite signs: the root is in [${r(m1)}, ${r(b)}]. Keep this half.`),
-      ], text: `m=${r(m1)}`,
-    });
-    const rows = [];
-    for (let i = 1; i <= 40 && b - a > tol; i++) {
-      const m = (a + b) / 2, fm = ff(m);
-      rows.push([i, r(a, 5), r(b, 5), r(m, 5), `${sg(ff(a))} ${sg(fm)}`, r(b - a, 5)]);
-      if (ff(a) * fm <= 0) b = m; else a = m;
-    }
-    steps.push({
-      title: 'Repeat: the interval halves every time', link: 'Do the same with the new interval, again and again.',
-      note: 'After n halvings the interval is (b − a) / 2ⁿ long.',
-      blocks: [table(['n', 'a', 'b', 'm', 'signs of f(a), f(m)', 'length'], rows)], text: `${rows.length} halvings`,
-    });
-    const mid = (a + b) / 2, half = (b - a) / 2;
-    steps.push({
-      title: 'Stop and give the root', link: `Stop when the interval is shorter than ${tol}: its middle is the answer, and the error is at most half its length.`,
-      blocks: [`${r(a, 5)} < x < ${r(b, 5)}`, `x ${BS}approx ${color(GREEN, r(mid, 4))} ${BS}pm ${r(half, 5)}`, text(`The interval has length ${r(b - a, 5)}, after ${rows.length} halvings of the original ${r(b0 - a0)}.`)], text: `root ${r(mid, 4)}`,
-    });
-    return steps;
-  });
-}
 
-async function fixedPoint(v) {
-  return inRadians(async () => {
-    const g = await norm(E(v.g)); const gg = toFunction(g, 'x');
-    const gT = await texOf(g);
-    let x = await numOf(await norm(E(v.x0)));
-    const x0 = x;
-    const n = Math.min(15, Math.max(1, Number(v.n) || 8));
-    const steps = [];
-    const dg = await norm(`diff(${g},x)`);
-    const dgf = toFunction(dg, 'x');
-    steps.push({
-      title: 'The iteration', goal: `x_{n+1} = ${gT}`,
-      note: 'To solve f(x) = 0, rearrange it into x = g(x). A root is a point where the curves y = x and y = g(x) meet. Start with a guess, put it into g, and use the result as the next guess.',
-      blocks: [`x = g(x) ${BS}quad ${BS}Rightarrow ${BS}quad x_{n+1} = g(x_n)`, `g(x) = ${gT}`], text: `x_{n+1}=${g}`,
-    });
-    const x1 = gg(x0);
-    steps.push({
-      title: `The first step, from x₀ = ${r(x0)}`, link: 'Put x₀ into g: the result is x₁.',
-      blocks: [`x_1 = g(x_0) = ${(await texOf(g)).replace(/(^|[^A-Za-z\\])x(?![A-Za-z])/g, (m, pre) => `${pre}(${r(x0)})`)} = ${color(GREEN, r(x1, 6))}`], text: `x1=${r(x1, 6)}`,
-    });
-    const rows = [[0, r(x, 8), '']];
-    for (let i = 1; i <= n; i++) { const nx = gg(x); rows.push([i, r(nx, 8), r(Math.abs(nx - x), 8)]); x = nx; }
-    steps.push({ title: 'Repeat with each new value', link: 'Use x₁ in the same way to get x₂, and so on.', note: 'The last column is the change from the previous value: it should get smaller.', blocks: [table(['n', 'x_n', 'change'], rows)], text: rows.map((q) => q[1]).join(', ') });
-    const slope = dgf(x), slope0 = dgf(x0);
-    const conv = Math.abs(slope) < 1;
-    steps.push({
-      title: 'Does it settle down?', link: 'The iteration only works when each step brings the guess closer to the root.',
-      note: 'If |g′(x)| < 1 near the root, each step makes the error smaller by about that factor, and the iteration converges. If |g′(x)| > 1 the error grows.',
-      blocks: [`g'(x) = ${await texOf(dg)}`, `|g'(${r(x0, 3)})| = ${r(Math.abs(slope0), 4)},${BS}quad |g'(${r(x, 4)})| = ${r(Math.abs(slope), 4)} ${conv ? '<' : BS + 'ge'} 1`, conv ? `${text('converges to ')}${color(GREEN, r(x, 6))}` : text('does not converge to this root: rearrange f(x) = 0 differently')], text: conv ? `converges ${r(x, 6)}` : 'diverges',
-    });
-    return steps;
-  });
-}
 
 async function trapSimp(v) {
   return inRadians(async () => {
@@ -330,20 +253,6 @@ export const SPECS = {
     ],
     build: newton,
   },
-  bisection: {
-    title: 'Bisection',
-    intro: 'Shows why a root lies in the interval (the signs of f(a) and f(b)), halves the interval once in detail, repeats, and stops when the interval is short enough.',
-    fields: [expr('f', 'f(x) =', 'x^3 - 2x - 5'), expr('a', 'a =', '2'), expr('b', 'b =', '3'), expr('tol', 'Stop when interval <', '0.01')],
-    examples: [{ f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }, { f: 'cos(x)-x', a: '0', b: '1', tol: '0.01' }, { f: 'x^2-2', a: '1', b: '2', tol: '0.01' }, { f: 'exp(x)+x-3', a: '0', b: '1', tol: '0.001' }],
-    build: bisection,
-  },
-  fixedpoint: {
-    title: 'Fixed-point iteration',
-    intro: 'x_{n+1} = g(x_n): why the rearrangement x = g(x) works, the first step, the iterations, and the test |g′(x)| < 1 for convergence.',
-    fields: [expr('g', 'g(x) =', '(2x + 5)^(1/3)'), expr('x0', 'Start x₀ =', '2'), expr('n', 'Number of iterations', '6')],
-    examples: [{ g: '(2*x+5)^(1/3)', x0: '2', n: '6' }, { g: 'cos(x)', x0: '1', n: '8' }, { g: 'sqrt(x+2)', x0: '1', n: '6' }, { g: '1/(x^2+1)', x0: '1', n: '8' }, { g: 'x^2-2', x0: '1.5', n: '5' }],
-    build: fixedPoint,
-  },
   trapsimp: {
     title: "Trapezium and Simpson's rule",
     intro: 'The ordinates, why the trapezium rule and Simpson’s rule work (the area of one strip, then all the strips), the numbers put in, and a comparison with the exact value.',
@@ -359,6 +268,6 @@ export const TESTS = [
   ['newton', { f: 'x^3-4', x0: '0', n: '5' }],
   ['newton', { f: 'x^3-2*x+2', x0: '0', n: '6' }],
   ['trapsimp', { rule: 'trap', f: 'sqrt(1+x)', a: '0', b: '3', n: '4' }],
-  ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['newton', { f: '3*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }], ['newton', { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }], ['newton', { f: 'x^3+x-1', x0: '1', n: '5', dp: '5' }], ['bisection', { f: 'x^3-2*x-5', a: '2', b: '3', tol: '0.01' }], ['fixedpoint', { g: '(2*x+5)^(1/3)', x0: '2', n: '6' }],
-  ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'both', f: 'ln(x^2+5)', a: '0', b: '3', n: '6' }], ['trapsimp', { rule: 'both', f: '1/(3+sqrt(x))', a: '0', b: '4', n: '6' }], ['trapsimp', { rule: 'both', f: '1/x', a: '1', b: '2', n: '5' }], ['bisection', { f: 'cos(x)-x', a: '0', b: '1', tol: '0.01' }], ['fixedpoint', { g: 'cos(x)', x0: '1', n: '8' }], ['fixedpoint', { g: 'x^2-2', x0: '1.5', n: '5' }],
+  ['newton', { f: 'x^3-2*x-5', x0: '2', n: '5' }], ['newton', { f: '3*exp(x)+x-2', x0: '-0.5', n: '4', dp: '4', a: '-1', b: '0' }], ['newton', { f: 'cos(x)-x', x0: '1', n: '5', dp: '4', a: '0', b: '1' }], ['newton', { f: 'x^3+x-1', x0: '1', n: '5', dp: '5' }], 
+  ['trapsimp', { rule: 'trap', f: '1/(1+x^2)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'simp', f: 'exp(x)', a: '0', b: '1', n: '4' }], ['trapsimp', { rule: 'both', f: 'ln(x^2+5)', a: '0', b: '3', n: '6' }], ['trapsimp', { rule: 'both', f: '1/(3+sqrt(x))', a: '0', b: '4', n: '6' }], ['trapsimp', { rule: 'both', f: '1/x', a: '1', b: '2', n: '5' }], 
 ];

@@ -1289,9 +1289,9 @@ async function vecPlane(v) {
           title: 'Two vectors in the plane', note: 'Three points A, B, C that are not on a line fix a plane. AB and AC lie in the plane.',
           blocks: [`A = ${col3(AT)},${BS}quad B = ${col3(BT)},${BS}quad C = ${col3(CT)}`, `${BS}overrightarrow{AB} = ${col3(await compT(b))},${BS}quad ${BS}overrightarrow{AC} = ${col3(await compT(c))}`], text: `AB=(${b.join(', ')}), AC=(${c.join(', ')})`,
         });
-      } else { b = second; c = third; }
+      }
       n = await crossG(b, c);
-      if (n.every(isZ)) throw new Error(mode === 'p3' ? 'The three points are on one line, so they do not fix a plane.' : 'The two direction vectors are parallel, so they do not fix a plane.');
+      if (n.every(isZ)) throw new Error('The three points are on one line, so they do not fix a plane.');
       const [bT, cT, nT] = await Promise.all([b, c, n].map(compT));
       const exp = [`${wrap(bT[1])}${BS}cdot ${wrap(cT[2])} - ${wrap(bT[2])}${BS}cdot ${wrap(cT[1])}`, `${wrap(bT[2])}${BS}cdot ${wrap(cT[0])} - ${wrap(bT[0])}${BS}cdot ${wrap(cT[2])}`, `${wrap(bT[0])}${BS}cdot ${wrap(cT[1])} - ${wrap(bT[1])}${BS}cdot ${wrap(cT[0])}`];
       steps.push({
@@ -1316,7 +1316,7 @@ async function vecPlane(v) {
 
   // vector (parametric) form
   if (!b) {
-    // two vectors in the plane: perpendicular to n
+    // two vectors in the plane (only for the 3D picture, the vector form r = a + λb + μc is not in the syllabus)
     const nn = await Promise.all(n.map(numOf));
     const k = nn.map(Math.abs).indexOf(Math.min(...nn.map(Math.abs)));
     const e = [0, 0, 0].map((_, i) => (i === k ? '1' : '0'));
@@ -1324,14 +1324,6 @@ async function vecPlane(v) {
     // a point on the plane: the foot of the perpendicular from the origin
     const nn2 = await dotG(n, n);
     if (!A) A = await Promise.all(n.map((q) => norm(`(${q})*(${d})/(${nn2})`)));   // a given point stays; otherwise the foot of the perpendicular from the origin
-    const [aT, bT, cT] = await Promise.all([A, b, c].map(compT));
-    steps.push({
-      title: 'The vector (parametric) form  r = a + λb + μc', note: 'Choose a point on the plane and two vectors perpendicular to n.',
-      blocks: [`${BS}mathbf{r} = ${col3(aT)} + ${BS}lambda ${col3(bT)} + ${BS}mu ${col3(cT)}`], text: `r=(${A.join(', ')})+λ(${b.join(', ')})+μ(${c.join(', ')})`,
-    });
-  } else if (mode === 'p3' || mode === 'pvv') {
-    const [aT, bT, cT] = await Promise.all([A, b, c].map(compT));
-    steps.push({ title: 'The vector (parametric) form  r = a + λb + μc', blocks: [`${BS}mathbf{r} = ${col3(aT)} + ${BS}lambda ${col3(bT)} + ${BS}mu ${col3(cT)}`], text: 'vector form' });
   }
 
   // intercepts, distance, unit normal
@@ -1453,12 +1445,12 @@ export const STEP_WIZARDS = {
   },
   vecplane: {
     title: 'Vector equation of a plane  (3D graph)',
-    intro: 'Finds the normal vector, the scalar product form r·n = d, the Cartesian equation and the vector form, then draws the plane. Fill in only what your type needs: point + normal (A, n), three points (A, B, C), point + two directions (A, b, c), or just the equation.',
+    intro: 'Finds the normal vector, the scalar product form r·n = d, the Cartesian equation then draws the plane. Fill in only what your type needs: point + normal (A, n), three points (A, B, C), or just the equation.',
     fields: [
-      sel('mode', 'The plane is given by', [['pn', 'a point and the normal vector'], ['p3', 'three points'], ['pvv', 'a point and two direction vectors'], ['cart', 'its Cartesian equation']], 'pn'),
+      sel('mode', 'The plane is given by', [['pn', 'a point and the normal vector'], ['p3', 'three points'], ['cart', 'its Cartesian equation']], 'pn'),
       { ...vec3('a', 'A  (a point)'), optional: true },
-      { ...vec3('b', 'n   or   B   or   b   (see the type above)'), optional: true },
-      { ...vec3('c', 'C   or   c   (three points / two directions only)'), optional: true },
+      { ...vec3('b', 'n   or   B   (see the type above)'), optional: true },
+      { ...vec3('c', 'C   (three points only)'), optional: true },
       { ...expr('eq', 'Equation  (Cartesian type only)', '2x - y + z = 5'), optional: true },
     ],
     example: { a: '(1, 2, 3)', b: '(2, -1, 1)' },

@@ -8,6 +8,18 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Restored
+- Chapter 9, definite integral: the "Limit of a sum" method is back. It is listed in the Semester 2 yearly plan (9.1 d), so removing it in 0.75.12 was a mistake.
+
+### Removed (not in the STPM 954 yearly plans)
+- Chapter 12: Bisection and Fixed-point iteration wizards (only Newton-Raphson is listed).
+- Term 1: Distances in 3D (vecdist), Square root of a complex number, and the Term 1 copy of "Tangent and normal to a curve F(x, y) = 0" (the Chapter 8 one stays).
+- Vector equation of a plane: the "point and two direction vectors" input and the vector form r = a + λb + μc (excluded by the plan). The Cartesian form r·n = d stays.
+- Conic section: the eccentricity lines (excluded by the plan).
+- Proof by induction: the divisibility option (sums of series only).
+- Normal approximation: the Poisson option (Poisson approximations are excluded).
+- Formulas page: "Line of x on y" and the normal approximation to a Poisson. Calculator: "Row-reduce augmented matrix".
+
 ## [0.75.12] - 2026-12-06
 
 ### Removed

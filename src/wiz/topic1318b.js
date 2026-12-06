@@ -14,29 +14,20 @@ const pct = (c) => `${r(c * 100, 2)}${BS}%`;
 const cc = (t) => color(ORANGE, t);                       // the continuity correction
 
 // =====================================================================================================================
-// 1. Normal approximation to the binomial / Poisson, with the continuity correction
+// 1. Normal approximation to the binomial, with the continuity correction
 // =====================================================================================================================
 async function normApprox(v) {
-  const dist = v.dist || 'bin', mode = v.mode || 'le';
+  const mode = v.mode || 'le';
   const k = Math.round(await num(v.k));
   const k2 = (v.k2 || '').trim() ? Math.round(await num(v.k2)) : k;
   let mean, vr, pmf, top, nameTex, condNote, condOk, condTex;
-  if (dist === 'bin') {
-    const n = Math.round(await num(v.n)), p = await num(v.p);
-    if (n < 1 || p <= 0 || p >= 1) throw new Error('Need n ≥ 1 and 0 < p < 1.');
-    const q = 1 - p; mean = n * p; vr = n * p * q; top = n; pmf = (x) => S.dbinom(n, p, x);
-    nameTex = `X ${BS}sim B(${n}, ${r(p)})`;
-    condOk = mean > 5 && n * q > 5;
-    condTex = [`np = ${n}${BS}times ${r(p)} = ${r(mean)},${BS}quad nq = ${n}${BS}times ${r(q)} = ${r(n * q)}`];
-    condNote = 'The bars of a binomial bar chart look like a bell when n is large and p is not too close to 0 or 1: the usual rule is np > 5 and nq > 5.';
-  } else {
-    const m = await num(v.m);
-    if (m <= 0) throw new Error('The mean must be positive.');
-    mean = m; vr = m; top = Infinity; pmf = (x) => S.dpois(m, x);
-    nameTex = `X ${BS}sim Po(${r(m)})`;
-    condOk = m > 10; condTex = [`${BS}lambda = ${r(m)}`];
-    condNote = 'The bars of a Poisson bar chart look like a bell when the mean is large (the usual rule is λ > 10).';
-  }
+  const n = Math.round(await num(v.n)), p = await num(v.p);
+  if (n < 1 || p <= 0 || p >= 1) throw new Error('Need n ≥ 1 and 0 < p < 1.');
+  const q = 1 - p; mean = n * p; vr = n * p * q; top = n; pmf = (x) => S.dbinom(n, p, x);
+  nameTex = `X ${BS}sim B(${n}, ${r(p)})`;
+  condOk = mean > 5 && n * q > 5;
+  condTex = [`np = ${n}${BS}times ${r(p)} = ${r(mean)},${BS}quad nq = ${n}${BS}times ${r(q)} = ${r(n * q)}`];
+  condNote = 'The bars of a binomial bar chart look like a bell when n is large and p is not too close to 0 or 1: the usual rule is np > 5 and nq > 5.';
   const sd = Math.sqrt(vr);
   // the whole numbers the question asks for
   const rng = { eq: [k, k], le: [0, k], lt: [0, k - 1], ge: [k, top], gt: [k + 1, top], between: [k, k2] }[mode];
@@ -54,15 +45,13 @@ async function normApprox(v) {
   const approx = area(a, b), naive = area(a0, b0);
   const steps = [];
   steps.push({
-    title: 'Can the normal curve stand in?', link: 'Adding many binomial / Poisson terms is long: the bar chart looks like a bell, so use the bell',
+    title: 'Can the normal curve stand in?', link: 'Adding many binomial terms is long: the bar chart looks like a bell, so use the bell',
     note: condNote, blocks: [nameTex, ...condTex, condOk ? `${text('Both conditions hold')}${BS}; ${ans(BS + 'checkmark')}` : text('The conditions are NOT met: the approximation will be poor, so treat the answer with care.')], text: `${nameTex}; conditions ${condOk ? 'ok' : 'not met'}`,
   });
   steps.push({
     title: 'Give the normal curve the same mean and variance', link: 'Choose the one normal curve that sits on the bars',
     note: 'A normal curve is fixed by its mean and variance, so take the mean and variance of the original distribution.',
-    blocks: dist === 'bin'
-      ? [`E(X) = np = ${ans(r(mean, 5))},${BS}quad Var(X) = npq = ${ans(r(vr, 5))}`, `Y ${BS}sim N(${r(mean, 4)}, ${r(vr, 4)}),${BS}quad ${BS}sigma = ${r(sd, 4)}`]
-      : [`E(X) = Var(X) = ${BS}lambda = ${ans(r(mean, 5))}`, `Y ${BS}sim N(${r(mean, 4)}, ${r(vr, 4)}),${BS}quad ${BS}sigma = ${r(sd, 4)}`],
+    blocks: [`E(X) = np = ${ans(r(mean, 5))},${BS}quad Var(X) = npq = ${ans(r(vr, 5))}`, `Y ${BS}sim N(${r(mean, 4)}, ${r(vr, 4)}),${BS}quad ${BS}sigma = ${r(sd, 4)}`],
     text: `Y~N(${mean},${vr})`,
   });
   // graph: bars (orange = wanted) and the normal curve
@@ -321,9 +310,9 @@ const num1 = (key, label, ph, hint) => expr(key, label, ph, hint);
 export const SPECS = {
   normapprox: {
     title: 'Normal approximation to the binomial', intro: 'Replaces a long binomial sum by an area under a normal curve. The continuity correction is shown on the bars, and the answer is compared with the exact value.',
-    fields: [sel('dist', 'Approximate', [['bin', 'a binomial B(n, p)'], ['poi', 'a Poisson Po(λ) (enrichment)']], 'bin'), opt(num1('n', 'n =', '200')), opt(num1('p', 'p =', '0.6')), opt(num1('m', 'λ  (Poisson only)', '15')),
+    fields: [num1('n', 'n =', '200'), num1('p', 'p =', '0.6'),
       sel('mode', 'Find', [['between', 'P(k ≤ X ≤ k₂)'], ['eq', 'P(X = k)'], ['le', 'P(X ≤ k)'], ['lt', 'P(X < k)'], ['ge', 'P(X ≥ k)'], ['gt', 'P(X > k)']], 'between'), num1('k', 'k =', '130'), opt(num1('k2', 'k₂  (between only)', '145'))],
-    examples: [{ dist: 'bin', n: '200', p: '0.6827', m: '', mode: 'between', k: '130', k2: '145' }, { dist: 'bin', n: '50', p: '0.4', m: '', mode: 'le', k: '15', k2: '' }, { dist: 'bin', n: '40', p: '0.5', m: '', mode: 'eq', k: '20', k2: '' }, { dist: 'poi', n: '', p: '', m: '16', mode: 'ge', k: '20', k2: '' }, { dist: 'bin', n: '100', p: '0.3', m: '', mode: 'gt', k: '35', k2: '' }],
+    examples: [{ n: '200', p: '0.6827', mode: 'between', k: '130', k2: '145' }, { n: '50', p: '0.4', mode: 'le', k: '15', k2: '' }, { n: '40', p: '0.5', mode: 'eq', k: '20', k2: '' }, { n: '100', p: '0.3', mode: 'gt', k: '35', k2: '' }],
     board: true, build: normApprox,
   },
   normfind: {
@@ -357,8 +346,8 @@ export const SPECS = {
 };
 
 export const TESTS = [
-  ['normapprox', { dist: 'bin', n: '200', p: '0.6827', m: '', mode: 'between', k: '130', k2: '145' }], ['normapprox', { dist: 'bin', n: '40', p: '0.5', m: '', mode: 'eq', k: '20', k2: '' }], ['normapprox', { dist: 'bin', n: '50', p: '0.4', m: '', mode: 'le', k: '15', k2: '' }],
-  ['normapprox', { dist: 'poi', n: '', p: '', m: '16', mode: 'ge', k: '20', k2: '' }], ['normapprox', { dist: 'bin', n: '100', p: '0.3', m: '', mode: 'gt', k: '35', k2: '' }], ['normapprox', { dist: 'bin', n: '60', p: '0.5', m: '', mode: 'lt', k: '25', k2: '' }],
+  ['normapprox', { n: '200', p: '0.6827', mode: 'between', k: '130', k2: '145' }], ['normapprox', { n: '40', p: '0.5', mode: 'eq', k: '20', k2: '' }], ['normapprox', { n: '50', p: '0.4', mode: 'le', k: '15', k2: '' }],
+  ['normapprox', { n: '100', p: '0.3', mode: 'gt', k: '35', k2: '' }], ['normapprox', { n: '60', p: '0.5', mode: 'lt', k: '25', k2: '' }],
   ['normfind', { kind: 'mu', known: '0.5', x1: '4.0', p1: '228/10000', side1: 'below', x2: '', p2: '', side2: 'above' }], ['normfind', { kind: 'both', known: '', x1: '30', p1: '0.1', side1: 'below', x2: '60', p2: '0.2', side2: 'above' }], ['normfind', { kind: 'sd', known: '50', x1: '60', p1: '0.15', side1: 'above', x2: '', p2: '', side2: 'above' }],
   ['cisize', { kind: 'nmean', conf: '0.95', sigma: '4', E: '0.4', lo: '', hi: '', n: '' }], ['cisize', { kind: 'nprop', conf: '0.95', sigma: '15/400', E: '0.035', lo: '', hi: '', n: '' }], ['cisize', { kind: 'level', conf: '', sigma: '3', E: '', lo: '9.45', hi: '10.55', n: '81' }],
   ['unbiased', { how: 'var', n: '25', a: '10.8', b: '0.96' }], ['unbiased', { how: 'sums', n: '10', a: '75', b: '620' }],

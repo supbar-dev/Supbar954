@@ -169,7 +169,6 @@ export const LAYOUT = {
   binomialmac: { fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
   newton: { preview: newtonTex, fields: { x0: { row: 'x' }, n: { row: 'x' }, dp: { row: 'x' }, a: { more: 'Show that a root lies in an interval (optional)', row: 'iv' }, b: { more: 'Show that a root lies in an interval (optional)', row: 'iv' }, g: { more: 'Sketch two graphs to show there is exactly one root (optional)', row: 'gh' }, h: { more: 'Sketch two graphs to show there is exactly one root (optional)', row: 'gh' } } },
   trapsimp: { preview: trapTex, fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
-  bisection: { fields: { a: { row: 'ab' }, b: { row: 'ab' } } },
 
   // ---- Term 3
   binomial: { fields: { n: { row: 'np' }, p: { row: 'np' }, k: { row: 'k' }, k2: { row: 'k', showIf: (v) => v.mode === 'between' } } },
@@ -181,7 +180,7 @@ export const LAYOUT = {
       p: { showIf: (v) => v.mode === 'inv' }, side: { showIf: (v) => v.mode === 'inv' },
     },
   },
-  normapprox: { fields: { n: { row: 'np', showIf: (v) => v.dist === 'bin' }, p: { row: 'np', showIf: (v) => v.dist === 'bin' }, m: { showIf: (v) => v.dist === 'poi' }, k: { row: 'k' }, k2: { row: 'k', showIf: (v) => v.mode === 'between' } } },
+  normapprox: { fields: { n: { row: 'np' }, p: { row: 'np' }, k: { row: 'k' }, k2: { row: 'k', showIf: (v) => v.mode === 'between' } } },
   normfind: { fields: { known: { showIf: (v) => v.kind !== 'both' }, x1: { row: 'c1' }, p1: { row: 'c1' }, x2: { row: 'c2', showIf: (v) => v.kind === 'both' }, p2: { row: 'c2', showIf: (v) => v.kind === 'both' }, side2: { showIf: (v) => v.kind === 'both' } } },
   pdf: {
     fields: {

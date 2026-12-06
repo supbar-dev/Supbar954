@@ -60,7 +60,7 @@ Topics screen now shows a work-in-progress notice for Terms 1 and 3 (`unfinished
 
 **Open (offered, not answered).**
 - Chapter 10: layout of the substitution working; whether the sketch is enough; comparing with a "show that it reduces to" form.
-- (Chapter 9 limit of a sum was removed in 0.75.12: not in the STPM syllabus.)
+- Chapter 9: limit of a sum; finding an unknown limit of integration.
 - The example runner reports partial fractions #4 and #10 boxes as read differently.
 
 ## Earlier (2026-12-05): v0.66.0 published and pushed

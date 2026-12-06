@@ -66,62 +66,6 @@ async function vecOps(v) {
   return steps;
 }
 
-// ---- distances ----------------------------------------------------------------------------------------------------------------------
-async function distance(v) {
-  const kind = v.kind || 'pl';
-  const P = await parseVec(v.p);
-  const steps = [];
-  const PT = await T3(P);
-  if (kind === 'pl') {
-    const A = await parseVec(v.a), b = await parseVec(v.b);
-    if (b.every(isZ)) throw new Error('The direction vector must not be zero.');
-    const [AT, bT] = await Promise.all([T3(A), T3(b)]);
-    steps.push({ title: 'The point and the line', blocks: [`P = ${col3(PT)},${BS}quad ${BS}mathbf{r} = ${col3(AT)} + ${BS}lambda ${col3(bT)}`], text: `P=(${P.join(', ')}), line through (${A.join(', ')}) direction (${b.join(', ')})` });
-    const AP = await subG(P, A), cr = await crossG(AP, b), lcr = await lenG(cr), lb = await lenG(b);
-    steps.push({ title: 'The vector from A to P and the cross product', note: 'The distance is |AP × b| ÷ |b|: the area of the parallelogram divided by its base.', blocks: [`${BS}overrightarrow{AP} = ${col3(await T3(AP))}`, `${BS}overrightarrow{AP}${BS}times ${BS}mathbf{b} = ${col3(await T3(cr))},${BS}quad |${BS}overrightarrow{AP}${BS}times ${BS}mathbf{b}| = ${await texOf(lcr)}`, `|${BS}mathbf{b}| = ${await texOf(lb)}`], text: 'AP x b' });
-    const d = await norm(`(${lcr})/(${lb})`);
-    steps.push({ title: 'The distance', blocks: [`d = ${BS}frac{|${BS}overrightarrow{AP}${BS}times ${BS}mathbf{b}|}{|${BS}mathbf{b}|} = ${BS}frac{${await texOf(lcr)}}{${await texOf(lb)}} = ${color(GREEN, await texOf(d))} ${BS}approx ${r2(await numOf(d))}`], text: `distance=${d}` });
-    const lam = await norm(`(${await dotG(AP, b)})/(${await dotG(b, b)})`);
-    const F = await addG(A, await scaleG(lam, b));
-    steps.push({ title: 'The foot of the perpendicular', note: 'The foot F is the point of the line closest to P: put λ = (AP·b)/(b·b).', blocks: [`${BS}lambda = ${BS}frac{${BS}overrightarrow{AP}${BS}cdot ${BS}mathbf{b}}{${BS}mathbf{b}${BS}cdot ${BS}mathbf{b}} = ${await texOf(lam)} ${BS}Rightarrow F = ${col3(await T3(F))}`], text: `F=(${F.join(', ')})` });
-    const [an, bn, pn, fn] = await Promise.all([nums(A), nums(b), nums(P), nums(F)]);
-    if (finite([an, bn, pn, fn])) steps.push({ title: '3D graph', note: 'The dashed segment is the shortest distance, drawn from P to the foot F.', blocks: [`d = ${await texOf(d)}`], widget: widget({ lines: [{ a: an, b: bn, color: BLUE, label: 'line' }], points: [{ p: pn, label: `P${pt(pn)}`, color: ORANGE }, { p: fn, label: `F${pt(fn)}`, color: GREEN }], vectors: [{ from: pn, to: fn, color: '#d6342b', dash: true, noHead: true }] }), text: '3D graph' });
-    return steps;
-  }
-  if (kind === 'pp') {
-    const pl = await parsePlane(E(v.eq || ''));
-    const n = pl.n, d0 = pl.d;
-    if (n.every(isZ)) throw new Error('The equation needs x, y or z in it.');
-    const nT = await T3(n);
-    steps.push({ title: 'The point and the plane', blocks: [`P = ${col3(PT)},${BS}quad ${BS}mathbf{r}${BS}cdot ${col3(nT)} = ${await texOf(d0)}`], text: `P=(${P.join(', ')}), plane n=(${n.join(', ')}), d=${d0}` });
-    const nP = await dotG(n, P), ln = await lenG(n), num = await norm(`(${nP})-(${d0})`);
-    steps.push({ title: 'Substitute P into  n · r − d', note: 'The distance from P to the plane is |n · p − d| ÷ |n|.', blocks: [`${BS}mathbf{n}${BS}cdot ${BS}mathbf{p} - d = ${sum3(nT, PT)} - ${wrap(await texOf(d0))} = ${await texOf(num)}`, `|${BS}mathbf{n}| = ${await texOf(ln)}`], text: `n.p-d = ${num}` });
-    const dist = await norm(`abs(${num})/(${ln})`);
-    steps.push({ title: 'The distance', blocks: [`d = ${BS}frac{|${await texOf(num)}|}{${await texOf(ln)}} = ${color(GREEN, await texOf(dist))} ${BS}approx ${r2(await numOf(dist))}`], text: `distance=${dist}` });
-    const nn = await dotG(n, n), k = await norm(`(${num})/(${nn})`);
-    const F = await subG(P, await scaleG(k, n));
-    steps.push({ title: 'The foot of the perpendicular', note: 'Move from P along the normal to the plane: F = P − ((n·p − d)/|n|²) n.', blocks: [`F = ${col3(PT)} - ${BS}frac{${await texOf(num)}}{${await texOf(nn)}}${col3(nT)} = ${color(GREEN, col3(await T3(F)))}`], text: `F=(${F.join(', ')})` });
-    const [nnum, dn, pn, fn] = await Promise.all([nums(n), numOf(d0), nums(P), nums(F)]);
-    if (finite([nnum, pn, fn]) && Number.isFinite(dn)) steps.push({ title: '3D graph', note: 'The dashed segment is the shortest distance from P to the plane.', blocks: [`d = ${await texOf(dist)}`], widget: widget({ planes: [{ n: nnum, d: dn, color: PURPLE, label: 'plane' }], points: [{ p: pn, label: `P${pt(pn)}`, color: ORANGE }, { p: fn, label: `F${pt(fn)}`, color: GREEN }], vectors: [{ from: pn, to: fn, color: '#d6342b', dash: true, noHead: true }] }), text: '3D graph' });
-    return steps;
-  }
-  // two lines
-  const a1 = await parseVec(v.a), b1 = await parseVec(v.b), a2 = await parseVec(v.a2), b2 = await parseVec(v.b2);
-  steps.push({ title: 'The two lines', blocks: [`l_{1}: ${BS}mathbf{r} = ${col3(await T3(a1))} + ${BS}lambda ${col3(await T3(b1))}`, `l_{2}: ${BS}mathbf{r} = ${col3(await T3(a2))} + ${BS}mu ${col3(await T3(b2))}`], text: 'two lines' });
-  const n = await crossG(b1, b2), ln = await lenG(n), ab = await subG(a2, a1);
-  const parallel = isZ(ln);
-  if (parallel) {
-    const cr = await crossG(ab, b1), d = await norm(`(${await lenG(cr)})/(${await lenG(b1)})`);
-    steps.push({ title: 'The lines are parallel', note: 'b₁ × b₂ = 0. The distance between parallel lines is |A₁A₂ × b| ÷ |b|.', blocks: [`${BS}overrightarrow{A_{1}A_{2}} = ${col3(await T3(ab))},${BS}quad d = ${BS}frac{|${BS}overrightarrow{A_{1}A_{2}}${BS}times ${BS}mathbf{b}_{1}|}{|${BS}mathbf{b}_{1}|} = ${color(GREEN, await texOf(d))}`], text: `distance=${d}` });
-  } else {
-    const nT = await T3(n), num = await dotG(ab, n), d = await norm(`abs(${num})/(${ln})`);
-    steps.push({ title: 'A vector perpendicular to both lines', note: 'n = b₁ × b₂ is perpendicular to both directions.', blocks: [`${BS}mathbf{n} = ${BS}mathbf{b}_{1}${BS}times ${BS}mathbf{b}_{2} = ${col3(nT)},${BS}quad |${BS}mathbf{n}| = ${await texOf(ln)}`], text: `n=(${n.join(', ')})` });
-    steps.push({ title: 'The shortest distance', note: 'Project A₁A₂ onto n: d = |A₁A₂ · n| ÷ |n|.', blocks: [`${BS}overrightarrow{A_{1}A_{2}} = ${col3(await T3(ab))}`, `d = ${BS}frac{|${BS}overrightarrow{A_{1}A_{2}}${BS}cdot ${BS}mathbf{n}|}{|${BS}mathbf{n}|} = ${BS}frac{|${await texOf(num)}|}{${await texOf(ln)}} = ${color(GREEN, await texOf(d))} ${BS}approx ${r2(await numOf(d))}`], text: `distance=${d}` });
-  }
-  const [x1, y1, x2, y2] = await Promise.all([a1, b1, a2, b2].map(nums));
-  if (finite([x1, y1, x2, y2])) steps.push({ title: '3D graph', blocks: [text(parallel ? 'two parallel lines' : 'two skew lines')], widget: widget({ lines: [{ a: x1, b: y1, color: BLUE, label: 'l₁' }, { a: x2, b: y2, color: ORANGE, label: 'l₂' }] }), text: '3D graph' });
-  return steps;
-}
 
 // ---- position of two lines --------------------------------------------------------------------------------------------------------------------
 async function lineRel(v) {
@@ -255,19 +199,6 @@ export const SPECS = {
     example: { a: '(1, 2, 3)', b: '(4, -1, 2)' },
     build: vecOps,
   },
-  vecdist: {
-    title: 'Distance  (point to line, point to plane, two lines)',
-    intro: 'Shortest distance with the foot of the perpendicular, and a 3D graph. Fill in the boxes your choice needs.',
-    fields: [
-      sel('kind', 'Distance from a point to', [['pl', 'a line'], ['pp', 'a plane'], ['ll', 'between two lines (parallel or skew)']], 'pl'),
-      opt(vec('p', 'Point P  (point to line / plane)', '(1, 2, 3)')),
-      opt(vec('a', 'Line:  point A   (first line for two lines)', '(0, 0, 0)')), opt(vec('b', 'Line:  direction b   (first line for two lines)', '(1, 1, 0)')),
-      opt(expr('eq', 'Plane equation  (point to plane only)', '2x - y + z = 5')),
-      opt(vec('a2', 'Second line: point A₂  (two lines only)', '(1, 0, 1)')), opt(vec('b2', 'Second line: direction b₂  (two lines only)', '(0, 1, 1)')),
-    ],
-    example: { p: '(1, 2, 3)', a: '(0, 0, 0)', b: '(1, 1, 0)' },
-    build: async (v) => { for (const k of ['p', 'a', 'a2']) if (!String(v[k] || '').trim() && (k !== 'a2' || v.kind === 'll') && (k !== 'p' || v.kind === 'll' || true)) v[k] = '(0,0,0)'; return distance(v); },
-  },
   linerel: {
     title: 'Position of two lines',
     intro: 'Parallel, intersecting or skew? Solves for λ and μ, finds the intersection point and the angle, and draws both lines.',
@@ -293,7 +224,7 @@ export const SPECS = {
 
 export const TESTS = [
   ['vecops', { what: 'dot', a: '(1,2,3)', b: '(4,-1,2)' }], ['vecops', { what: 'cross', a: '(1,2,3)', b: '(4,-1,2)' }], ['vecops', { what: 'proj', a: '(1,2,3)', b: '(4,-1,2)' }], ['vecops', { what: 'triple', a: '(1,0,0)', b: '(0,2,0)', c: '(0,0,3)' }],
-  ['vecdist', { kind: 'pl', p: '(1,2,3)', a: '(0,0,0)', b: '(1,1,0)' }], ['vecdist', { kind: 'pp', p: '(1,2,3)', eq: '2*x-y+z=5' }], ['vecdist', { kind: 'll', a: '(0,0,0)', b: '(1,1,0)', a2: '(1,0,1)', b2: '(0,1,1)' }],
+  
   ['linerel', { a1: '(1,2,3)', b1: '(2,-1,1)', a2: '(3,1,4)', b2: '(1,1,0)' }], ['linerel', { a1: '(0,0,0)', b1: '(1,1,1)', a2: '(1,0,0)', b2: '(0,1,0)' }], ['linerel', { a1: '(0,0,0)', b1: '(1,1,1)', a2: '(1,1,1)', b2: '(2,2,2)' }],
   ['lineplane', { a: '(1,2,3)', b: '(2,-1,1)', eq: 'x+2*y-z=4' }], ['lineplane', { a: '(0,0,0)', b: '(1,1,0)', eq: 'z=3' }],
   ['planeplane', { e1: 'x+2*y-z=4', e2: '2*x-y+z=3' }], ['planeplane', { e1: 'x+y+z=1', e2: '2*x+2*y+2*z=5' }],

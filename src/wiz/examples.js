@@ -363,17 +363,17 @@ W('binomquot', 'f n use c est',
   ['then estimate another root', '(1+2*x)^(1/2)*(1-x)^(-1/2)', '2', 'value', '1/10', 'sqrt(3)'],
   ['then estimate a cube root', '(1+x)^(1/3)*(1-x)^(-1/3)', '3', 'value', '1/28', '29^(1/3)']);
 
-W('induction', 'kind term formula f m',
-  ['sum: r(r + 1)', 'sum', 'r*(r+1)', 'n*(n+1)*(n+2)/3', '', ''],
-  ['sum: r(r + 3)', 'sum', 'r*(r+3)', 'n*(n+1)*(n+5)/3', '', ''],
-  ['sum: r(6r − 4)', 'sum', 'r*(6*r-4)', 'n*(n+1)*(2*n-1)', '', ''],
-  ['sum: r(3r − 5)', 'sum', 'r*(3*r-5)', 'n*(n+1)*(n-2)', '', ''],
-  ['sum: 6r(2r + 1)', 'sum', '6*r*(2*r+1)', 'n*(n+1)*(4*n+5)', '', ''],
-  ['sum: a quadratic in r', 'sum', 'r^2+5*r+2', 'n*(n+2)*(n+7)/3', '', ''],
-  ['sum: (2r − 1)(2r + 1)', 'sum', '(2*r-1)*(2*r+1)', 'n*(4*n^2+6*n-1)/3', '', ''],
-  ['sum: fraction, odd factors', 'sum', '1/((2*r-1)*(2*r+1))', 'n/(2*n+1)', '', ''],
-  ['sum: fraction, factors 3 apart', 'sum', '1/((3*r-2)*(3*r+1))', 'n/(3*n+1)', '', ''],
-  ['sum: fraction, consecutive factors', 'sum', '1/((r+1)*(r+2))', 'n/(2*(n+2))', '', '']);
+W('induction', 'term formula',
+  ['sum: r(r + 1)', 'r*(r+1)', 'n*(n+1)*(n+2)/3'],
+  ['sum: r(r + 3)', 'r*(r+3)', 'n*(n+1)*(n+5)/3'],
+  ['sum: r(6r − 4)', 'r*(6*r-4)', 'n*(n+1)*(2*n-1)'],
+  ['sum: r(3r − 5)', 'r*(3*r-5)', 'n*(n+1)*(n-2)'],
+  ['sum: 6r(2r + 1)', '6*r*(2*r+1)', 'n*(n+1)*(4*n+5)'],
+  ['sum: a quadratic in r', 'r^2+5*r+2', 'n*(n+2)*(n+7)/3'],
+  ['sum: (2r − 1)(2r + 1)', '(2*r-1)*(2*r+1)', 'n*(4*n^2+6*n-1)/3'],
+  ['sum: fraction, odd factors', '1/((2*r-1)*(2*r+1))', 'n/(2*n+1)'],
+  ['sum: fraction, factors 3 apart', '1/((3*r-2)*(3*r+1))', 'n/(3*n+1)'],
+  ['sum: fraction, consecutive factors', '1/((r+1)*(r+2))', 'n/(2*(n+2))']);
 
 // ---- Term 1: matrices -----------------------------------------------------------------------------------------------
 W('matops', 'op a b k',
@@ -524,18 +524,6 @@ W('cxroots', 'z n',
   ['cube roots, negative imaginary', '-i', '3'],
   ['square roots with a surd', '2+2*sqrt(3)*i', '2']);
 
-W('cxsqrt', 'z',
-  ['first quadrant', '3+4*i'],
-  ['second quadrant', '-5+12*i'],
-  ['fourth quadrant', '5-12*i'],
-  ['third quadrant', '-15-8*i'],
-  ['8 - 6i', '8-6*i'],
-  ['larger numbers', '7+24*i'],
-  ['pure imaginary', '2*i'],
-  ['negative imaginary', '-8*i'],
-  ['negative real number', '-4'],
-  ['surd answer', '1+i']);
-
 // ---- Term 1: analytic geometry --------------------------------------------------------------------------------------
 W('conic', 'eq',
   ['circle', 'x^2+y^2-4*x+6*y-3=0'],
@@ -586,18 +574,6 @@ W('polarconv', 'mode a b',
   ['line to polar', 'eq2polar', 'x+y=2', ''],
   ['parabola to polar', 'eq2polar', 'y^2=4*x', '']);
 
-W('ctangent', 'eq x0 y0',
-  ['circle in general form', 'x^2+y^2-4*x+6*y-3=0', '2', '1'],
-  ['circle about the origin', 'x^2+y^2=25', '3', '4'],
-  ['vertical tangent', 'x^2+y^2=25', '5', '0'],
-  ['ellipse', 'x^2/4+y^2=2', '2', '1'],
-  ['hyperbola', 'x^2-y^2=5', '3', '2'],
-  ['parabola', 'y^2=4*x', '1', '2'],
-  ['with an xy term', 'x^2+x*y+y^2=7', '1', '2'],
-  ['folium', 'x^3+y^3=9*x*y', '2', '4'],
-  ['rectangular hyperbola', 'x*y=12', '3', '4'],
-  ['curve with y cubed', 'y^3+x*y=10', '1', '2']);
-
 // ---- Term 1: vectors ------------------------------------------------------------------------------------------------
 W('vecops', 'what a b c',
   ['angle between two vectors', 'dot', '(1, 2, 3)', '(4, -1, 2)', ''],
@@ -643,22 +619,10 @@ W('vecplane', 'mode a b c eq',
   ['three points on the axes', 'p3', '(1, 0, 0)', '(0, 2, 0)', '(0, 0, 3)', ''],
   ['three general points', 'p3', '(1, 2, 1)', '(3, 0, 2)', '(2, 4, 5)', ''],
   ['three points, one the origin', 'p3', '(0, 0, 0)', '(1, 2, 3)', '(2, 0, 1)', ''],
-  ['point and two directions', 'pvv', '(1, 0, 2)', '(1, 1, 0)', '(0, 1, 1)', ''],
-  ['two directions with negatives', 'pvv', '(2, -1, 3)', '(1, -2, 1)', '(3, 1, -1)', ''],
+  ['point and normal with negatives', 'pn', '(-1, 2, 0)', '(1, 3, -2)', '', ''],
+  ['three points with negatives', 'p3', '(2, -1, 0)', '(0, 3, 1)', '(1, 1, -2)', ''],
   ['from the equation', 'cart', '', '', '', '2*x-y+z=5'],
   ['equation with a term missing', 'cart', '', '', '', 'x+3*z=6']);
-
-W('vecdist', 'kind p a b eq a2 b2',
-  ['point to a line', 'pl', '(1, 2, 3)', '(0, 0, 0)', '(1, 1, 0)', '', '', ''],
-  ['point to a line not through the origin', 'pl', '(4, 1, -2)', '(1, 2, 1)', '(2, -1, 2)', '', '', ''],
-  ['point on the line', 'pl', '(3, 3, 3)', '(1, 1, 1)', '(1, 1, 1)', '', '', ''],
-  ['point to a plane', 'pp', '(1, 2, 3)', '', '', '2*x-y+z=5', '', ''],
-  ['origin to a plane', 'pp', '(0, 0, 0)', '', '', 'x+2*y+2*z=9', '', ''],
-  ['point on the other side of a plane', 'pp', '(-3, 1, -2)', '', '', '3*x+4*z=2', '', ''],
-  ['skew lines', 'll', '', '(0, 0, 0)', '(1, 1, 0)', '', '(1, 0, 1)', '(0, 1, 1)'],
-  ['skew lines, general', 'll', '', '(1, 2, 3)', '(2, -1, 1)', '', '(3, 1, 0)', '(1, 1, 2)'],
-  ['parallel lines', 'll', '', '(0, 0, 0)', '(1, 1, 1)', '', '(1, 0, 0)', '(2, 2, 2)'],
-  ['intersecting lines: distance 0', 'll', '', '(0, 0, 0)', '(1, 0, 0)', '', '(2, 0, 0)', '(0, 1, 0)']);
 
 W('linerel', 'a1 b1 a2 b2',
   ['skew', '(1,2,3)', '(2,-1,1)', '(3,1,4)', '(1,1,0)'],
@@ -987,17 +951,18 @@ W('integparts', 'f u a b',
   ['the integral comes back', 'exp(2*x)*cos(3*x)', 'cos(3*x)', '', ''],
   ['comes back, with limits', 'exp(x)*sin(x)', 'sin(x)', '0', 'pi']);
 
-W('defint', 'f a b',
-  ['logarithm answer: partial fractions', '1/(2*x^2-5*x+2)', '3', '5'],
-  ['inverse sine, exact value', '1/sqrt(-x^2+4*x+5)', '2', '7/2'],
-  ['derivative over function', '(2*x-6)/(x^2-6*x+13)', '1', '3'],
-  ['polynomial', 'x^2+1', '0', '3'],
-  ['terms with 1/x', '3*x^2-4*x+5+2/x', '1', '2'],
-  ['powers of x', '1/x^2+sqrt(x)', '1', '4'],
-  ['exponential and cosine', 'exp(2*x)+cos(x)', '0', 'pi/2'],
-  ['negative lower limit', '(x+1)^2', '-1', '2'],
-  ['sine over half a wave', 'sin(x)', '0', 'pi'],
-  ['area below the axis', 'x^2-4', '0', '2']);
+W('defint', 'f a b method',
+  ['Evaluate from a limit of right-endpoint sums', '2*x^2+1', '1', '3', 'sum'],
+  ['logarithm answer: partial fractions', '1/(2*x^2-5*x+2)', '3', '5', 'anti'],
+  ['inverse sine, exact value', '1/sqrt(-x^2+4*x+5)', '2', '7/2', 'anti'],
+  ['derivative over function', '(2*x-6)/(x^2-6*x+13)', '1', '3', 'anti'],
+  ['polynomial', 'x^2+1', '0', '3', 'anti'],
+  ['terms with 1/x', '3*x^2-4*x+5+2/x', '1', '2', 'anti'],
+  ['powers of x', '1/x^2+sqrt(x)', '1', '4', 'anti'],
+  ['exponential and cosine', 'exp(2*x)+cos(x)', '0', 'pi/2', 'anti'],
+  ['negative lower limit', '(x+1)^2', '-1', '2', 'anti'],
+  ['sine over half a wave', 'sin(x)', '0', 'pi', 'anti'],
+  ['area below the axis', 'x^2-4', '0', '2', 'anti']);
 
 W('area', 'f g a b',
   ['line and parabola', 'x+6', 'x^2', '', ''],
@@ -1150,30 +1115,6 @@ W('newton', 'f x0 n dp a b g h',
   ['sine and a line', 'sin(x)-x/2', '2', '5', '4', '1', '3'],
   ['quartic', 'x^4-x-10', '2', '5', '4', '1', '2']);
 
-W('bisection', 'f a b tol',
-  ['cubic', 'x^3-2*x-5', '2', '3', '0.01'],
-  ['cos x = x', 'cos(x)-x', '0', '1', '0.01'],
-  ['square root of 2', 'x^2-2', '1', '2', '0.01'],
-  ['exponential, finer', 'exp(x)+x-3', '0', '1', '0.001'],
-  ['cubic root near 0.7', 'x^3+x-1', '0', '1', '0.01'],
-  ['logarithm', 'ln(x)+x-2', '1', '2', '0.01'],
-  ['negative interval', '3*exp(x)+x-2', '-1', '0', '0.01'],
-  ['sine and a line', 'sin(x)-x/2', '1', '3', '0.05'],
-  ['reciprocal', '1/x-x+1', '1', '2', '0.01'],
-  ['quartic', 'x^4-x-10', '1', '2', '0.02']);
-
-W('fixedpoint', 'g x0 n',
-  ['cube root form: converges', '(2*x+5)^(1/3)', '2', '6'],
-  ['cos x: oscillates in', 'cos(x)', '1', '8'],
-  ['square root form', 'sqrt(x+2)', '1', '6'],
-  ['reciprocal form', '1/(x^2+1)', '1', '8'],
-  ['diverges', 'x^2-2', '1.5', '5'],
-  ['exponential', 'exp(-x)', '0.5', '8'],
-  ['logarithm form', '2-ln(x)', '1.5', '8'],
-  ['cube root of 1 - x', '(1-x)^(1/3)', '0.5', '8'],
-  ['linear: fast convergence', 'x/3+2', '0', '6'],
-  ['diverges: gradient 2', '2*x-1', '2', '5']);
-
 W('trapsimp', 'rule f a b n',
   ['From the sketch, predict an overestimate, then double the strips', 'trap', 'x^2+2', '0', '2', '4'],
   ['From the sketch, predict an underestimate, then double the strips', 'trap', 'sqrt(1+x)', '0', '3', '4'],
@@ -1290,17 +1231,17 @@ W('normal', 'mu sd mode a b p side',
   ['find x: small probability below', '60', '10', 'inv', '', '', '0.02', 'below'],
   ['decimals', '2.4', '0.3', 'above', '2.95', '', '', 'below']);
 
-W('normapprox', 'dist n p m mode k k2',
-  ['binomial between', 'bin', '200', '0.6827', '', 'between', '130', '145'],
-  ['binomial at most', 'bin', '50', '0.4', '', 'le', '15', ''],
-  ['binomial fewer than', 'bin', '60', '0.5', '', 'lt', '25', ''],
-  ['binomial exactly', 'bin', '40', '0.5', '', 'eq', '20', ''],
-  ['binomial more than', 'bin', '100', '0.3', '', 'gt', '35', ''],
-  ['binomial at least', 'bin', '80', '0.25', '', 'ge', '24', ''],
-  ['At least 24 with continuity correction', 'bin', '90', '0.22', '', 'ge', '24', ''],
-  ['At most 60 when success is likely', 'bin', '80', '0.8', '', 'le', '60', ''],
-  ['Between two ordinary counts', 'bin', '120', '0.3', '', 'between', '30', '40'],
-  ['Check the condition when np is exactly 5', 'bin', '50', '0.1', '', 'eq', '5', '']);
+W('normapprox', 'n p mode k k2',
+  ['binomial between', '200', '0.6827', 'between', '130', '145'],
+  ['binomial at most', '50', '0.4', 'le', '15', ''],
+  ['binomial fewer than', '60', '0.5', 'lt', '25', ''],
+  ['binomial exactly', '40', '0.5', 'eq', '20', ''],
+  ['binomial more than', '100', '0.3', 'gt', '35', ''],
+  ['binomial at least', '80', '0.25', 'ge', '24', ''],
+  ['At least 24 with continuity correction', '90', '0.22', 'ge', '24', ''],
+  ['At most 60 when success is likely', '80', '0.8', 'le', '60', ''],
+  ['Between two ordinary counts', '120', '0.3', 'between', '30', '40'],
+  ['Check the condition when np is exactly 5', '50', '0.1', 'eq', '5', '']);
 
 W('normfind', 'kind known x1 p1 side1 x2 p2 side2',
   ['find the mean, below', 'mu', '0.5', '4.0', '228/10000', 'below', '', '', 'above'],

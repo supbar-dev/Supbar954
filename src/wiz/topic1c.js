@@ -147,7 +147,7 @@ async function inverse2(v) {
 }
 
 // =====================================================================================================================
-// 2. Proof by mathematical induction (sums and divisibility)
+// 2. Proof by mathematical induction (the sum of a series)
 // =====================================================================================================================
 /** factor() through the CAS without re-expanding it (norm() would multiply the factors out again) */
 const factorG = async (e) => String(await giac(`factor(${e})`)).trim();
@@ -162,36 +162,7 @@ const STATEMENT = (n) => `${text('Since')} P(1) ${text('is true, and')} P(k) ${B
 const DOMINO = 'Think of dominoes: if the first one falls, and every domino that falls knocks over the next, then they all fall. Induction does the same: prove the first case, then prove that any case leads to the next.';
 
 async function induction(v) {
-  const kind = v.kind || 'sum';
   const steps = [];
-  if (kind === 'div') {
-    const f = await norm(E(v.f).split(/\bn\b/).join('n')), m = Math.round(await numOf(await norm(E(v.m))));
-    if (!(m >= 2)) throw new Error('The divisor must be a whole number from 2 up.');
-    const fn = (k) => norm(`subst(${f},n=${k})`);
-    const fT = await texOf(f), mT = String(m);
-    steps.push({ title: 'The statement to prove', link: 'A claim about every positive integer n', note: DOMINO, blocks: [`P(n):${BS}quad ${fT} ${text(`is divisible by ${m}, for all positive integers`)} n`], text: `P(n): ${f} divisible by ${m}` });
-    const big = async (k) => { const s = String(await fn(k)).split('=')[0].trim(); if (!/^-?\d+$/.test(s)) throw new Error('The values of f(n) must be whole numbers.'); return BigInt(s); };   // exact integers: decimals lose digits
-    const M = BigInt(m), f1b = await big(1), f1 = String(f1b), f1n = Number(f1b);
-    if (f1b % M !== 0n) throw new Error(`The statement is false: for n = 1 the value is ${f1}, which is not divisible by ${m}.`);
-    steps.push({ title: 'Basis step: n = 1', link: 'The first domino: check the smallest case', blocks: [`n = 1:${BS}quad ${await texOf(f1)} = ${m} ${BS}times ${f1n / m} ${color(GREEN, BS + 'checkmark')}`, text(`So P(1) is true.`)], text: `n=1: ${f1} = ${m} x ${f1n / m}` });
-    steps.push({ title: 'Assume P(k) is true', link: 'Suppose some domino k falls', note: '"Divisible by m" means "a multiple of m": write it with an integer A.', blocks: [`${text('Assume')} ${await texOf(await fn('k'))} = ${m}A ${text('for some integer')} A,${BS}quad k ${text('a positive integer')}`], text: `assume f(k) = ${m}A` });
-    // find c so that f(k+1) - c f(k) is a multiple of m
-    const fk = await fn('k'), fk1 = await fn('(k+1)');
-    const vals = []; for (let k = 1; k <= 12; k++) vals.push([await big(k), await big(k + 1)]);
-    const ratio = vals[0][0] !== 0n && vals[1][0] % vals[0][0] === 0n ? vals[1][0] / vals[0][0] : null;
-    const cands = [1n, ...(ratio !== null ? [ratio] : []), -1n, 2n, 3n, 4n, 5n, 6n, 7n, 8n, 9n, 10n];
-    let c = null;
-    for (const cc of cands) if (vals.every(([a, b]) => (b - cc * a) % M === 0n)) { c = Number(cc); break; }
-    if (c === null) throw new Error('Could not link f(k+1) to f(k) automatically for this expression. Try a simpler form, such as 7^n − 1 or n^3 + 2n.');
-    const d = String(await giac(`simplify(expand(${fk1}-(${c})*(${fk})))`)).trim(), g = String(await giac(`simplify((${d})/${m})`)).trim();
-    steps.push({
-      title: 'Inductive step: link f(k + 1) to f(k)', link: 'Show that when domino k falls, domino k + 1 falls too',
-      note: `The trick: write f(k + 1) as ${c === 1 ? '' : c + ' × '}f(k) plus something that is clearly a multiple of ${m}. Then the assumption f(k) = ${m}A can be used.`,
-      blocks: [lines([`f(k+1) - ${c === 1 ? '' : c}f(k) &= ${await texOf(fk1)} - ${c === 1 ? '' : c + BS + 'left('}${await texOf(fk)}${c === 1 ? '' : BS + 'right)'}`, `&= ${await texOf(d)} = ${color(PURPLE, `${m}${BS}left(${await texOf(g)}${BS}right)`)}`]), `${text('so')}${BS}; f(k+1) = ${c === 1 ? '' : c}f(k) + ${m}(${await texOf(g)}) = ${c === 1 ? '' : `${c}(${m}A)`}${c === 1 ? `${m}A` : ''} + ${m}(${await texOf(g)}) = ${color(GREEN, `${m}${BS}left(${c === 1 ? 'A' : c + 'A'} + ${await texOf(g)}${BS}right)`)}`], text: `f(k+1) = ${c === 1 ? '' : c + ' '}f(k) + ${m}(${g})`,
-    });
-    steps.push({ title: 'Conclusion', link: 'Put the two parts together', blocks: [`${text('The expression in brackets is an integer, so')} f(k+1) ${text(`is divisible by ${m}`)}.`, STATEMENT()], text: 'conclusion' });
-    return steps;
-  }
   // sums: sum_{r=1}^{n} T(r) = F(n). The working keeps the form the student typed (factored stays factored); the CAS only checks.
   const Traw = E(v.term).trim(), Fraw = E(v.formula).trim();
   const T = await norm(Traw), F = await norm(Fraw);
@@ -405,10 +376,9 @@ export const SPECS = {
     board: true, build: inverse2,
   },
   induction: {
-    title: 'Proof by mathematical induction', intro: 'Prove a formula for a sum, or that an expression is divisible by a number, for every positive integer n: basis step, assumption, inductive step, conclusion.',
-    fields: [sel('kind', 'Prove', [['sum', 'a sum formula   Σ term = formula'], ['div', 'divisibility   f(n) divisible by m']], 'sum'), opt(num1('term', 'Term  T(r) =  (sum)', 'r(r + 4)', 'the thing being added, using the letter r')), opt(num1('formula', 'Claimed formula F(n) =  (sum)', '(1/6) n (n + 1)(2n + 13)', 'the right-hand side, using the letter n')),
-      opt(num1('f', 'f(n) =  (divisibility)', '7^n - 1')), opt(num1('m', 'divisible by  (divisibility)', '6'))],
-    examples: [{ kind: 'sum', term: 'r*(r+4)', formula: '(1/6)*n*(n+1)*(2*n+13)', f: '', m: '' }, { kind: 'sum', term: '2^r', formula: '2^(n+1)-2', f: '', m: '' }, { kind: 'sum', term: '1/(r*(r+1))', formula: 'n/(n+1)', f: '', m: '' }, { kind: 'div', term: '', formula: '', f: '7^n-1', m: '6' }, { kind: 'div', term: '', formula: '', f: 'n^3+2*n', m: '3' }],
+    title: 'Proof by mathematical induction', intro: 'Prove a formula for the sum of the first n terms of a series, for every positive integer n: basis step, assumption, inductive step, conclusion.',
+    fields: [num1('term', 'Term  T(r) =', 'r(r + 4)', 'the thing being added, using the letter r'), num1('formula', 'Claimed formula F(n) =', '(1/6) n (n + 1)(2n + 13)', 'the right-hand side, using the letter n')],
+    examples: [{ term: 'r*(r+4)', formula: '(1/6)*n*(n+1)*(2*n+13)' }, { term: '2^r', formula: '2^(n+1)-2' }, { term: '1/(r*(r+1))', formula: 'n/(n+1)' }],
     board: true, build: induction,
   },
   remunknown: {
@@ -427,8 +397,7 @@ export const SPECS = {
 
 export const TESTS = [
   ['inverse', { f: 'ln(3*x-1)+2', dom: 'x>1/3' }], ['inverse', { f: 'x^2-4*x+1', dom: 'x>=2' }], ['inverse', { f: 'sqrt(x-1)+3', dom: 'x>=1' }], ['inverse', { f: '(2*x+1)/(x-3)', dom: '' }], ['inverse', { f: 'exp(2*x)-1', dom: '' }],
-  ['induction', { kind: 'sum', term: 'r*(r+4)', formula: '(1/6)*n*(n+1)*(2*n+13)', f: '', m: '' }], ['induction', { kind: 'sum', term: '2^r', formula: '2^(n+1)-2', f: '', m: '' }], ['induction', { kind: 'sum', term: '1/(r*(r+1))', formula: 'n/(n+1)', f: '', m: '' }],
-  ['induction', { kind: 'div', term: '', formula: '', f: '7^n-1', m: '6' }], ['induction', { kind: 'div', term: '', formula: '', f: 'n^3+2*n', m: '3' }],
+  ['induction', { term: 'r*(r+4)', formula: '(1/6)*n*(n+1)*(2*n+13)' }], ['induction', { term: '2^r', formula: '2^(n+1)-2' }], ['induction', { term: '1/(r*(r+1))', formula: 'n/(n+1)' }],
   ['remunknown', { f: 'x^3+p*x^2+7*x+q', d1: 'x-1', r1: '0', d2: 'x+2', r2: '-24', d3: '', r3: '', then: 'sign', cmp: 'gt' }], ['remunknown', { f: '2*x^3+a*x^2+b*x-6', d1: 'x-2', r1: '0', d2: 'x+1', r2: '-12', d3: '', r3: '', then: 'roots', cmp: 'gt' }], ['remunknown', { f: 'x^3-k*x^2+x+3', d1: 'x+1', r1: '0', d2: '', r2: '', d3: '', r3: '', then: 'sign', cmp: 'lt' }],
   ['vecratio', { a: '[[1],[2],[3]]', b: '[[7],[5],[9]]', m: '2', n: '1', kind: 'int', perp: 'none' }], ['vecratio', { a: '[[1],[0],[0]]', b: '[[3],[4],[0]]', m: '3', n: '1', kind: 'ext', perp: 'none' }], ['vecratio', { a: '[[0],[5],[0]]', b: '[[1],[5],[5]]', m: 'k', n: '1', kind: 'int', perp: 'ab' }],
 ];

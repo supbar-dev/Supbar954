@@ -80,11 +80,11 @@ async function conic(v) {
     if (ax2 <= 0 || by2 <= 0) throw new Error(ax2 === 0 ? 'The equation represents a single point.' : 'The equation has no real points.');
     const horiz = ax2 >= by2;
     const a2 = horiz ? a2x : b2y, b2 = horiz ? b2y : a2x;
-    const a = await norm(`sqrt(${a2})`), b = await norm(`sqrt(${b2})`), c = await norm(`sqrt((${a2})-(${b2}))`), ecc = await norm(`(${c})/(${a})`);
+    const a = await norm(`sqrt(${a2})`), b = await norm(`sqrt(${b2})`), c = await norm(`sqrt((${a2})-(${b2}))`);
     const sgn = async (q) => ((await norm(`-(${q})`)).startsWith('-') ? '-' : '+');
     blocksStd = [`${BS}frac{(x ${await sgn(h)} ${await texOf(await norm(`abs(${h})`))})^{2}}{${await texOf(a2x)}} + ${BS}frac{(y ${await sgn(k)} ${await texOf(await norm(`abs(${k})`))})^{2}}{${await texOf(b2y)}} = 1`.replace(/\(x \+ 0\)/, 'x').replace(/\(y \+ 0\)/, 'y')];
     const foci = horiz ? [[await norm(`(${h})-(${c})`), k], [await norm(`(${h})+(${c})`), k]] : [[h, await norm(`(${k})-(${c})`)], [h, await norm(`(${k})+(${c})`)]];
-    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}-b^{2}} = ${await texOf(c)}`, `${BS}text{major axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } ${await fociTex(h, k, c, horiz, foci)}`, `e = ${BS}frac{c}{a} = ${await texOf(ecc)}`];
+    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}-b^{2}} = ${await texOf(c)}`, `${BS}text{major axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } ${await fociTex(h, k, c, horiz, foci)}`];
     const [hn, kn, an, bn] = await Promise.all([num(h), num(k), num(a), num(b)]);
     const [rx, ry] = horiz ? [an, bn] : [bn, an];
     plotScene.param.push({ x: (t) => hn + rx * Math.cos(t), y: (t) => kn + ry * Math.sin(t), t0: 0, t1: 2 * Math.PI, color: '#1769c9' });
@@ -92,14 +92,14 @@ async function conic(v) {
     plotScene.points.length = 0;
     plotScene.points.push({ p: [hn, kn], label: 'centre', color: '#7b3fc4' });
     for (const f of foci) plotScene.points.push({ p: [await num(f[0]), await num(f[1])], label: 'F', color: '#e8590c' });
-    txt = `ellipse centre (${h}, ${k}), a=${a}, b=${b}, e=${ecc}`;
+    txt = `ellipse centre (${h}, ${k}), a=${a}, b=${b}`;
   } else if (kind === 'hyperbola') {
     const Ax = await norm(`(${K})/(${A})`), By = await norm(`(${K})/(${B})`);
     const [axn, byn] = await Promise.all([Ax, By].map(num));
     if (axn === 0 && byn === 0) throw new Error('K = 0: the equation represents two straight lines through the centre.');
     const horiz = axn > 0;                       // (x-h)^2/a^2 - (y-k)^2/b^2 = 1
     const a2 = horiz ? Ax : By, b2 = await norm(`-(${horiz ? By : Ax})`);
-    const a = await norm(`sqrt(${a2})`), b = await norm(`sqrt(${b2})`), c = await norm(`sqrt((${a2})+(${b2}))`), ecc = await norm(`(${c})/(${a})`);
+    const a = await norm(`sqrt(${a2})`), b = await norm(`sqrt(${b2})`), c = await norm(`sqrt((${a2})+(${b2}))`);
     const sgn = async (q) => ((await norm(`-(${q})`)).startsWith('-') ? '-' : '+');
     const off = async (v, q) => (q === '0' ? v : `${v} ${await sgn(q)} ${await texOf(await norm(`abs(${q})`))}`);   // y + 1, not y - -1
     const first = horiz ? `(x ${await sgn(h)} ${await texOf(await norm(`abs(${h})`))})^{2}` : `(y ${await sgn(k)} ${await texOf(await norm(`abs(${k})`))})^{2}`;
@@ -107,7 +107,7 @@ async function conic(v) {
     blocksStd = [`${BS}frac{${first}}{${await texOf(a2)}} - ${BS}frac{${second}}{${await texOf(b2)}} = 1`.replace(/\((x|y) \+ 0\)/g, '$1')];
     const foci = horiz ? [[await norm(`(${h})-(${c})`), k], [await norm(`(${h})+(${c})`), k]] : [[h, await norm(`(${k})-(${c})`)], [h, await norm(`(${k})+(${c})`)]];
     const slope = horiz ? await norm(`(${b})/(${a})`) : await norm(`(${a})/(${b})`);
-    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}+b^{2}} = ${await texOf(c)}`, `${BS}text{transverse axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } ${await fociTex(h, k, c, horiz, foci)}`, `e = ${BS}frac{c}{a} = ${await texOf(ecc)}`, `${BS}text{asymptotes: } ${await off('y', k)} = ${BS}pm ${slope === '1' ? '' : await texOf(slope)}${h === '0' ? 'x' : `(${await off('x', h)})`}`];
+    props = [`${BS}text{centre } (${hT}, ${kT})`, `a = ${await texOf(a)},${BS}quad b = ${await texOf(b)},${BS}quad c = ${BS}sqrt{a^{2}+b^{2}} = ${await texOf(c)}`, `${BS}text{transverse axis is ${horiz ? 'horizontal' : 'vertical'}}`, `${BS}text{foci } ${await fociTex(h, k, c, horiz, foci)}`, `${BS}text{asymptotes: } ${await off('y', k)} = ${BS}pm ${slope === '1' ? '' : await texOf(slope)}${h === '0' ? 'x' : `(${await off('x', h)})`}`];
     const [hn, kn, an, bn, sn] = await Promise.all([num(h), num(k), num(a), num(b), num(slope)]);
     const L = Math.max(an, bn) * 4;
     for (const sg of [1, -1]) {
@@ -118,7 +118,7 @@ async function conic(v) {
     }
     plotScene.points.push({ p: [hn, kn], label: 'centre', color: '#7b3fc4' });
     for (const f of foci) plotScene.points.push({ p: [await num(f[0]), await num(f[1])], label: 'F', color: '#e8590c' });
-    txt = `hyperbola centre (${h}, ${k}), a=${a}, b=${b}, e=${ecc}`;
+    txt = `hyperbola centre (${h}, ${k}), a=${a}, b=${b}`;
   } else {
     // parabola
     const xType = !aZ;                               // x² term present: (x-h)^2 = 4p (y-k)
@@ -356,43 +356,11 @@ async function polarConv(v) {
   return steps;
 }
 
-// ---- tangent and normal to a curve F(x, y) = 0 ----------------------------------------------------------------------------------
-async function curveTangent(v) {
-  const src = E(v.eq), i = src.indexOf('=');
-  const F = await norm(`expand((${i < 0 ? src : src.slice(0, i)})-(${i < 0 ? '0' : src.slice(i + 1) || '0'}))`);
-  const x0 = await norm(E(v.x0)), y0 = await norm(E(v.y0));
-  const [FT, xT, yT] = await Promise.all([F, x0, y0].map(texOf));
-  const steps = [];
-  const onCurve = await norm(`simplify(subst(${F},[x,y]=[${x0},${y0}]))`);
-  steps.push({ title: 'The curve and the point', blocks: [`${FT} = 0,${BS}quad P(${xT}, ${yT})`, onCurve === '0' ? `${text('P lies on the curve ')}${color(GREEN, BS + 'checkmark')}` : `${text('Substituting P gives ')}${await texOf(onCurve)} ${BS}neq 0 ${text(': P is not on the curve')}`], text: onCurve === '0' ? 'P is on the curve' : 'P is not on the curve' });
-  if (onCurve !== '0') throw new Error('The point is not on the curve.');
-  const Fx = await norm(`diff(${F},x)`), Fy = await norm(`diff(${F},y)`);
-  steps.push({ title: 'Differentiate implicitly', note: 'Treat y as a function of x. With F(x, y) = 0 the gradient is dy/dx = −F_x / F_y (partial derivatives).', blocks: [`F_{x} = ${await texOf(Fx)},${BS}quad F_{y} = ${await texOf(Fy)}`, `${BS}frac{dy}{dx} = -${BS}frac{F_{x}}{F_{y}}`], text: `Fx=${Fx}, Fy=${Fy}` });
-  const fxv = await norm(`subst(${Fx},[x,y]=[${x0},${y0}])`), fyv = await norm(`subst(${Fy},[x,y]=[${x0},${y0}])`);
-  if (isZ(fyv) && isZ(fxv)) throw new Error('The gradient is undefined at this point (both partial derivatives are 0).');
-  const vertical = isZ(fyv);
-  const m = vertical ? null : await norm(`-(${fxv})/(${fyv})`);
-  steps.push({ title: 'The gradient at P', blocks: [vertical ? `F_{y} = 0 ${BS}Rightarrow ${text('the tangent is vertical')}` : `m = -${BS}frac{${await texOf(fxv)}}{${await texOf(fyv)}} = ${color(GREEN, await texOf(m))}`], text: vertical ? 'vertical tangent' : `m=${m}` });
-  let tang, norml;
-  if (vertical) { tang = `x = ${xT}`; norml = `y = ${yT}`; }
-  else {
-    const mT = await texOf(m);
-    const te = await norm(`expand((${m})*(x-(${x0}))+(${y0}))`);
-    tang = `y = ${await texOf(te)}`;
-    if (isZ(m)) norml = `x = ${xT}`;
-    else { const nm = await norm(`-1/(${m})`); norml = `y = ${await texOf(await norm(`expand((${nm})*(x-(${x0}))+(${y0}))`))}`; }
-    steps.push({ title: 'The tangent', note: 'y − y₁ = m(x − x₁).', blocks: [`y - ${wrap(yT)} = ${wrap(mT)}(x - ${wrap(xT)}) ${BS}Rightarrow ${color(GREEN, tang)}`], text: tang });
-    steps.push({ title: 'The normal', note: 'The normal is perpendicular to the tangent, so its gradient is −1/m.', blocks: [isZ(m) ? `${text('the tangent is horizontal, so the normal is the vertical line ')}${norml}` : `m_{normal} = -${BS}frac{1}{${wrap(mT)}} = ${await texOf(await norm(`-1/(${m})`))},${BS}quad ${color(GREEN, norml)}`], text: norml });
-    return steps;
-  }
-  steps.push({ title: 'The tangent and the normal', blocks: [`${text('tangent: ')}${color(GREEN, tang)},${BS}quad ${text('normal: ')}${color(GREEN, norml)}`], text: `tangent ${tang}; normal ${norml}` });
-  return steps;
-}
 
 export const SPECS = {
   conic: {
     title: 'Conic section  (completing the square)',
-    intro: 'For x² and y² terms with no xy term: completes the square, names the conic (circle, ellipse, hyperbola, parabola), gives its centre / vertex, foci, eccentricity, directrix or asymptotes, and draws it.',
+    intro: 'For x² and y² terms with no xy term: completes the square, names the conic (circle, ellipse, hyperbola, parabola), gives its centre / vertex, foci, directrix or asymptotes, and draws it.',
     fields: [expr('eq', 'Equation', 'x^2 + 4y^2 - 4x + 8y + 4 = 0', 'e.g. x² + y² − 4x + 6y − 3 = 0,  9x² − 4y² − 36x − 8y − 4 = 0,  y² − 4y − 8x + 20 = 0')],
     example: { eq: 'x^2+4*y^2-4*x+8*y+4=0' },
     build: conic,
@@ -422,13 +390,6 @@ export const SPECS = {
     example: { a: 'r=2*cos(theta)' },
     build: polarConv,
   },
-  ctangent: {
-    title: 'Tangent and normal to a curve F(x, y) = 0',
-    intro: 'Implicit differentiation at a point of the curve, then the equations of the tangent and the normal.',
-    fields: [expr('eq', 'Equation of the curve', 'x^2 + y^2 - 4x + 6y - 3 = 0'), expr('x0', 'x of the point', '2'), expr('y0', 'y of the point', '1')],
-    example: { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' },
-    build: curveTangent,
-  },
 };
 
 export const TESTS = [
@@ -437,5 +398,5 @@ export const TESTS = [
   ['parametric', { x: 't^2', y: '2*t', t0: '', t1: '' }], ['parametric', { x: '3*cos(t)', y: '2*sin(t)', t0: '0', t1: '2*pi' }], ['parametric', { x: '2*t+1', y: 't-3', t0: '', t1: '' }],
   ['polarcurve', { r: '2*(1+cos(theta))' }], ['polarcurve', { r: '3*sin(2*theta)' }],
   ['polarconv', { mode: 'pt2polar', a: '-1', b: 'sqrt(3)' }], ['polarconv', { mode: 'polar2pt', a: '2', b: 'pi/3' }], ['polarconv', { mode: 'eq2cart', a: 'r=2*cos(theta)' }], ['polarconv', { mode: 'eq2cart', a: 'r=1+cos(theta)' }], ['polarconv', { mode: 'eq2polar', a: 'x^2+y^2=4*x' }],
-  ['ctangent', { eq: 'x^2+y^2-4*x+6*y-3=0', x0: '2', y0: '1' }], ['ctangent', { eq: 'x^2/4+y^2=2', x0: '2', y0: '1' }],
+  
 ];

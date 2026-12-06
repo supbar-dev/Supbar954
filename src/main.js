@@ -57,11 +57,11 @@ const LANDSCAPE = window.matchMedia('(min-width:760px) and (min-aspect-ratio:1/1
 const KEYSETS = {
   opt: ['maxsolid', 'maxown', 'rates', 'relrates'],
   seq: ['seqexp', 'seqrec', 'seqproof', 'seqshow', 'seqsum'],
-  vec: ['vecline', 'vecplane', 'vecops', 'vecdist', 'linerel', 'lineplane', 'planeplane'],
+  vec: ['vecline', 'vecplane', 'vecops', 'linerel', 'lineplane', 'planeplane'],
   de: ['deadvice', 'desep', 'delin', 'desub'],
   mat: ['det', 'adjoint', 'matops', 'matsolve', 'syscases', 'invdeduce', 'rowops', 'rowopsym'],
-  cx: ['cxarith', 'cxpolar', 'cxpower', 'cxroots', 'cxsqrt'],
-  num: ['demodel', 'permcomb', 'prob2', 'bayes', 'binomial', 'poisson', 'discrete', 'normal', 'ci', 'htest', 'regression', 'newton', 'bisection', 'fixedpoint', 'trapsimp', 'ap', 'gp'],
+  cx: ['cxarith', 'cxpolar', 'cxpower', 'cxroots'],
+  num: ['demodel', 'permcomb', 'prob2', 'bayes', 'binomial', 'poisson', 'discrete', 'normal', 'ci', 'htest', 'regression', 'newton', 'trapsimp', 'ap', 'gp'],
 };
 const keySetOf = (id) => Object.keys(KEYSETS).find((k) => KEYSETS[k].includes(id)) || 'calc';
 let wizSet = 'calc', wizFull = false;

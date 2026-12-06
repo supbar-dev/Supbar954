@@ -50,17 +50,17 @@ const stpmCalc = [
       A('Row operations  (with variables)', 'rowopsym'),
     ]),
     M('4  Complex Numbers', [
-      H('Arithmetic'), W('z ± w, zw, z/w', 'cxarith'), W('Square root of a complex number', 'cxsqrt'),
+      H('Arithmetic'), W('z ± w, zw, z/w', 'cxarith'),
       H('Polar form'), W('Modulus-argument form  (Argand diagram)', 'cxpolar'), W('De Moivre: powers  zⁿ', 'cxpower'), W('De Moivre: roots  zⁿ = w', 'cxroots'),
     ]),
     M('5  Analytic Geometry', [
-      H('Conics'), W('Conic section  (completing the square)', 'conic'), W('Tangent and normal to a curve', 'ctangent'),
+      H('Conics'), W('Conic section  (completing the square)', 'conic'),
       H('Parametric & polar'), W('Parametric equations', 'parametric'), W('Polar curve  r = f(θ)', 'polarcurve'), W('Polar ↔ Cartesian', 'polarconv'),
     ]),
     M('6  Vectors', [
       H('Vectors'), W('Products and projection  (a·b, a×b, ...)', 'vecops'),
       H('Lines and planes'), W('Vector equation of a line  (3D graph)', 'vecline'), W('Vector equation of a plane  (3D graph)', 'vecplane'),
-      W('Position of two lines', 'linerel'), W('Dividing a line in a ratio', 'vecratio'), W('A line and a plane', 'lineplane'), W('Two planes', 'planeplane'), W('Distances', 'vecdist'),
+      W('Position of two lines', 'linerel'), W('Dividing a line in a ratio', 'vecratio'), W('A line and a plane', 'lineplane'), W('Two planes', 'planeplane'),
       A('Explore lines and planes in 3D', 'explore3d'),
     ]),
   ]),
@@ -75,7 +75,7 @@ const stpmCalc = [
       H('Techniques'), W('Which technique?  (advisor)', 'integadvice'), W('Standard integrals', 'integbasic'), W('Substitution', 'integsub'), W('By parts', 'integparts'), W('Powers of sin and cos', 'integtrig'),
       H('Applications'), W('Definite integral', 'defint'), W('Find an unknown limit  (integral = given value)', 'unklimit'), W('Area between curves', 'area'), W('Volume of revolution', 'volume'),
     ]),
-    M('10  Differential Equations', [H('First order'), W('Which method?  (advisor)', 'deadvice'), W('Separable variables', 'desep'), W('Linear  (integrating factor)', 'delin'), W('By a given substitution  (y = vx, ...)', 'desub'), H('Applied'), W('Rates and modelling  (cooling, growth)', 'demodel')]), M('11  Maclaurin Series', [H('Series'), W('Maclaurin series', 'maclaurin'), W('Series from standard series  (type f(x))', 'autoseries'), W('Combine two standard series  (menus)', 'stdseries'), W('Binomial series  (a + bx)ⁿ', 'binomialmac'), W('Series from a differential equation', 'macode')]), M('12  Numerical Methods', [H('Roots'), W('Newton-Raphson', 'newton'), H('Integration'), W("Trapezium / Simpson's rule", 'trapsimp'), H('Enrichment'), W('Bisection', 'bisection'), W('Fixed-point iteration', 'fixedpoint')]),
+    M('10  Differential Equations', [H('First order'), W('Which method?  (advisor)', 'deadvice'), W('Separable variables', 'desep'), W('Linear  (integrating factor)', 'delin'), W('By a given substitution  (y = vx, ...)', 'desub'), H('Applied'), W('Rates and modelling  (cooling, growth)', 'demodel')]), M('11  Maclaurin Series', [H('Series'), W('Maclaurin series', 'maclaurin'), W('Series from standard series  (type f(x))', 'autoseries'), W('Combine two standard series  (menus)', 'stdseries'), W('Binomial series  (a + bx)ⁿ', 'binomialmac'), W('Series from a differential equation', 'macode')]), M('12  Numerical Methods', [H('Roots'), W('Newton-Raphson', 'newton'), H('Integration'), W("Trapezium / Simpson's rule", 'trapsimp')]),
   ]),
   M('Term 3  Statistics', [
     M('13  Probability', [H('Counting'), W('Permutations and combinations', 'permcomb'), H('Probability'), W('Two events', 'prob2'), W("Total probability and Bayes' theorem", 'bayes')]), M('14  Discrete Distributions', [W('Table: mean and variance', 'discrete'), W('Binomial B(n, p)', 'binomial'), W('Poisson Po(λ)', 'poisson')]), M('15  Continuous Distributions', [W('Normal distribution', 'normal'), W('Find μ and σ from probabilities', 'normfind'), W('Normal approximation to the binomial', 'normapprox'), W('pdf: k, mean, variance, median', 'pdf')]),
@@ -126,7 +126,6 @@ const STPM_PLAIN = [
       H('Systems of equations'),
       A('Row operations  (step by step)', 'rowops'),
       A('Row operations  (with variables)', 'rowopsym'),
-      f('rref', 'Row-reduce augmented matrix', '[[2,1,0,1],[1,3,1,2],[0,1,4,3]]'),
       L('Gaussian solve', 'linsolve([|],[x,y,z])', 'linsolve([x+y+z=6,x-y+z=2,2*x+y-z=1],[x,y,z])'),
       L('Matrix equation  A⁻¹B', 'inv(|)*', 'inv(' + MAT3 + ')*[[1],[2],[3]]'),
     ]),
