@@ -1094,3 +1094,29 @@ body.exporting #rowops .fgrid{grid-template-columns:minmax(0,1fr);margin-left:60
   body.slim-rail #wizpad.steps{grid-template-columns:minmax(0,1fr);padding:8px;gap:7px}
   body.slim-rail #wizpad.steps .wk{grid-column:auto !important;grid-row:auto !important;height:clamp(40px,6.4vh,70px)}
 }
+
+/* ---- entry forms: examples first, groups, rows, choices as buttons, a preview of the question ---- */
+#rowops .wexblock{display:flex;flex-direction:column;gap:6px;padding:10px 14px;border:2px solid #f2b441;border-radius:12px;background:rgba(242,180,65,.10)}
+#rowops .wexblock .wexlab{font-size:19px;font-weight:700;color:var(--fg)}
+#rowops .wexblock .wexsel{width:100%;height:48px;border-color:#f2b441}
+#rowops .wown{font-size:15px;color:var(--fg);opacity:.8;padding:0 4px}
+#rowops .wpreview{padding:6px 14px 8px;border-left:5px solid var(--acc);border-radius:8px;background:rgba(76,141,255,.10)}
+#rowops .wprevlab{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#rowops .wprevtex{overflow-x:auto}
+#rowops .wprevtex .katex-display{margin:4px 0}
+#rowops .wprevtex .katex{font-size:1.25em}
+#rowops .wgroup{font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:10px 0 -6px;padding-bottom:4px;border-bottom:1px solid var(--line2)}
+#rowops .wfrow{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-start}
+#rowops .wfrow>.wfield{flex:1 1 190px;min-width:0}
+#rowops .wfrow>.wfield.wide{flex:2 1 320px}
+#rowops .wfield[hidden],#rowops .wfrow[hidden],#rowops details.wmore[hidden]{display:none}
+#rowops details.wmore{border:1px dashed var(--line2);border-radius:12px;padding:4px 12px 10px}
+#rowops details.wmore>summary{cursor:pointer;font-size:17px;font-weight:700;color:var(--acc);padding:8px 0;list-style:none}
+#rowops details.wmore>summary::before{content:'+';display:inline-block;width:22px;font-weight:800}
+#rowops details.wmore[open]>summary::before{content:'\2212'}
+#rowops details.wmore>.wfield,#rowops details.wmore>.wfrow{margin-top:10px}
+#rowops .wseg{display:flex;flex-wrap:wrap;gap:8px}
+#rowops .wseg.col{flex-direction:column;align-items:stretch}
+#rowops button.wsegb{min-height:46px;padding:8px 18px;border-radius:10px;border:2px solid var(--line2);background:transparent;color:var(--fg);font-size:18px;font-weight:600;text-align:center;touch-action:manipulation}
+#rowops .wseg.col button.wsegb{text-align:left}
+#rowops button.wsegb.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
