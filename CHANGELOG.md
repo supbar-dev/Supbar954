@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.75.0] - 2026-12-06
+
 ### Changed
 - Input pages of the wizards: the examples are chosen from a list at the top, each with a short description; boxes that do not apply to the choices made are hidden; related boxes sit side by side under headings; rarely used boxes are tucked under a "+" heading; a few short choices are buttons instead of a drop-down; the main wizards show "Your question" as it will be written while it is typed (continuity, rates, modelling, volume, area, differential equations, limits, Newton, trapezium and Simpson, definite integrals). The working is not changed.
 
