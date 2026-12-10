@@ -12,7 +12,9 @@ const KEYBOARD = {
 };
 
 const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.append(e); return e; };
-const tex = (target, src) => katex.render(src, target, { throwOnError: false, strict: false, trust: true });
+// stacked fractions in a matrix need space between the rows
+const roomy = (src) => (src.includes('tfrac') && src.includes('bmatrix') ? `\\def\\arraystretch{1.5}${src}` : src);
+const tex = (target, src) => katex.render(roomy(src), target, { throwOnError: false, strict: false, trust: true });
 /** a key face: LaTeX when it starts with $, plain text otherwise */
 const face = (target, f) => { if (f.startsWith('$')) tex(target, f.slice(1)); else target.textContent = f; };
 
@@ -87,36 +89,48 @@ export function initExam(root) {
     output.replaceChildren();
     if (s.error) { el('div', 'xerr', output).textContent = s.error; el('div', 'xerrhint', output).textContent = '[AC] :Cancel\n[◀][▶]:Goto'; }
     else if (s.output !== null) { if (s.label) el('span', 'xlabel', output).textContent = s.label; tex(el('span', '', output), s.output); }
-    if (s.menu || (!s.table && !s.range)) drawMenu(menu, s.menu);
+    if (s.menu || !(s.grid || s.form || s.lines || s.page !== undefined)) drawMenu(menu, s.menu);
     else drawSheet(menu, s);
   }
-  /** the Table Range screen and the table of values */
+  /** the screens of the other modes: input form, answer, result list and grid of numbers */
   function drawSheet(box, s) {
     box.hidden = false;
     box.replaceChildren();
-    if (s.range) {
+    const arrows = () => { if (s.more) el('div', 'xmore', box).textContent = `${s.more.up ? '▲' : ''}${s.more.down ? '▼' : ''}`; };
+    if (s.form) {
       box.className = 'xmenu range';
-      el('div', '', box).textContent = 'Table Range';
-      s.range.rows.forEach((r, i) => {
-        const row = el('div', i === s.range.sel ? 'on' : '', box);
+      el('div', '', box).textContent = s.form.title;
+      // four boxes are on the screen at a time
+      const first = Math.max(0, Math.min(s.form.sel - 2, s.form.rows.length - 3));
+      s.form.rows.slice(first, first + 3).forEach((r, i) => {
+        const row = el('div', first + i === s.form.sel ? 'on' : '', box);
         el('span', '', row).textContent = `${r.name.padEnd(5, ' ')}:`;
-        tex(el('span', '', row), r.value);
+        tex(el('span', '', row), r.value || '0');
       });
-      return;
+    } else if (s.page !== undefined) {
+      box.className = 'xmenu page';
+      arrows();
+      tex(el('div', '', box), s.page);
+    } else if (s.lines) {
+      box.className = 'xmenu lines';
+      for (const line of s.lines) tex(el('div', '', box), line);
+      arrows();
+    } else {
+      const { head, rows, row, col, bottom } = s.grid;
+      box.className = 'xmenu table';
+      const grid = el('div', 'xgrid', box);
+      grid.style.gridTemplateColumns = `2.2em repeat(${head.length}, 1fr)`;
+      el('b', '', grid);
+      for (const h of head) tex(el('b', '', grid), h);
+      // four rows are on the screen at a time
+      const first = Math.max(0, Math.min(row - 3, rows.length - 4));
+      // no spare rows under a matrix or a short table
+      for (let i = first; i < Math.min(rows.length, first + 4); i++) {
+        el('b', '', grid).textContent = String(i + 1);
+        head.forEach((_, c) => tex(el('span', i === row && c === col ? 'on' : '', grid), rows[i]?.[c] || ''));
+      }
+      tex(el('div', 'xcellvalue', box), bottom || '');
     }
-    const { head, rows, row, col } = s.table;
-    box.className = 'xmenu table';
-    const grid = el('div', 'xgrid', box);
-    grid.style.gridTemplateColumns = `2.2em repeat(${head.length}, 1fr)`;
-    el('b', '', grid);
-    for (const h of head) tex(el('b', '', grid), h);
-    // four rows are on the screen at a time
-    const first = Math.max(0, Math.min(row - 3, rows.length - 4));
-    for (let i = first; i < Math.min(rows.length, first + 4); i++) {
-      el('b', '', grid).textContent = String(i + 1);
-      rows[i].forEach((value, c) => tex(el('span', i === row && c === col ? 'on' : '', grid), value));
-    }
-    tex(el('div', 'xcellvalue', box), rows[row][col]);
   }
   function draw() {
     const s = calc.state();

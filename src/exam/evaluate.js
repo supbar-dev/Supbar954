@@ -2,6 +2,7 @@
 // brackets and functions, then x², x!, powers, then (−), then multiplication with the sign left out (2π, 3(4)),
 // then nPr / nCr, then × ÷, then + −. So −2² = −4 and 1 ÷ 2π = 1 ÷ (2π).
 import * as N from './num.js';
+import * as O from './ops.js';
 import { integrate, differentiate, tidy } from './numeric.js';
 
 /** the variables an expression asks for, in the order they appear (x inside ∫, d/dx and Σ is not one) */
@@ -17,16 +18,19 @@ export function variablesOf(nodes, found = [], bound = false) {
 export class SyntaxErr extends Error { constructor() { super('Syntax ERROR'); } }
 
 const isDigit = (n) => n && !n.a && /^[\d.]$/.test(n.k);
-const startsValue = (n) => n && (!!n.a && n.k !== 'pow' || isDigit(n) || n.k === '(' || n.k.endsWith('(') || ['pi', 'e', 'Ans', 'ran'].includes(n.k) || /^[A-FMxy]$/.test(n.k));
+const startsValue = (n) => n && (!!n.a && n.k !== 'pow' || isDigit(n) || n.k === '(' || n.k.endsWith('(') || ['pi', 'e', 'Ans', 'ran', 'i'].includes(n.k) || /^([A-FMxy]|(Mat|Vct)([A-D]|Ans))$/.test(n.k));
 
 /**
- * ctx: { angle: 'deg' | 'rad' | 'gra', ans, vars }
+ * ctx: { angle: 'deg' | 'rad' | 'gra', ans, vars, mats, vcts, complex }
  * Returns { value, brackets }: brackets lists the places where the calculator adds its own ( ) after ÷.
  */
 export function evaluate(nodes, ctx) {
   const brackets = [];
-  const value = run(nodes, ctx, brackets);
-  return { value, brackets };
+  // ▶r∠θ or ▶a+bi at the end chooses how a complex answer is written
+  const last = nodes[nodes.length - 1]?.k;
+  const form = last === 'topolar' ? 'polar' : last === 'torect' ? 'rect' : null;
+  const value = run(form ? nodes.slice(0, -1) : nodes, ctx, brackets);
+  return { value, brackets, form };
 }
 /** put the added brackets into the expression, as the calculator does on its screen */
 export function addBrackets(brackets) {
@@ -45,7 +49,7 @@ function run(seq, ctx, brackets) {
 
   function expr() {
     let v = term();
-    while (is('+') || is('-')) { const op = seq[i++].k; const w = term(); v = op === '+' ? N.add(v, w) : N.sub(v, w); }
+    while (is('+') || is('-')) { const op = seq[i++].k; const w = term(); v = op === '+' ? O.add(v, w) : O.sub(v, w); }
     return v;
   }
   function term() {
@@ -54,23 +58,26 @@ function run(seq, ctx, brackets) {
       const op = seq[i++].k, from = i;
       const [w, implied] = perm(true);
       if (op === '/' && implied) brackets.push({ seq, from, to: i });
-      v = op === '*' ? N.mul(v, w) : N.div(v, w);
+      v = op === '*' ? O.mul(v, w) : O.div(v, w);
     }
     return v;
   }
   function perm(report) {
     let [v, implied] = product();
-    while (is('nPr') || is('nCr')) { const op = seq[i++].k; v = N.choose(v, product()[0], op === 'nPr'); }
+    while (is('nPr') || is('nCr') || is('angle') || is('dot')) {
+      const op = seq[i++].k, w = product()[0];
+      v = op === 'angle' ? O.polar(v, w, ctx.angle) : op === 'dot' ? O.dot(v, w) : N.choose(O.real(v), O.real(w), op === 'nPr');
+    }
     return report ? [v, implied] : v;
   }
   function product() {
     let v = signed(), implied = false;
-    while (startsValue(peek())) { v = N.mul(v, signed()); implied = true; }
+    while (startsValue(peek())) { v = O.mul(v, signed()); implied = true; }
     return [v, implied];
   }
   function signed() {
     // the − key at the start of a value is read as a negative sign
-    if (is('neg') || is('-')) { i++; return N.neg(signed()); }
+    if (is('neg') || is('-')) { i++; return O.neg(signed()); }
     if (is('+')) { i++; return signed(); }
     return postfix();
   }
@@ -79,12 +86,12 @@ function run(seq, ctx, brackets) {
     for (;;) {
       const n = peek();
       if (!n) return v;
-      if (n.k === 'pow') { i++; v = N.pow(v, sub(n.a[0])); }
-      else if (n.k === 'sq') { i++; v = N.pow(v, N.rat(2n)); }
-      else if (n.k === 'cube') { i++; v = N.pow(v, N.rat(3n)); }
-      else if (n.k === 'inv') { i++; v = N.div(N.rat(1n), v); }
-      else if (n.k === 'fact') { i++; v = N.factorial(v); }
-      else if (n.k === 'pct') { i++; v = N.div(v, N.rat(100n)); }
+      if (n.k === 'pow') { i++; v = O.pow(v, sub(n.a[0])); }
+      else if (n.k === 'sq') { i++; v = O.pow(v, N.rat(2n)); }
+      else if (n.k === 'cube') { i++; v = O.pow(v, N.rat(3n)); }
+      else if (n.k === 'inv') { i++; v = O.pow(v, N.rat(-1n)); }
+      else if (n.k === 'fact') { i++; v = N.factorial(O.real(v)); }
+      else if (n.k === 'pct') { i++; v = O.div(v, N.rat(100n)); }
       else if (n.k === 'dms') {
         // degrees ° [minutes ° [seconds °]]
         i++;
@@ -125,6 +132,12 @@ function run(seq, ctx, brackets) {
     if (k === 'pi') return N.PI();
     if (k === 'e') return N.E();
     if (k === 'Ans') return ctx.ans;
+    if (k === 'i') { if (!ctx.complex) throw new SyntaxErr(); return O.I(); }
+    if (/^(Mat|Vct)([A-D]|Ans)$/.test(k)) {
+      const held = k.startsWith('Mat') ? ctx.mats?.[k.slice(3)] : ctx.vcts?.[k.slice(3)];
+      if (!held) throw new O.DimError();
+      return held;
+    }
     if (k === 'ran') return N.rat(BigInt(Math.floor(Math.random() * 1000)), 1000n);
     if (/^[A-FMxy]$/.test(k)) return ctx.vars[k] || N.rat(0n);
     if (k === '(') { const v = expr(); close(); return v; }
@@ -133,13 +146,24 @@ function run(seq, ctx, brackets) {
   }
   function call(name) {
     const a = expr();
-    if (name === 'GCD' || name === 'LCM') {
+    if (name === 'GCD' || name === 'LCM' || name === 'Angle') {
       if (!is(',')) throw new SyntaxErr();
       i++;
       const b = expr(); close();
-      return N[name](a, b);
+      if (name !== 'Angle') return N[name](O.real(a), O.real(b));
+      const cos = O.div(O.dot(a, b), O.mul(O.abs(a), O.abs(b)));
+      return N.atrig('cos', cos, ctx.angle);
     }
     close();
+    if (name === 'det') return O.det(a);
+    if (name === 'Trn') return O.transpose(a);
+    if (name === 'Identity') return O.identity(a);
+    if (name === 'UnitV') { if (!a.vec) throw new N.MathError(); return O.div(a, O.abs(a)); }
+    if (name === 'Arg') return O.arg(a, ctx.angle);
+    if (name === 'Conjg') return O.conj(a);
+    if (name === 'ReP') return O.re(a);
+    if (name === 'ImP') return O.im(a);
+    O.real(a);
     if (name === 'sin' || name === 'cos' || name === 'tan') return N.trig(name, a, ctx.angle);
     if (name === 'asin' || name === 'acos' || name === 'atan') return N.atrig(name.slice(1), a, ctx.angle);
     if (name === 'ln' || name === 'log') { if (a.x <= 0) throw new N.MathError(); return N.snap(name === 'ln' ? Math.log(a.x) : Math.log10(a.x)); }
@@ -166,8 +190,12 @@ function run(seq, ctx, brackets) {
   function template(n) {
     if (n.k === 'integ' || n.k === 'deriv' || n.k === 'sum') return calculus(n);
     const v = n.a.map(sub);
+    if (n.k === 'abs') return O.abs(v[0]);
+    if (n.k === 'frac') return O.div(v[0], v[1]);
+    // in complex mode the square root of a negative number is imaginary
+    if (n.k === 'sqrt' && ctx.complex && !v[0].im && v[0].x < 0) return O.cx(N.rat(0n), N.sqrt(N.neg(v[0])));
+    v.forEach(O.real);
     switch (n.k) {
-      case 'frac': return N.div(v[0], v[1]);
       case 'mixed': { const part = N.div(v[1], v[2]); return v[0].x < 0 ? N.sub(v[0], part) : N.add(v[0], part); }
       case 'sqrt': return N.sqrt(v[0]);
       case 'cbrt': return N.root(N.rat(3n), v[0]);
@@ -179,7 +207,6 @@ function run(seq, ctx, brackets) {
       }
       case 'exp': return v[0].e && v[0].x === 0 ? N.rat(1n) : N.num(Math.exp(v[0].x));
       case 'ten': return N.pow(N.rat(10n), v[0]);
-      case 'abs': return v[0].x < 0 ? N.neg(v[0]) : v[0];
       default: throw new SyntaxErr();   // a power with nothing in front of it
     }
   }
