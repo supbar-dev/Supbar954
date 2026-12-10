@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Exam calc (new tab, first stage): a scientific calculator that works like the one allowed in examinations, with SHIFT and ALPHA, natural fractions and roots, exact answers with S⇔D, Ans, memories, replay, and a strip showing every key pressed. CALC, SOLVE, integration, d/dx, summation, TABLE and the other modes are not in yet.
+
 ### Fixed
 - De Moivre roots: k is now always 0, 1, …, n − 1 (it was chosen around 0, with negative values, for −π < θ ≤ π). In that range an argument greater than π has 2π subtracted in an extra line.
 

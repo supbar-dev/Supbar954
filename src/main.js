@@ -21,6 +21,7 @@ import { createWizard, specFor, setWizardLimits } from './wizard.js';
 import { createStepWiz } from './stepwiz.js';
 import { noKeyboard, guardMathfield, installKeyboardGuard } from './touch.js';
 import { watchExp } from './asciifix.js';
+import { initExam } from './exam/view.js';
 
 const $ = (id) => document.getElementById(id);
 const BS = String.fromCharCode(92);
@@ -480,6 +481,8 @@ function setView(v) {
   if (v !== 'graph') document.body.classList.remove('editing');
   $('vHome').classList.toggle('on', v === 'home');
   $('vCalc').classList.toggle('on', v === 'calc');
+  $('vExam').classList.toggle('on', v === 'exam');
+  if (v === 'exam') { document.activeElement?.blur(); exam.show(); }
   $('vGraph').classList.toggle('on', v === 'graph');
   if (v === 'graph') { target = inputs[0] || target; requestAnimationFrame(() => graph.resize()); }
   else target = entry;
@@ -489,6 +492,8 @@ function setView(v) {
 const goTo = (v) => { wiz.close(); closeDialogs(null); setView(v); };
 $('vHome').onclick = () => goTo('home');
 $('vCalc').onclick = () => goTo('calc');
+const exam = initExam($('examView'));
+$('vExam').onclick = () => goTo('exam');
 $('vGraph').onclick = () => goTo('graph');
 
 $('gEdit').onclick = () => {

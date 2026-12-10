@@ -2,6 +2,10 @@
 
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-06 (v0.76.1). **Start with the section 'HANDOVER: start here' just below.**
 
+## Exam calculator (started 2026-12-10, not released)
+
+Modelled on the fx-570EX (the user has one to compare with; 4 to 5 decimal places is accurate enough, the aim is demonstrating key use). No Casio name or logo. Code in `src/exam/` (`num.js` exact values and display, `editor.js` input line, `evaluate.js` order of operations, `calc.js` keys and state, `view.js` screen); it does not use Giac. Test: `node test/exam.node.mjs` (61 passed). Stage 1 (everyday work) built. Restyled 2026-12-10 to match Casio's product photo (upright black body, grey screen, icon menu, enlarged screen copy beside it); labels now follow that photo (no GCD, LCM, Int, Intg on this model), Setup numbered with Angle Unit as 2. Menu screens redrawn in `src/exam/menus.js` on a 170 by 63 grid after Casio's screen pictures (first icon page and RECALL seen; icons 9 to C, SETUP pages 2 to 4 and the reset screens are from memory, to be checked by the user). Key labels and display forms were written from memory and still need the user's check against the calculator. Next: stage 2 CALC, SOLVE, d/dx, integral, sum, TABLE; stage 3 equations, inequalities, complex, matrix, vector, statistics, distributions. Releasing the working tree publishes this tab too.
+
 ## HANDOVER: start here (end of 2026-12-06, v0.76.1 live and pushed)
 
 **State.** v0.76.1 is live at https://supbar954.web.app and pushed with its tag (0.75.6 to 0.76.1 were all released today). The `.exe` is still 0.65.0. The repo is public: use original example data, keep student data and exam material out of Git, ask before pushing and publishing. The dev server reads the version label at start: restart it after a release (kill the old process first, Vite refuses a second one).
