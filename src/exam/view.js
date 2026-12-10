@@ -87,7 +87,36 @@ export function initExam(root) {
     output.replaceChildren();
     if (s.error) { el('div', 'xerr', output).textContent = s.error; el('div', 'xerrhint', output).textContent = '[AC] :Cancel\n[◀][▶]:Goto'; }
     else if (s.output !== null) { if (s.label) el('span', 'xlabel', output).textContent = s.label; tex(el('span', '', output), s.output); }
-    drawMenu(menu, s.menu);
+    if (s.menu || (!s.table && !s.range)) drawMenu(menu, s.menu);
+    else drawSheet(menu, s);
+  }
+  /** the Table Range screen and the table of values */
+  function drawSheet(box, s) {
+    box.hidden = false;
+    box.replaceChildren();
+    if (s.range) {
+      box.className = 'xmenu range';
+      el('div', '', box).textContent = 'Table Range';
+      s.range.rows.forEach((r, i) => {
+        const row = el('div', i === s.range.sel ? 'on' : '', box);
+        el('span', '', row).textContent = `${r.name.padEnd(5, ' ')}:`;
+        tex(el('span', '', row), r.value);
+      });
+      return;
+    }
+    const { head, rows, row, col } = s.table;
+    box.className = 'xmenu table';
+    const grid = el('div', 'xgrid', box);
+    grid.style.gridTemplateColumns = `2.2em repeat(${head.length}, 1fr)`;
+    el('b', '', grid);
+    for (const h of head) tex(el('b', '', grid), h);
+    // four rows are on the screen at a time
+    const first = Math.max(0, Math.min(row - 3, rows.length - 4));
+    for (let i = first; i < Math.min(rows.length, first + 4); i++) {
+      el('b', '', grid).textContent = String(i + 1);
+      rows[i].forEach((value, c) => tex(el('span', i === row && c === col ? 'on' : '', grid), value));
+    }
+    tex(el('div', 'xcellvalue', box), rows[row][col]);
   }
   function draw() {
     const s = calc.state();

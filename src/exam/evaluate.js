@@ -2,6 +2,17 @@
 // brackets and functions, then x², x!, powers, then (−), then multiplication with the sign left out (2π, 3(4)),
 // then nPr / nCr, then × ÷, then + −. So −2² = −4 and 1 ÷ 2π = 1 ÷ (2π).
 import * as N from './num.js';
+import { integrate, differentiate, tidy } from './numeric.js';
+
+/** the variables an expression asks for, in the order they appear (x inside ∫, d/dx and Σ is not one) */
+export function variablesOf(nodes, found = [], bound = false) {
+  for (const n of nodes) {
+    if (!n.a) { if (/^[A-FMxy]$/.test(n.k) && !(bound && n.k === 'x') && !found.includes(n.k)) found.push(n.k); continue; }
+    const calculus = n.k === 'integ' || n.k === 'deriv' || n.k === 'sum';
+    n.a.forEach((slot, i) => variablesOf(slot, found, bound || (calculus && i === 0)));
+  }
+  return found;
+}
 
 export class SyntaxErr extends Error { constructor() { super('Syntax ERROR'); } }
 
@@ -136,7 +147,24 @@ function run(seq, ctx, brackets) {
     if (name === 'Intg') return N.rat(BigInt(Math.floor(a.x)));
     return N.snap(Math[name](a.x));   // the hyperbolic functions
   }
+  /** the value of a list of nodes when the variable has the given value */
+  function using(list, name, value) {
+    const old = ctx.vars[name];
+    ctx.vars[name] = value;
+    try { return run(list, ctx, []); } finally { ctx.vars[name] = old; }
+  }
+  function calculus(n) {
+    const f = (x) => using(n.a[0], 'x', N.num(x)).x;
+    if (n.k === 'deriv') return tidy(differentiate(f, sub(n.a[1]).x), 1e-9);
+    const lo = sub(n.a[1]), hi = sub(n.a[2]);
+    if (n.k === 'integ') return tidy(integrate(f, lo.x, hi.x));
+    if (!N.isInt(lo) || !N.isInt(hi) || hi.x < lo.x || hi.x - lo.x >= 100000) throw new N.MathError();
+    let total = N.rat(0n);
+    for (let k = Math.round(lo.x); k <= Math.round(hi.x); k++) total = N.add(total, using(n.a[0], 'x', N.rat(BigInt(k))));
+    return total;
+  }
   function template(n) {
+    if (n.k === 'integ' || n.k === 'deriv' || n.k === 'sum') return calculus(n);
     const v = n.a.map(sub);
     switch (n.k) {
       case 'frac': return N.div(v[0], v[1]);

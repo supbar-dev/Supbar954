@@ -3,11 +3,13 @@
 
 export const TEMPLATES = {
   frac: 2, mixed: 3, sqrt: 1, cbrt: 1, nroot: 2, pow: 1, logb: 2, exp: 1, ten: 1, abs: 1,
+  // the function first, then the lower and upper limits (or the point)
+  integ: 3, deriv: 2, sum: 3,
 };
 
 const TEX = {
   '+': '+', '-': '-', '*': '\\times ', '/': '\\div ', neg: '\\text{-}', '(': '(', ')': ')', ',': ',\\,', '.': '.',
-  pi: '\\pi ', e: '\\mathrm{e}', Ans: '\\text{Ans}', ran: '\\text{Ran\\#}',
+  pi: '\\pi ', e: '\\mathrm{e}', Ans: '\\text{Ans}', ran: '\\text{Ran\\#}', eqsign: '=',
   sq: '{}^{2}', cube: '{}^{3}', inv: '{}^{-1}', fact: '!', pct: '\\%', dms: '{}^{\\circ}',
   nPr: '\\,\\mathbf{P}\\,', nCr: '\\,\\mathbf{C}\\,', EXP: '{\\scriptstyle\\times 10}\\hspace{0.1em}',
   'sin(': '\\sin(', 'cos(': '\\cos(', 'tan(': '\\tan(', 'asin(': '\\sin^{-1}(', 'acos(': '\\cos^{-1}(', 'atan(': '\\tan^{-1}(',
@@ -92,6 +94,11 @@ export function createEditor() {
           const num = p.node.k === 'frac' ? 0 : 1, to = dir < 0 ? num : num + 1;
           if (p.s !== to && p.s >= num) { list = p.node.a[to]; pos = list.length; return true; }
         }
+        // ▲ and ▼ jump to the upper and lower limits of ∫ and Σ
+        if (p.node.k === 'integ' || p.node.k === 'sum') {
+          const to = dir < 0 ? 2 : 1;
+          if (p.s !== to) { list = p.node.a[to]; pos = list.length; return true; }
+        }
         seq = p.seq;
       }
       return false;
@@ -133,6 +140,9 @@ export function createEditor() {
           case 'logb': return `\\log_{${a}}\\left(${b}\\right)`;
           case 'exp': return `\\mathrm{e}^{${a}}`;
           case 'ten': return `10^{${a}}`;
+          case 'integ': return `\\int_{${b}}^{${c}} ${a}\\,dx`;
+          case 'deriv': return `\\dfrac{d}{dx}\\left(${a}\\right)\\Big|_{x=${b}}`;
+          case 'sum': return `\\displaystyle\\sum_{x=${b}}^{${c}}\\left(${a}\\right)`;
           default: return `\\left|${a}\\right|`;
         }
       };
