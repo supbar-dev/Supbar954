@@ -153,11 +153,10 @@ async function cxDeMoivre(v, mode) {
   }
   // nth roots
   const rho = await norm(`(${p.r})^(1/${n})`);
-  // -π < (θ + 2kπ)/n ≤ π gives n whole numbers k around 0; 0 ≤ (θ + 2kπ)/n < 2π gives 0 … n − 1
-  const kFirst = range === 'pos' ? 0 : Math.floor((-n * Math.PI - p.thN) / (2 * Math.PI) + 1e-9) + 1;
-  const ks = Array.from({ length: n }, (_, i) => kFirst + i);
-  const kList = n <= 6 ? ks.join(', ') : `${ks[0]}, ${ks[1]}, ${BS}ldots, ${ks[n - 1]}`;
-  steps.push({ title: 'The nth roots formula', note: 'If zⁿ = r(cos θ + i sin θ) then the n roots are r^{1/n}[cos((θ + 2kπ)/n) + i sin((θ + 2kπ)/n)] for n consecutive whole numbers k. Choose them so that every argument is in the range.', blocks: [`z_{k} = ${wrap(p.rT)}^{1/${n}}${BS}left[${BS}cos ${BS}frac{${BS}theta + 2k${BS}pi}{${n}} + i${BS}sin ${BS}frac{${BS}theta + 2k${BS}pi}{${n}}${BS}right]`, `${RANGE[range] === RANGE.pos ? `0 ${BS}le ` : `-${BS}pi < `}${BS}frac{${BS}theta + 2k${BS}pi}{${n}} ${range === 'pos' ? `< 2${BS}pi` : `${BS}le ${BS}pi`} ${BS}quad ${BS}Rightarrow ${BS}quad k = ${kList}`], text: 'roots formula' });
+  // k is always 0 … n − 1, as in class; in the range −π < θ ≤ π an argument past π then has 2π taken off
+  const ks = Array.from({ length: n }, (_, i) => i);
+  const kList = n <= 6 ? ks.join(', ') : `0, 1, ${BS}ldots, ${n - 1}`;
+  steps.push({ title: 'The nth roots formula', note: `If zⁿ = r(cos θ + i sin θ) then the n roots are r^{1/n}[cos((θ + 2kπ)/n) + i sin((θ + 2kπ)/n)] for k = 0, 1, …, n − 1.${range === 'pos' ? '' : ' An argument greater than π has 2π subtracted, so that it lies in −π < θ ≤ π.'}`, blocks: [`z_{k} = ${wrap(p.rT)}^{1/${n}}${BS}left[${BS}cos ${BS}frac{${BS}theta + 2k${BS}pi}{${n}} + i${BS}sin ${BS}frac{${BS}theta + 2k${BS}pi}{${n}}${BS}right]`, `k = ${kList}`], text: 'roots formula' });
   const rows = [], pts = [], outs = [];
   for (const k of ks) {
     const ang = await inRadians(async () => norm(`((${p.th})+2*${k}*pi)/${n}`));
@@ -169,7 +168,13 @@ async function cxDeMoivre(v, mode) {
     const exT = await abi(ra, rb), dec = `${fix(an, 4)} ${bn < 0 ? '-' : '+'} ${fix(Math.abs(bn), 4)}i`;
     // exact form first; with the decimal when it has a surd; decimal only when it still contains cos / sin
     const shown = /cos|sin/.test(`${ra} ${rb}`) || exT.length > 40 ? `${BS}approx ${dec}` : /sqrt|pi/.test(`${ra} ${rb}`) ? `${exT} ${BS}approx ${dec}` : exT;
-    rows.push(`z_{${k}} &= ${await texOf(rho) === '1' ? '' : wrap(await texOf(rho))}${BS}left(${BS}cos ${wrap(await texOf(ang))} + i${BS}sin ${wrap(await texOf(ang))}${BS}right) = ${color(GREEN, shown)}`);
+    const rhoT = await texOf(rho);
+    const cisAt = async (t) => { const tT = wrap(await texOf(t)); return `${rhoT === '1' ? '' : wrap(rhoT)}${BS}left(${BS}cos ${tT} + i${BS}sin ${tT}${BS}right)`; };
+    const eq = shown.startsWith(`${BS}approx`) ? '' : '= ';   // a decimal-only root starts with its own ≈
+    if (range === 'sym' && (p.thN + 2 * k * Math.PI) / n > Math.PI + 1e-9) {
+      const red = await inRadians(async () => norm(`(${ang})-2*pi`));
+      rows.push(`z_{${k}} &= ${await cisAt(ang)}`, `&= ${await cisAt(red)} ${eq}${color(GREEN, shown)}`);
+    } else rows.push(`z_{${k}} &= ${await cisAt(ang)} ${eq}${color(GREEN, shown)}`);
   }
   steps.push({ title: `The ${n} roots`, note: 'The roots are equally spaced around a circle: the angle between neighbours is 2π/n.', blocks: [lines(rows)], text: outs.join('; ') });
   const rN = pts.length ? Math.hypot(pts[0][0], pts[0][1]) : 1;
@@ -177,7 +182,7 @@ async function cxDeMoivre(v, mode) {
   const gapT = n === 1 ? `2${BS}pi` : n === 2 ? `${BS}pi` : n % 2 ? `${BS}frac{2${BS}pi}{${n}}` : `${BS}frac{${BS}pi}{${n / 2}}`;
   const gapPlain = n === 2 ? 'π' : n % 2 ? `2π/${n}` : `π/${n / 2}`;
   const gap = (2 * Math.PI) / n, first = Math.atan2(pts[0][1], pts[0][0]), arc = rN * 0.32;
-  const name = (i) => `z${[...String(ks[i])].map((d) => (d === '-' ? '₋' : '₀₁₂₃₄₅₆₇₈₉'[d])).join('')}`;
+  const name = (i) => `z${[...String(i)].map((d) => '₀₁₂₃₄₅₆₇₈₉'[d]).join('')}`;
   const at = (q) => `(${fix(q[0], 2)}, ${fix(q[1], 2)})`;
   steps.push({
     title: 'Argand diagram of the roots',
@@ -200,7 +205,7 @@ async function cxDeMoivre(v, mode) {
     }),
     text: 'Argand diagram of the roots',
   });
-  const chk = await inRadians(async () => numOf(`abs(subst(${'z^' + n}-(${z}),z=${pts[-kFirst][0]}+${pts[-kFirst][1]}*i))`));
+  const chk = await inRadians(async () => numOf(`abs(subst(${'z^' + n}-(${z}),z=${pts[0][0]}+${pts[0][1]}*i))`));
   steps.push({ title: 'Check', note: 'Raising the first root to the power n gives back w.', blocks: [Math.abs(chk) < 1e-6 ? `${text('(z')}_{0})^{${n}} = w ${color(GREEN, BS + 'checkmark')}` : text('The check did not agree.')], text: Math.abs(chk) < 1e-6 ? 'check ok' : 'check failed' });
   return steps;
 }
