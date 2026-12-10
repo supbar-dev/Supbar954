@@ -2,19 +2,35 @@
 
 Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-10 (v0.77.0). **Start with the section 'HANDOVER: start here' just below.**
 
-## Exam calculator (started 2026-12-10, released in 0.77.0)
+## HANDOVER: start here (end of 2026-12-10, v0.77.0 live and pushed)
 
-Modelled on the fx-570EX (the user has one to compare with; 4 to 5 decimal places is accurate enough, the aim is demonstrating key use). No Casio name or logo. Code in `src/exam/` (`num.js` exact values and display, `editor.js` input line, `evaluate.js` order of operations, `calc.js` keys and state, `view.js` screen); it does not use Giac. Tests: `node test/exam.node.mjs` (61) and `node test/exam2.node.mjs` (38) and `node test/exam3.node.mjs` (61). Stage 1 (everyday work) built. Restyled 2026-12-10 to match Casio's product photo (upright black body, grey screen, icon menu, enlarged screen copy beside it); labels now follow that photo (no GCD, LCM, Int, Intg on this model), Setup numbered with Angle Unit as 2. Menu screens redrawn in `src/exam/menus.js` on a 170 by 63 grid after Casio's screen pictures (first icon page and RECALL seen; icons 9 to C, SETUP pages 2 to 4 and the reset screens are from memory, to be checked by the user). Key labels and display forms were written from memory and still need the user's check against the calculator. Stage 2 built 2026-12-10 (CALC, SOLVE, d/dx, integral, sum, TABLE; numerical methods in `numeric.js`; an integral or derivative that is a simple fraction shows as one). To check on the real calculator: cursor order in the integral and sum templates, the SOLVE and Table Range screens, whether an integral shows as a fraction. Stage 3 built 2026-12-10 (Complex, Matrix, Vector, Equation, Inequality, Statistics, Distribution, Ratio; `ops.js`, `maths.js`, `modes.js`). Claude's choices for the user to confirm: matrices and simultaneous equations stop at 3 (the real one offers 4), matrices show square brackets and polar form shows r∠θ as the calculator does. All screens of these modes are from memory. Not in: Base-N, Spreadsheet, CONST, CONV, distribution lists, statistics variables inside calculations, Pol/Rec, Rnd.
+**State.** v0.77.0 is live at https://supbar954.web.app and pushed with its tag. It has the Exam calc tab, the De Moivre roots fix (k = 0 to n − 1) and the earlier Calculator tab hidden (the `hidden` attribute on `#vCalc` in `index.html`; its code is all still there). The `.exe` is still 0.65.0. The repo is public: use original example data, keep student data and exam material out of Git, ask before pushing and publishing. A dev server was left running on port 5173.
 
-## HANDOVER: start here (2026-12-10, v0.77.0 live and pushed)
+**Resume here.** The user is testing the exam calculator end to end against their own fx-570EX and will report refinements (best form: the keys pressed, plus a photo of their screen). Wait for that list. Nothing is half built.
 
-**State.** v0.77.0 is live at https://supbar954.web.app and pushed with its tag: the Exam calc tab (fx-570EX style, see the section above), the De Moivre roots fix (k = 0 to n − 1), and the earlier Calculator tab hidden (`hidden` on `#vCalc` in `index.html`; its code is all still there, remove the attribute to bring it back). The `.exe` is still 0.65.0. The repo is public: use original example data, keep student data and exam material out of Git, ask before pushing and publishing.
+**Checks at release.** `/wizards.html` 511 ok, 0 failed; `/tests.html` all passed; `node test/exam.node.mjs`, `exam2`, `exam3`: 61, 38, 61 passed.
 
-**Resume here.** The user is testing the exam calculator end to end against their own fx-570EX and will report refinements. Many screens were built from memory.
-
-**Checks at release.** `/wizards.html` 511 ok, 0 failed; `/tests.html` all passed; `test/exam.node.mjs`, `exam2`, `exam3` 61, 38, 61 passed.
+**Still open from before today.** Term 2 comes first (schools open January 2027): shading on the two-sided volume region picture; "hence" chaining (waiting for the user's view of the class wording); the extra surd line 3/(1 + √3). Then the Term 1 concept pass, the Term 3 remainder and a real-iPad pass (now including the exam calculator by touch).
 
 **Noticed, not acted on.** The committed `graphify-out/graph.json` in the public repo holds section headings from the local files `End User Comments.md` and `Teacher Suggestions.md` (told to the user 2026-12-10).
+
+## Exam calculator (built and released 2026-12-10, v0.77.0)
+
+**Aim (user's words and choices).** Like the Casio ClassWiz 570, because it is allowed in exams, so teachers can demonstrate its use. Model: fx-570EX. 4 to 5 decimal places is accurate enough; showing which keys to press matters most. No Casio name or logo (Claude's choice).
+
+**Code, all in `src/exam/`, independent of Giac.**
+- `num.js` real values with exact fractions, surds and π, and their display; `ops.js` complex, matrix and vector arithmetic.
+- `editor.js` the input line and its templates; `evaluate.js` order of operations.
+- `calc.js` keys, menus and state (no DOM, so it is tested in Node); `modes.js` the screens of the other modes; `maths.js` equations, inequalities, statistics, distributions; `numeric.js` integral, derivative, solve.
+- `view.js` + `exam.css` the calculator, the enlarged screen and the keys-pressed strip; `menus.js` the menu screens on a 170 by 63 grid.
+
+**What has been seen on the real thing.** Only Casio's product photo (body and key labels), the first icon menu page and the RECALL screen. The user said the keypad is right (2026-12-10); the menus were redrawn after that and the user then said it works.
+
+**Built from memory, to be checked.** Icons 9 to C; SETUP pages 2 to 4; OPTN and reset screens; cursor order in the integral and sum templates; the fraction key taking the number before it; SOLVE, Table Range and every screen and prompt order of the Complex, Matrix, Vector, Statistics, Distribution, Equation, Inequality and Ratio modes; whether an integral shows as a fraction.
+
+**Claude's choices the user has not confirmed.** Matrices and simultaneous equations stop at 3 (the user's 3 × 3 rule; the calculator offers 4). Matrices show square brackets and polar form shows r∠θ, as the calculator does, unlike the app's own working.
+
+**Not built.** Base-N, Spreadsheet, CONST, CONV, QR, INS and UNDO, multi-statement (:), ÷R, RanInt, Pol, Rec, Rnd, Engineer Symbol, Input/Output setting, binomial and Poisson lists, statistics variables (x̄, σx …) inside calculations.
 
 ## Earlier handover (end of 2026-12-06, v0.76.1 live and pushed)
 
