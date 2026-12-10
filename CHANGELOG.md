@@ -8,6 +8,8 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-12-10
+
 ### Added
 - Exam calc (new tab): a scientific calculator that works like the one allowed in examinations, for showing how to use it in class. SHIFT and ALPHA, fractions and roots written as on paper, exact answers with S⇔D, memories and replay, ∫, d/dx, Σ, CALC and SOLVE, and the Table, Complex, Matrix, Vector (up to 3 × 3), Statistics, Distribution, Equation, Inequality and Ratio modes. An enlarged copy of the screen and a strip of every key pressed sit beside it. It is still being compared with the real calculator.
 
