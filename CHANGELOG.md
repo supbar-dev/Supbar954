@@ -9,7 +9,10 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ## [Unreleased]
 
 ### Added
-- Exam calc (new tab, first stage): a scientific calculator that works like the one allowed in examinations, with SHIFT and ALPHA, natural fractions and roots, exact answers with S⇔D, Ans, memories, replay, and a strip showing every key pressed. Also ∫, d/dx, Σ, CALC, SOLVE and TABLE mode. Also the Complex, Matrix, Vector (matrices up to 3 × 3), Statistics, Distribution, Equation, Inequality and Ratio modes. Base-N, Spreadsheet and the list form of the binomial and Poisson distributions are not in.
+- Exam calc (new tab): a scientific calculator that works like the one allowed in examinations, for showing how to use it in class. SHIFT and ALPHA, fractions and roots written as on paper, exact answers with S⇔D, memories and replay, ∫, d/dx, Σ, CALC and SOLVE, and the Table, Complex, Matrix, Vector (up to 3 × 3), Statistics, Distribution, Equation, Inequality and Ratio modes. An enlarged copy of the screen and a strip of every key pressed sit beside it. It is still being compared with the real calculator.
+
+### Changed
+- The earlier Calculator tab is hidden.
 
 ### Fixed
 - De Moivre roots: k is now always 0, 1, …, n − 1 (it was chosen around 0, with negative values, for −π < θ ≤ π). In that range an argument greater than π has 2π subtracted in an extra line.
