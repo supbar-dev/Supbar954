@@ -1,0 +1,35 @@
+# Runs every automated test on GitHub after each push and pull request.
+# The result shows as a tick or cross next to the commit on GitHub (also on the iPad).
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:   # "Run workflow" button on the Actions tab
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'   # the Windows app is not built here
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Exam calculator tests (Node)
+        run: npm test
+
+      - name: Install headless Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Engine and wizard tests (browser)
+        run: npm run test:browser

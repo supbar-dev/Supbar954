@@ -46,3 +46,10 @@ Supbar954 has one mode (the old MyInspire mode was removed on 2026-12-01). The a
 
 ## 6. Automated checks (desktop, optional)
 With the dev server running open: `/wizards.html` (456 wizard cases on 2026-12-04, should end with "0 failed"), `/tests.html` (engine checks, should end with "ALL PASSED").
+
+The same checks also run without opening a browser:
+- `npm test`: the exam calculator tests (Node, a few seconds).
+- `npm run test:browser`: starts its own dev server and runs `/tests.html` and `/wizards.html` in headless Chromium, then prints the result. Needs Playwright once: `npm install --no-save playwright` and `npx playwright install chromium`.
+
+## 7. On GitHub (every push)
+`.github/workflows/tests.yml` runs both commands on GitHub after every push. The result is the tick (passed) or cross (failed) next to the latest commit on the repository page, and the details are on the **Actions** tab; this works from the iPad too. The examples run (`test/examples.browser.js`) and `/audit.html` are not part of it: they are longer runs with known noise, still done by hand.

@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Automated tests on GitHub: after every push the exam calculator, engine and wizard tests run on their own, and the commit gets a tick or a cross. `npm test` and `npm run test:browser` run the same checks on a computer without opening the test pages.
+
 ## [0.77.0] - 2026-12-10
 
 ### Added
