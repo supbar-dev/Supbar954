@@ -4,6 +4,8 @@
 // Needs Playwright, which is not a project dependency: `npm install --no-save playwright`, then
 // `npx playwright install chromium` once. The pages still work by hand on `npm run dev` as before.
 //
+// Run one page only: npm run test:browser -- engine   (or wizards)
+//
 // Options (environment variables):
 //   TEST_BASE_URL  use a server that is already running (e.g. http://localhost:5173) instead of starting one
 //   CHROME_PATH    use this Chrome/Chromium instead of the one Playwright downloaded
@@ -11,8 +13,9 @@
 
 const TIMEOUT = Number(process.env.TEST_TIMEOUT || 20) * 60_000;
 
-const PAGES = [
+const ALL_PAGES = [
   {
+    key: 'engine',
     path: '/tests.html',
     name: 'Engine tests',
     done: () => window.__tests !== undefined,
@@ -21,6 +24,7 @@ const PAGES = [
     failLines: (r) => r.text.split('\n').filter((l) => l.startsWith('FAIL')),
   },
   {
+    key: 'wizards',
     path: '/wizards.html',
     name: 'Wizard tests',
     done: () => /^\d+ ok, \d+ failed$/.test(document.title),
@@ -32,6 +36,10 @@ const PAGES = [
     failLines: (r) => r.text.split('\n').filter((l) => l.startsWith('FAIL')),
   },
 ];
+
+const want = process.argv.slice(2);
+const PAGES = want.length ? ALL_PAGES.filter((p) => want.includes(p.key)) : ALL_PAGES;
+if (!PAGES.length) { console.error(`Unknown page: ${want.join(' ')} (use ${ALL_PAGES.map((p) => p.key).join(' or ')})`); process.exit(2); }
 
 let playwright;
 try { playwright = await import('playwright'); } catch {
