@@ -14,6 +14,9 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 
 **Noticed, not acted on.** The committed `graphify-out/graph.json` in the public repo holds section headings from the local files `End User Comments.md` and `Teacher Suggestions.md` (told to the user 2026-12-10).
 
+## Lesson pages (started 2026-12-19, Chapter 7)
+The user wants a fully detailed textbook-style page per chapter: concept first, examples from very simple to harder, then practice; not a wizard (a first wizard version was dropped). Built: `src/lesson/lesson.js` (renderer, reuses the #fsheet frame of the formula page; blocks p, rule, tex, graph, table, ex, mistake, practice; `$tex$` and `**bold**` in text), `src/lesson/ch7.js` (content, sections 1-3 so far), `src/lesson/chapters.js` (chapter number -> content), menu action `lesson:7` (menutree.js, main.js runAction). `chk: [f, a, value]` on examples and practice is checked by `node test/lesson.node.mjs`. plot2d now reads its colours from its own container (a page can restyle a plot with CSS variables). **Still to write for Chapter 7:** 0/0 (factorising, conjugate), one-sided limits and the modulus, limits at infinity, standard trig limits, continuity (graph, three conditions, pieces, unknown constants). Content is original (fresh questions, not copied from trial papers). Obscura blocks localhost; test pages with Claude in Chrome.
+
 ## Exam calculator (built and released 2026-12-10, v0.77.0)
 
 **Aim (user's words and choices).** Like the Casio ClassWiz 570, because it is allowed in exams, so teachers can demonstrate its use. Model: fx-570EX. 4 to 5 decimal places is accurate enough; showing which keys to press matters most. No Casio name or logo (Claude's choice).

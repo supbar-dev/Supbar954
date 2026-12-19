@@ -286,7 +286,7 @@ const stpmGraph = [
 
 export { STPM_PLAIN };
 
-for (const term of stpmCalc.slice(1)) for (const ch of term.items) { const n = parseInt(ch.l, 10); ch.items.unshift(A('Formula page', 'formulas:' + n)); }
+for (const term of stpmCalc.slice(1)) for (const ch of term.items) { const n = parseInt(ch.l, 10); ch.items.unshift(A('Formula page', 'formulas:' + n)); if (n === 7) ch.items.splice(1, 0, A('Lesson: limits and continuity', 'lesson:7')); }
 stpmCalc[0].items.push(A('Formula booklet  (all chapters)', 'formulas:0'));
 
 export const PROFILES = {

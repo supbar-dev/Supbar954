@@ -6,7 +6,8 @@
 //                polar:[{ r:(th)=>.., t0, t1, color, label }], points:[{ p:[x,y], label, color }],
 //                segments:[{ a:[x,y], b:[x,y], color, dash, arrow }], fills:[{ f1, f2, x0, x1, color }],
 //                view:{ xmin, xmax, ymin, ymax } })
-const css = (name, dflt) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || dflt;
+let styleHost = document.documentElement;   // the plot being drawn: a page can restyle its own plots with CSS variables
+const css = (name, dflt) => getComputedStyle(styleHost).getPropertyValue(name).trim() || dflt;
 const niceStep = (range) => {
   const raw = range / 8, pow = 10 ** Math.floor(Math.log10(raw)), f = raw / pow;
   return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * pow;
@@ -60,6 +61,7 @@ export function createPlot2D(container) {
   const text = (t, x, y, color, size = 13, dx = 6, dy = -6) => { ctx.font = `${size}px system-ui, sans-serif`; ctx.fillStyle = color; ctx.fillText(t, X(x) + dx, Y(y) + dy); };
 
   function draw() {
+    styleHost = container;
     if (!W || !H) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);

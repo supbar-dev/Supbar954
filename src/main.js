@@ -121,6 +121,7 @@ function insertTemplate(t) {
 function runAction(name) {
   if (name.startsWith('sw:')) return openStepWiz(name.slice(3));
   if (name.startsWith('formulas:')) return import('./formulasheet.js').then((m) => m.openFormulas(Number(name.slice(9))));
+  if (name.startsWith('lesson:')) return import('./lesson/chapters.js').then((m) => m.openChapterLesson(Number(name.slice(7))));
   if (name === 'explore3d') return openExplorer();
   if (name === 'rowops' || name === 'rowopsym' || name === 'adjoint') return openStepWiz(name);
   if (name === 'determinant') return openStepWiz('det');

@@ -1,0 +1,48 @@
+/* Lesson pages: they reuse the sheet frame of the formula page (#fsheet, .fbar, .fpaper) */
+#fsheet.lesson .fpaper{width:min(900px,100% - 24px);font-size:17px;line-height:1.55}
+#fsheet .lintro{font-size:17px;color:#333;margin:8px 0 4px}
+#fsheet .lsec{margin:26px 0 0}
+#fsheet .lsec h3{display:flex;align-items:baseline;gap:12px;margin:0 0 8px;padding:6px 0;font-size:21px;letter-spacing:0;text-transform:none;color:#111;border-bottom:2px solid #c9ced8}
+#fsheet .lsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:15px;background:#1769c9;color:#fff;font-size:16px}
+#fsheet .lp{margin:9px 0}
+#fsheet .ltex,#fsheet .ltexs .ltex{margin:4px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+#fsheet .ltex .katex-display{margin:.35em 0}
+#fsheet .lrule{margin:12px 0;padding:10px 14px;border:2px solid #1769c9;border-radius:10px;background:#eef4fd;break-inside:avoid}
+#fsheet .lrule-t{font-weight:700;color:#1769c9;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+#fsheet .lrule-n{font-size:15.5px;color:#333}
+#fsheet .lmistake{margin:12px 0;padding:8px 14px;border-left:5px solid #e8590c;background:#fff4ec;border-radius:0 8px 8px 0;font-size:16px;break-inside:avoid}
+#fsheet .lmistake b:first-child{color:#e8590c}
+#fsheet .lfig{margin:12px 0}
+#fsheet .lgraph{--bg:#fff;--fg:#111;--dim:#667;--line2:#d3d7df;--key2:#e9ecf2;max-width:100%}
+#fsheet .lgraph .g3d-canvas{height:300px;border-color:#c9ced8}
+#fsheet .lgraph .g3d-bar{margin-bottom:4px}
+#fsheet .lfig figcaption,#fsheet .lcap{font-size:14.5px;color:#444;margin-top:4px}
+#fsheet .ltable{margin:12px 0;overflow-x:auto}
+#fsheet .ltable table{border-collapse:collapse;font-size:15.5px}
+#fsheet .ltable th{text-align:left;padding:4px 12px 4px 0;white-space:nowrap;font-weight:700}
+#fsheet .ltable td{padding:4px 14px;text-align:right;border-left:1px solid #d3d7df}
+#fsheet .ltable tr:nth-child(4n+2) th,#fsheet .ltable tr:nth-child(4n+2) td{border-bottom:1px solid #d3d7df}
+#fsheet .lex{margin:16px 0;padding:10px 14px;border:1px solid #c9ced8;border-radius:10px;background:#fafbfc;break-inside:avoid}
+#fsheet .lex-h{display:flex;align-items:center;gap:10px}
+#fsheet .lex-n{font-weight:700;color:#1e8e3e}
+#fsheet .lex-l{font-size:12.5px;padding:1px 8px;border-radius:10px;background:#e3eee6;color:#1e6b34}
+#fsheet .lex-q{margin:4px 0 8px;font-size:18px}
+#fsheet .lsol{display:none;margin-top:8px;padding-top:6px;border-top:1px dashed #b9bfca}
+#fsheet .lex.open .lsol,#fsheet.all .lsol{display:block}
+#fsheet .lstep{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:4px 16px;align-items:center;padding:3px 0}
+#fsheet .lstep .ltex{margin:0;text-align:left}
+#fsheet .lstep .katex-display{text-align:left;margin:.2em 0}
+#fsheet .lstep .katex-display>.katex{text-align:left}
+#fsheet .lwhy{font-size:14.5px;color:#555;font-style:italic}
+#fsheet .lans{margin-top:6px;padding:6px 10px;background:#e3f3e8;border-radius:8px}
+#fsheet .lbtn{min-height:40px;margin-top:4px;padding:0 16px;border:0;border-radius:10px;background:#1769c9;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+#fsheet .lbtn.small{min-height:34px;font-size:14px;background:#6b7280}
+#fsheet.all .lbtn{display:none}
+#fsheet .lprac{margin:18px 0 6px;padding:10px 14px;border:2px solid #7b3fc4;border-radius:10px}
+#fsheet .lprac-t{font-weight:700;color:#7b3fc4;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+#fsheet .lpq{padding:8px 0;border-top:1px solid #e3e5ea;break-inside:avoid}
+#fsheet .lpq:first-of-type{border-top:0}
+#fsheet .lpq-a{display:none;margin-top:6px;padding:6px 10px;background:#f1eafa;border-radius:8px}
+#fsheet .lpq.open .lpq-a,#fsheet.all .lpq-a{display:block}
+@media (max-width:700px){#fsheet .lstep{grid-template-columns:minmax(0,1fr)}#fsheet.lesson .fpaper{padding:16px 14px;font-size:16px}}
+@media print{#fsheet .lgraph .g3d-bar{display:none}#fsheet .lsec{break-inside:auto}}

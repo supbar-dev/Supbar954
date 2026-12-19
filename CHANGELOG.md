@@ -8,6 +8,9 @@ first release that is hosted for users (login, feedback link, privacy notice).
 
 ## [Unreleased]
 
+### Added
+- Lesson pages: a textbook-style page for Chapter 7 (Term 2, Limits and Continuity), opened from the chapter menu. Each section explains the idea, then gives examples from easy to hard with the working hidden until Show solution (or Show all solutions), common slips and practice questions with hidden answers. Prints or saves as PDF. Sections so far: what a limit means, reading limits from a graph, limit laws and direct substitution.
+
 ## [0.77.0] - 2026-12-10
 
 ### Added
