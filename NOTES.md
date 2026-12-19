@@ -1,10 +1,12 @@
 # Supbar954 — project notes
 
-Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-10 (v0.77.0). **Start with the section 'HANDOVER: start here' just below.**
+Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated 2026-12-19 (v0.77.0 live; Chapter 7 lesson on branch `lesson-chapter7`, not released). **Start with the section 'HANDOVER: start here' just below.**
 
 ## HANDOVER: start here (end of 2026-12-10, v0.77.0 live and pushed)
 
 **State.** v0.77.0 is live at https://supbar954.web.app and pushed with its tag. It has the Exam calc tab, the De Moivre roots fix (k = 0 to n − 1) and the earlier Calculator tab hidden (the `hidden` attribute on `#vCalc` in `index.html`; its code is all still there). The `.exe` is still 0.65.0. The repo is public: use original example data, keep student data and exam material out of Git, ask before pushing and publishing. A dev server was left running on port 5173.
+
+**Newest work (2026-12-19).** Chapter 7 (Limits and Continuity) now has a lesson page, committed on branch `lesson-chapter7` (commits a663bf3, cd15c57; not merged, not pushed, not released; under Unreleased in CHANGELOG.md). See 'Lesson pages' below. The user approved the style; next is another chapter, suggested Chapter 8 (Differentiation) because Term 2 starts in January 2027. Ask before merging, pushing or releasing. The dev server may still be running on port 5173.
 
 **Resume here.** The user is testing the exam calculator end to end against their own fx-570EX and will report refinements (best form: the keys pressed, plus a photo of their screen). Wait for that list. Nothing is half built.
 
@@ -14,8 +16,19 @@ Mobile-web CAS calculator in the spirit of the TI-Nspire CX CAS II. Last updated
 
 **Noticed, not acted on.** The committed `graphify-out/graph.json` in the public repo holds section headings from the local files `End User Comments.md` and `Teacher Suggestions.md` (told to the user 2026-12-10).
 
-## Lesson pages (started 2026-12-19, Chapter 7)
-The user wants a fully detailed textbook-style page per chapter: concept first, examples from very simple to harder, then practice; not a wizard (a first wizard version was dropped). Built: `src/lesson/lesson.js` (renderer, reuses the #fsheet frame of the formula page; blocks p, rule, tex, graph, table, ex, mistake, practice; `$tex$` and `**bold**` in text), `src/lesson/ch7.js` (content, all nine sections, 47 examples, 47 practice questions), `src/lesson/chapters.js` (chapter number -> content), menu action `lesson:7` (menutree.js, main.js runAction). `chk: [f, a, value]` on examples and practice is checked by `node test/lesson.node.mjs`. plot2d now reads its colours from its own container (a page can restyle a plot with CSS variables). **Chapter 7 is complete; user approved the style (2026-12-19).** Next chapters: add `src/lesson/chN.js`, register in chapters.js, add the menu action. Check numbers with `node test/lesson.node.mjs` (`chk: [f, a, value]`, a may be 'inf' or '-inf'). `<br>` is allowed in rule notes. Content is original (fresh questions, not copied from trial papers). Obscura blocks localhost; test pages with Claude in Chrome.
+## Lesson pages (started 2026-12-19, Chapter 7 done)
+**What the user wants.** A fully detailed textbook-style page per chapter: concept first, examples from very simple to harder, then practice. Not a wizard (a wizard version was tried and dropped the same day). Format chosen: a scrollable printable page, examples with the working hidden behind Show solution (Show all solutions in the bar for projector and print), practice answers hidden behind Show answer. Content is original (fresh questions; no trial-paper material). The user read sections 1 to 3, said "Looks okay", and the other six were written in the same style.
+
+**Code.**
+- `src/lesson/lesson.js`: renderer; reuses the `#fsheet` frame and print rules of the formula page. Block kinds: p, rule, tex, graph, table, ex, mistake, practice. In text, `$tex$` is maths, `**bold**` is bold (maths may sit inside bold), `<br>` breaks a line.
+- `src/lesson/ch7.js`: the content as data (9 sections, 47 examples, 47 practice questions). `src/lesson/chapters.js`: chapter number to content (lazy import). `src/lesson/lesson.css`.
+- Menu: `A('Lesson: ...', 'lesson:N')` placed after the Formula page tile; `runAction` in main.js handles `lesson:`. Only chapter 7 is wired (menutree.js, the loop that adds the Formula page tile).
+- `chk: [f, a, value]` on an example or practice item is checked by `node test/lesson.node.mjs` (69 checked, 0 wrong); `a` may be a number, 'inf' or '-inf'. Items without `chk` (answers that are not a limit value) were checked by hand.
+- `plot2d.js` now reads its colours from its own container (`styleHost`), so a page can restyle a plot with CSS variables; the lesson graphs are light for print. Points accept `open: true` for a hole.
+
+**To add a chapter.** Write `src/lesson/chN.js` in the same shape, register it in chapters.js, add the menu action for that chapter. Keep the ladder: simplest, easy, medium, harder; a Common slip; practice with hidden answers. Follow the earlier rules (limit working says which terms tend to 0; no coefficient 1; cis notation; syllabus methods only). A KaTeX check of every formula in the content is quick: render each `$...$`, `tex` and step string with `throwOnError`.
+
+**Not done / watch.** Not tried on a real iPad. The last practice question of section 9 (repeated root, discriminant) is a stretch; remove if beyond the syllabus. The wizard test suite (`/wizards.html`, `/tests.html`) was not rerun after the plot2d change; the Limit and Continuity wizards' graphs were not rechecked. Obscura blocks localhost; test pages with Claude in Chrome (reopen a page by importing the module and calling it, since HMR closes dialogs on every edit).
 
 ## Exam calculator (built and released 2026-12-10, v0.77.0)
 
