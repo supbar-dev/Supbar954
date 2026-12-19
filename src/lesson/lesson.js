@@ -19,7 +19,7 @@ const rich = (parent, s) => {
   s.split('**').forEach((seg, j) => {
     if (!seg) return;
     const into = j % 2 ? parent.appendChild(el('b')) : parent;
-    seg.split('$').forEach((part, i) => { if (!part) return; if (i % 2) into.append(tex(part)); else into.append(document.createTextNode(part)); });
+    seg.split('$').forEach((part, i) => { if (!part) return; if (i % 2) into.append(tex(part)); else part.split('<br>').forEach((t, n) => { if (n) into.append(el('br')); if (t) into.append(document.createTextNode(t)); }); });
   });
   return parent;
 };

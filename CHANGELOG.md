@@ -9,7 +9,7 @@ first release that is hosted for users (login, feedback link, privacy notice).
 ## [Unreleased]
 
 ### Added
-- Lesson pages: a textbook-style page for Chapter 7 (Term 2, Limits and Continuity), opened from the chapter menu. Each section explains the idea, then gives examples from easy to hard with the working hidden until Show solution (or Show all solutions), common slips and practice questions with hidden answers. Prints or saves as PDF. Sections so far: what a limit means, reading limits from a graph, limit laws and direct substitution.
+- Lesson pages: a textbook-style page for Chapter 7 (Term 2, Limits and Continuity), opened from the chapter menu. Each section explains the idea, then gives examples from easy to hard with the working hidden until Show solution (or Show all solutions), common slips and practice questions with hidden answers. Prints or saves as PDF. Chapter 7 is complete in nine sections: what a limit means, reading limits from a graph, limit laws and substitution, 0/0 (factorising and the conjugate), one-sided limits and the modulus, limits at infinity, standard trigonometric limits, continuity at a point, and continuity in pieces with unknown constants.
 
 ## [0.77.0] - 2026-12-10
 
